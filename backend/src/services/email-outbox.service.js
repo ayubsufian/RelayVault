@@ -7,6 +7,7 @@ import {
 } from './email.service.js';
 import { decryptHandoff, encryptHandoff } from '../utils/secret-crypto.js';
 import crypto from 'crypto';
+import { logger } from '../utils/logger.js';
 
 const MAX_ATTEMPTS = 4;
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -165,6 +166,20 @@ const processNextEmailJob = async () => {
   } catch (error) {
     const exhausted = job.attempts >= MAX_ATTEMPTS;
 
+    logger.error('Email outbox job failed', {
+      jobId: job._id.toString(),
+      aggregateId: job.aggregateId?.toString(),
+      type: job.type,
+      recipientIndex: job.recipientIndex,
+      attempt: job.attempts,
+      exhausted,
+      error: {
+        name: error.name,
+        message: error.message,
+        ...(process.env.NODE_ENV === 'production' ? {} : { stack: error.stack }),
+      },
+    });
+
     await EmailOutbox.updateOne(
       { _id: job._id, status: 'processing' },
       {
@@ -183,14 +198,28 @@ const processNextEmailJob = async () => {
 };
 
 const startEmailOutboxWorker = ({ intervalMs = 5_000 } = {}) => {
-  const timer = setInterval(() => {
-    processNextEmailJob().catch((error) => {
-      console.error('Email outbox worker failed', error);
-    });
-  }, intervalMs);
-
+  let running = false;
+  let stopping = false;
+  let currentJob = Promise.resolve();
+  const tick = () => {
+    if (running || stopping) return;
+    running = true;
+    currentJob = processNextEmailJob().catch((error) => {
+      logger.error('Email outbox worker failed', { error });
+    }).finally(() => { running = false; });
+  };
+  const timer = setInterval(tick, intervalMs);
   timer.unref?.();
-  return timer;
+  return {
+    timer,
+    stop: async () => { stopping = true; clearInterval(timer); await currentJob; },
+    isRunning: () => running,
+    isStopping: () => stopping,
+  };
+};
+
+const stopEmailOutboxWorker = async (worker) => {
+  if (worker) await worker.stop();
 };
 
 export {
@@ -201,4 +230,5 @@ export {
   enqueueMfaChangedEmail,
   processNextEmailJob,
   startEmailOutboxWorker,
+  stopEmailOutboxWorker,
 };

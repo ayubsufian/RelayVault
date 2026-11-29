@@ -1,6 +1,7 @@
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 import redisClient from '../config/redis.js';
+import { sendErrorResponse } from './error.middleware.js';
 
 const createRateLimiter = ({ windowMs, limit, message, includeUser = false }) =>
   rateLimit({
@@ -18,7 +19,7 @@ const createRateLimiter = ({ windowMs, limit, message, includeUser = false }) =>
       sendCommand: (...command) => redisClient.sendCommand(command),
     }),
     handler: (req, res) => {
-      res.status(429).json({ message });
+      sendErrorResponse(req, res, 429, 'RATE_LIMITED', message);
     },
   });
 

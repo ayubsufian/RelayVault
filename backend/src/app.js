@@ -2,15 +2,18 @@ import express from 'express';
 import authRouter from './routes/auth.route.js';
 import handoffRouter from './routes/handoff.route.js';
 import cookieParser from 'cookie-parser';
-import { notFound, errorHandler } from './middleware/error.middleware.js';
+import { requestId, notFound, errorHandler } from './middleware/error.middleware.js';
 import { globalApiLimiter } from './middleware/rate-limit.middleware.js';
 import { env } from './config/env.js';
 import docsRouter from './routes/docs.route.js';
+import healthRouter from './routes/health.route.js';
 
 const app = express();
 
 app.set('trust proxy', env.trustProxy);
 
+app.use(requestId);
+app.use('/health', healthRouter);
 app.use(express.json());
 app.use(cookieParser());
 app.use('/api', globalApiLimiter);

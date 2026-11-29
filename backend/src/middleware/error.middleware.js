@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import HttpError from '../utils/http-error.js';
+import { logger } from '../utils/logger.js';
 
 const serviceErrorResponses = Object.freeze({
   USERNAME_GENERATION_FAILED: [
@@ -61,6 +62,11 @@ const getRequestId = (req) => {
   req.requestId = id;
   return id;
 };
+const requestId = (req, res, next) => {
+  const id = getRequestId(req);
+  res.set('X-Request-Id', id);
+  next();
+};
 const normalizeStatus = (error) => {
   const status = Number(error.statusCode ?? error.status);
   return Number.isInteger(status) && status >= 400 && status <= 599
@@ -106,14 +112,14 @@ const errorHandler = (error, req, res, next) => {
   const [statusCode, code, message] = normalizeError(error);
   const operational = error?.isOperational === true || statusCode < 500;
   res.set('X-Request-Id', requestId);
-  console.error('HTTP request failed', {
+  logger.error('HTTP request failed', {
     requestId,
     method: req.method,
     path: req.path,
     statusCode,
     code,
     operational,
-    ...(operational || process.env.NODE_ENV === 'production' ? {} : { error }),
+    ...(operational ? {} : { error }),
   });
   return res.status(statusCode).json({
     error: {
@@ -126,4 +132,8 @@ const errorHandler = (error, req, res, next) => {
     },
   });
 };
-export { notFound, errorHandler };
+const sendErrorResponse = (req, res, statusCode, code, message) => {
+  const id = req.requestId || getRequestId(req);
+  res.set('X-Request-Id', id).status(statusCode).json({ error: { code, message, requestId: id } });
+};
+export { requestId, notFound, errorHandler, sendErrorResponse };
