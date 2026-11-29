@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 
 dotenv.config({
-  path: './.env',
+  path: new URL('../../.env', import.meta.url),
 });
 
 const requiredEnvVars = [
@@ -23,11 +23,29 @@ const requiredEnvVars = [
 
 const missingEnvVars = requiredEnvVars.filter((name) => !process.env[name]);
 
+const requireUrl = (name) => {
+  try { return new URL(process.env[name]); } catch { throw new Error(`${name} must be a valid URL`); }
+};
+const requireSecret = (name, minimum = 32) => {
+  if (process.env[name].length < minimum) throw new Error(`${name} must be at least ${minimum} characters`);
+};
+
 if (missingEnvVars.length > 0) {
   throw new Error(
     `Missing required environment variables: ${missingEnvVars.join(', ')}`,
   );
 }
+
+for (const name of ['ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET', 'MFA_REAUTH_SECRET']) requireSecret(name);
+for (const name of ['MFA_ENCRYPTION_KEY', 'HANDOFF_ENCRYPTION_KEY']) {
+  try { if (Buffer.from(process.env[name], 'base64').length !== 32) throw new Error(); }
+  catch { throw new Error(`${name} must be a base64-encoded 32-byte key`); }
+}
+for (const name of ['MONGODB_URI', 'CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI', 'REDIS_URL']) requireUrl(name);
+const port = Number(process.env.PORT || 8000);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
+const trustProxy = process.env.TRUST_PROXY === 'true' ? true : Number(process.env.TRUST_PROXY || 0);
+if (trustProxy !== true && (!Number.isInteger(trustProxy) || trustProxy < 0)) throw new Error('TRUST_PROXY must be true or a non-negative integer');
 
 if (process.env.ACCESS_TOKEN_SECRET === process.env.REFRESH_TOKEN_SECRET) {
   throw new Error(
@@ -36,7 +54,7 @@ if (process.env.ACCESS_TOKEN_SECRET === process.env.REFRESH_TOKEN_SECRET) {
 }
 
 export const env = {
-  port: process.env.PORT || 8000,
+  port,
   mongodbUri: process.env.MONGODB_URI,
   accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
   refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET,
@@ -52,8 +70,6 @@ export const env = {
   googleMfaReauthRedirectUri: process.env.GOOGLE_MFA_REAUTH_REDIRECT_URI,
   handoffEncryptionKey: process.env.HANDOFF_ENCRYPTION_KEY,
   redisUrl: process.env.REDIS_URL,
-  trustProxy:
-    process.env.TRUST_PROXY === 'true'
-      ? true
-      : Number(process.env.TRUST_PROXY || 0),
+  trustProxy,
+  isProduction: process.env.NODE_ENV === 'production',
 };

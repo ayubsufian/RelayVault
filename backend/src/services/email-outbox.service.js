@@ -14,6 +14,7 @@ const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 
 const enqueueEmail = async ({
   type,
+  aggregateType,
   aggregateId,
   recipientEmail,
   payload,
@@ -22,6 +23,7 @@ const enqueueEmail = async ({
 }) => {
   const job = {
     type,
+    aggregateType,
     aggregateId,
     idempotencyKey,
     providerIdempotencyKey: crypto.randomUUID(),
@@ -43,6 +45,7 @@ const enqueueHandoffEmail = (options) =>
   enqueueEmail({
     ...options,
     type: 'handoff-shared',
+    aggregateType: 'handoff',
     payload: {
       title: options.title,
       redemptionUrl: options.redemptionUrl,
@@ -64,6 +67,7 @@ const enqueuePasswordResetEmail = (options) =>
   enqueueEmail({
     ...options,
     type: 'password-reset',
+    aggregateType: 'user',
     payload: { rawToken: options.rawToken },
   });
 
@@ -71,6 +75,7 @@ const enqueueVerificationEmail = (options) =>
   enqueueEmail({
     ...options,
     type: 'email-verification',
+    aggregateType: 'user',
     payload: { rawToken: options.rawToken },
   });
 
@@ -78,6 +83,7 @@ const enqueueMfaChangedEmail = (options) =>
   enqueueEmail({
     ...options,
     type: 'mfa-changed',
+    aggregateType: 'user',
     payload: { action: options.action },
   });
 

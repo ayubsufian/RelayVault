@@ -12,12 +12,8 @@ const emailOutboxSchema = new Schema(
       ],
       required: true,
     },
-    aggregateId: {
-      type: Schema.Types.ObjectId,
-      ref: 'Handoff',
-      required: true,
-      index: true,
-    },
+    aggregateType: { type: String, enum: ['handoff', 'user'], required: true, index: true },
+    aggregateId: { type: Schema.Types.ObjectId, required: true, index: true },
     idempotencyKey: {
       type: String,
       required: true,

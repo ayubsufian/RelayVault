@@ -7,15 +7,19 @@ import { globalApiLimiter } from './middleware/rate-limit.middleware.js';
 import { env } from './config/env.js';
 import docsRouter from './routes/docs.route.js';
 import healthRouter from './routes/health.route.js';
+import { securityHeaders, cors, requireTrustedOrigin } from './middleware/security.middleware.js';
 
 const app = express();
 
 app.set('trust proxy', env.trustProxy);
 
 app.use(requestId);
+app.use(securityHeaders);
+app.use(cors);
 app.use('/health', healthRouter);
-app.use(express.json());
+app.use(express.json({ limit: '100kb', strict: true }));
 app.use(cookieParser());
+app.use(requireTrustedOrigin);
 app.use('/api', globalApiLimiter);
 app.use('/api/docs', docsRouter);
 
