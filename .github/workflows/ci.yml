@@ -11,6 +11,19 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      mongodb:
+        image: mongo:8
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +32,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://127.0.0.1:27017/relayvault_test
+          REDIS_URL: redis://127.0.0.1:6379
+      - run: npm run test:production-config
+      - run: npm run audit

@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 
 dotenv.config({
-  path: new URL('../../.env', import.meta.url),
+  path: new URL('../../../.env', import.meta.url),
 });
 
 const requiredEnvVars = [
@@ -23,8 +23,13 @@ const requiredEnvVars = [
 
 const missingEnvVars = requiredEnvVars.filter((name) => !process.env[name]);
 
-const requireUrl = (name) => {
-  try { return new URL(process.env[name]); } catch { throw new Error(`${name} must be a valid URL`); }
+const requireUrl = (name, { allowMongo = false } = {}) => {
+  try {
+    const parsed = new URL(process.env[name]);
+    const allowed = allowMongo ? ['mongodb:', 'mongodb+srv:'] : ['http:', 'https:'];
+    if (!allowed.includes(parsed.protocol)) throw new Error();
+    if (process.env.NODE_ENV === 'production' && name !== 'MONGODB_URI' && parsed.protocol !== 'https:') throw new Error();
+  } catch { throw new Error(`${name} must be a valid ${process.env.NODE_ENV === 'production' ? 'HTTPS' : 'HTTP(S)'} URL`); }
 };
 const requireSecret = (name, minimum = 32) => {
   if (process.env[name].length < minimum) throw new Error(`${name} must be at least ${minimum} characters`);
@@ -41,7 +46,12 @@ for (const name of ['MFA_ENCRYPTION_KEY', 'HANDOFF_ENCRYPTION_KEY']) {
   try { if (Buffer.from(process.env[name], 'base64').length !== 32) throw new Error(); }
   catch { throw new Error(`${name} must be a base64-encoded 32-byte key`); }
 }
-for (const name of ['MONGODB_URI', 'CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI', 'REDIS_URL']) requireUrl(name);
+requireUrl('MONGODB_URI', { allowMongo: true });
+for (const name of ['CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI']) requireUrl(name);
+try {
+  const redisUrl = new URL(process.env.REDIS_URL);
+  if (!['redis:', 'rediss:'].includes(redisUrl.protocol)) throw new Error();
+} catch { throw new Error('REDIS_URL must be a valid redis:// or rediss:// URL'); }
 const port = Number(process.env.PORT || 8000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const trustProxy = process.env.TRUST_PROXY === 'true' ? true : Number(process.env.TRUST_PROXY || 0);

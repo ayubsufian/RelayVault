@@ -10,7 +10,10 @@
     "start": "node backend/src/index.js",
     "dev": "nodemon backend/src/index.js",
     "docs:validate": "node backend/scripts/validate-openapi.js",
-    "test": "npm run docs:validate"
+    "test": "npm run docs:validate && node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 test/**/*.test.js",
+    "test:production-config": "node --test test/production-config.test.js",
+    "audit": "npm audit --audit-level=high",
+    "migrate:email-outbox": "node backend/scripts/migrate-email-outbox.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
