@@ -16,11 +16,11 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import ServiceError from '../utils/service-error.js';
-import { authenticator } from 'otplib';
+import { authenticator } from '../utils/totp.js';
 import QRCode from 'qrcode';
 import { encryptSecret, decryptSecret } from '../utils/mfa-crypto.js';
 import { hashToken } from '../utils/token.js';
-import { MFA_ERROR } from '../utils/mfa-error.js';
+import { MFA_ERROR } from '../utils/mfa-errors.js';
 import mongoose from 'mongoose';
 
 const registerUserService = async (username, email, password) => {

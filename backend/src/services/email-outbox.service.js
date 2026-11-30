@@ -8,6 +8,7 @@ import {
 import { decryptHandoff, encryptHandoff } from '../utils/secret-crypto.js';
 import crypto from 'crypto';
 import { logger } from '../utils/logger.js';
+import { setOutboxHealth } from '../utils/metrics.js';
 
 const MAX_ATTEMPTS = 4;
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -113,6 +114,12 @@ const claimNextEmailJob = async () => {
 };
 
 const processNextEmailJob = async () => {
+  const [pending, failed, oldest] = await Promise.all([
+    EmailOutbox.countDocuments({ status: 'pending' }),
+    EmailOutbox.countDocuments({ status: 'failed' }),
+    EmailOutbox.findOne({ status: 'pending' }).sort({ createdAt: 1 }).select('createdAt').lean(),
+  ]);
+  setOutboxHealth({ pending, failed, oldestPendingMs: oldest ? Date.now() - oldest.createdAt.getTime() : 0 });
   const job = await claimNextEmailJob();
 
   if (!job) return false;
