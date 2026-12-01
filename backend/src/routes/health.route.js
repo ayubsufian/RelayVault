@@ -6,9 +6,9 @@ import { env } from '../config/env.js';
 
 const router = Router();
 router.get('/live', (req, res) => res.status(200).json({ status: 'ok' }));
-router.get('/metrics', (req, res, next) => {
+router.get('/metrics', async (req, res) => {
   if (env.metricsToken && req.get('authorization') !== `Bearer ${env.metricsToken}`) return res.sendStatus(401);
-  return res.status(200).json(snapshotMetrics());
+  return res.status(200).json(await snapshotMetrics());
 });
 router.get('/ready', (req, res) => {
   const worker = req.app.locals.emailOutboxWorker;
