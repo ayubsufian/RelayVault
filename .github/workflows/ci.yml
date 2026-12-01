@@ -34,7 +34,20 @@ jobs:
       - run: npm test
         env:
           NODE_ENV: test
+          RUN_INTEGRATION_TESTS: true
           MONGODB_URI: mongodb://127.0.0.1:27017/relayvault_test
           REDIS_URL: redis://127.0.0.1:6379
+          ACCESS_TOKEN_SECRET: ci-access-secret-that-is-at-least-thirty-two-characters
+          REFRESH_TOKEN_SECRET: ci-refresh-secret-that-is-at-least-thirty-two-characters
+          MFA_REAUTH_SECRET: ci-mfa-reauth-secret-that-is-at-least-thirty-two
+          MFA_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+          HANDOFF_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+          BREVO_API_KEY: ci-test-key
+          BREVO_SENDER_EMAIL: test@example.com
+          CLIENT_URL: http://localhost:3000
+          GOOGLE_CLIENT_ID: ci-client
+          GOOGLE_CLIENT_SECRET: ci-secret
+          GOOGLE_REDIRECT_URI: http://localhost:8000/api/v1/auth/google/callback
+          GOOGLE_MFA_REAUTH_REDIRECT_URI: http://localhost:8000/api/v1/auth/google/mfa-reauth/callback
       - run: npm run test:production-config
       - run: npm run audit
