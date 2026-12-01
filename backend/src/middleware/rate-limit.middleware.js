@@ -2,9 +2,13 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 import redisClient from '../config/redis.js';
 import { sendErrorResponse } from './error.middleware.js';
+import HttpError from '../utils/http-error.js';
 
-const createRateLimiter = ({ windowMs, limit, message, includeUser = false }) =>
-  rateLimit({
+const createRateLimiter = ({ windowMs, limit, message, includeUser = false }) => {
+  let limiter;
+  return (req, res, next) => {
+    if (!redisClient.isReady) return next(new HttpError('Rate limiting service is unavailable', 503));
+    if (!limiter) limiter = rateLimit({
     windowMs,
     limit,
     standardHeaders: 'draft-8',
@@ -21,7 +25,10 @@ const createRateLimiter = ({ windowMs, limit, message, includeUser = false }) =>
     handler: (req, res) => {
       sendErrorResponse(req, res, 429, 'RATE_LIMITED', message);
     },
-  });
+    });
+    return limiter(req, res, next);
+  };
+};
 
 const globalApiLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,

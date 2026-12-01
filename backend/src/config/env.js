@@ -80,6 +80,7 @@ export const env = {
   googleMfaReauthRedirectUri: process.env.GOOGLE_MFA_REAUTH_REDIRECT_URI,
   handoffEncryptionKey: process.env.HANDOFF_ENCRYPTION_KEY,
   redisUrl: process.env.REDIS_URL,
+  metricsToken: process.env.METRICS_TOKEN || null,
   trustProxy,
   isProduction: process.env.NODE_ENV === 'production',
 };

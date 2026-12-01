@@ -2,10 +2,14 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import redisClient from '../config/redis.js';
 import { snapshotMetrics } from '../utils/metrics.js';
+import { env } from '../config/env.js';
 
 const router = Router();
 router.get('/live', (req, res) => res.status(200).json({ status: 'ok' }));
-router.get('/metrics', (req, res) => res.status(200).json(snapshotMetrics()));
+router.get('/metrics', (req, res, next) => {
+  if (env.metricsToken && req.get('authorization') !== `Bearer ${env.metricsToken}`) return res.sendStatus(401);
+  return res.status(200).json(snapshotMetrics());
+});
 router.get('/ready', (req, res) => {
   const worker = req.app.locals.emailOutboxWorker;
   const ready = mongoose.connection.readyState === 1 && redisClient.isReady && worker && !worker.isStopping();
