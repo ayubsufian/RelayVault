@@ -28,7 +28,14 @@ maybeTest('auth and handoff HTTP integration', async (t) => {
   result = await json('/auth/login', { method: 'POST', body: JSON.stringify(first) });
   assert.equal(result.response.status, 200);
   const firstToken = result.body.accessToken;
-  assert.ok(result.response.headers.get('set-cookie')?.includes('refreshToken='));
+  const refreshCookie = result.response.headers.get('set-cookie')?.split(';', 1)[0];
+  assert.ok(refreshCookie?.startsWith('refreshToken='));
+
+  const refreshes = await Promise.all([
+    json('/auth/refresh', { method: 'POST', headers: { cookie: refreshCookie } }),
+    json('/auth/refresh', { method: 'POST', headers: { cookie: refreshCookie } }),
+  ]);
+  assert.deepEqual(refreshes.map(({ response }) => response.status).sort(), [200, 401]);
 
   result = await json('/handoffs');
   assert.equal(result.response.status, 401);
