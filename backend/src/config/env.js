@@ -56,6 +56,10 @@ const port = Number(process.env.PORT || 8000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const trustProxy = process.env.TRUST_PROXY === 'true' ? true : Number(process.env.TRUST_PROXY || 0);
 if (trustProxy !== true && (!Number.isInteger(trustProxy) || trustProxy < 0)) throw new Error('TRUST_PROXY must be true or a non-negative integer');
+const sessionAbsoluteDays = Number(process.env.SESSION_ABSOLUTE_DAYS || 30);
+const sessionIdleDays = Number(process.env.SESSION_IDLE_DAYS || 7);
+if (!Number.isInteger(sessionAbsoluteDays) || sessionAbsoluteDays < 1) throw new Error('SESSION_ABSOLUTE_DAYS must be a positive integer');
+if (!Number.isInteger(sessionIdleDays) || sessionIdleDays < 1 || sessionIdleDays > sessionAbsoluteDays) throw new Error('SESSION_IDLE_DAYS must be a positive integer no greater than SESSION_ABSOLUTE_DAYS');
 
 if (process.env.ACCESS_TOKEN_SECRET === process.env.REFRESH_TOKEN_SECRET) {
   throw new Error(
@@ -82,5 +86,7 @@ export const env = {
   redisUrl: process.env.REDIS_URL,
   metricsToken: process.env.METRICS_TOKEN || null,
   trustProxy,
+  sessionAbsoluteDays,
+  sessionIdleDays,
   isProduction: process.env.NODE_ENV === 'production',
 };

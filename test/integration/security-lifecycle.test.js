@@ -22,6 +22,7 @@ maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and ex
   const { MfaFactor } = await import('../../backend/src/models/mfa-factor.model.js');
   const { MfaRecoveryCode } = await import('../../backend/src/models/mfa-recovery-code.model.js');
   const { OAuthLink } = await import('../../backend/src/models/oauth-link.model.js');
+  const { Session } = await import('../../backend/src/models/session.model.js');
   const { EmailOutbox } = await import('../../backend/src/models/email-outbox.model.js');
   const { decryptSecret, encryptSecret } = await import('../../backend/src/utils/mfa-crypto.js');
   const { authenticator } = await import('../../backend/src/utils/totp.js');
@@ -72,13 +73,26 @@ maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and ex
 
   login = await loginUserService(user.email, password);
   assert.ok(login.refreshToken);
+  let session = await Session.findOne({ userId: user._id, revokedAt: null });
+  assert.ok(session.absoluteExpiresAt);
+  assert.ok(session.idleExpiresAt);
+  assert.ok(session.lastUsedAt);
+  assert.ok(session.absoluteExpiresAt > session.idleExpiresAt);
   const refreshed = await refreshAccessTokenService(login.refreshToken);
   assert.ok(refreshed?.refreshToken);
+  const rotated = await Session.findOne({ tokenHash: (await import('../../backend/src/utils/token.js')).hashToken(refreshed.refreshToken) });
+  assert.equal(rotated.absoluteExpiresAt.getTime(), session.absoluteExpiresAt.getTime());
+  assert.ok(rotated.idleExpiresAt > session.idleExpiresAt);
   await logoutUserService(refreshed.refreshToken);
   assert.equal(await refreshAccessTokenService(refreshed.refreshToken), null);
   await logoutAllSessionsService(user._id);
   assert.equal(await refreshAccessTokenService(login.refreshToken), null);
   assert.equal(await refreshAccessTokenService('not-a-jwt'), null);
+
+  login = await loginUserService(user.email, password);
+  session = await Session.findOne({ tokenHash: (await import('../../backend/src/utils/token.js')).hashToken(login.refreshToken) });
+  await Session.updateOne({ _id: session._id }, { $set: { absoluteExpiresAt: new Date(Date.now() - 1), expiresAt: new Date(Date.now() - 1) } });
+  assert.equal(await refreshAccessTokenService(login.refreshToken), null);
 
   assert.deepEqual(await completeGoogleLoginService({ code: 'x', state: 'a', savedState: 'b', verifier: 'v' }), { invalidState: true });
   assert.deepEqual(await completeGoogleLoginService({ code: null, state: null, savedState: null, verifier: null }), { invalidRequest: true });

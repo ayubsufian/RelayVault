@@ -17,6 +17,22 @@ const sessionSchema = new Schema(
       type: Date,
       required: true,
     },
+    // expiresAt is the effective TTL boundary: min(idleExpiresAt, absoluteExpiresAt).
+    // The separate boundaries prevent refresh rotation from extending a session forever.
+    absoluteExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    idleExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    lastUsedAt: {
+      type: Date,
+      default: null,
+    },
     revokedAt: {
       type: Date,
       default: null,

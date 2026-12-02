@@ -24,6 +24,16 @@ import { MFA_ERROR } from '../utils/mfa-errors.js';
 import mongoose from 'mongoose';
 import { recordAuditEvent } from './audit.service.js';
 
+const sessionDurationMs = (days) => days * 24 * 60 * 60 * 1000;
+const SESSION_ABSOLUTE_MS = sessionDurationMs(env.sessionAbsoluteDays);
+const SESSION_IDLE_MS = sessionDurationMs(env.sessionIdleDays);
+const getAbsoluteExpiry = (session, now) =>
+  session.absoluteExpiresAt || new Date(session.createdAt.getTime() + SESSION_ABSOLUTE_MS);
+const getIdleExpiry = (session, now) =>
+  session.idleExpiresAt || session.expiresAt;
+const getEffectiveExpiry = (idleExpiresAt, absoluteExpiresAt) =>
+  idleExpiresAt <= absoluteExpiresAt ? idleExpiresAt : absoluteExpiresAt;
+
 const registerUserService = async (username, email, password) => {
   const exists = await findUserByEmailService(email);
 
@@ -127,7 +137,11 @@ const refreshAccessTokenService = async (refreshToken) => {
     return null;
   }
 
-  if (session.expiresAt <= new Date()) {
+  const now = new Date();
+  const absoluteExpiresAt = getAbsoluteExpiry(session, now);
+  const idleExpiresAt = getIdleExpiry(session, now);
+
+  if (session.expiresAt <= now || idleExpiresAt <= now || absoluteExpiresAt <= now) {
     return null;
   }
 
@@ -197,7 +211,10 @@ const refreshAccessTokenService = async (refreshToken) => {
           {
             userId: user._id,
             tokenHash: newTokenHash,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            absoluteExpiresAt,
+            idleExpiresAt: getEffectiveExpiry(new Date(now.getTime() + SESSION_IDLE_MS), absoluteExpiresAt),
+            expiresAt: getEffectiveExpiry(new Date(now.getTime() + SESSION_IDLE_MS), absoluteExpiresAt),
+            lastUsedAt: now,
           },
         ],
         { session: dbSession },
@@ -603,10 +620,16 @@ const createApplicationTokens = async (
   const refreshToken = createRefreshToken(user._id, authTime, authMethods);
 
   try {
+    const now = new Date();
+    const absoluteExpiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_MS);
+    const idleExpiresAt = new Date(now.getTime() + SESSION_IDLE_MS);
     const sessionDocument = {
       userId: user._id,
       tokenHash: hashToken(refreshToken),
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      absoluteExpiresAt,
+      idleExpiresAt,
+      expiresAt: getEffectiveExpiry(idleExpiresAt, absoluteExpiresAt),
+      lastUsedAt: now,
     };
 
     if (dbSession) {
