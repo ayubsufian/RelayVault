@@ -22,6 +22,7 @@ import { encryptSecret, decryptSecret } from '../utils/mfa-crypto.js';
 import { hashToken } from '../utils/token.js';
 import { MFA_ERROR } from '../utils/mfa-errors.js';
 import mongoose from 'mongoose';
+import { recordAuditEvent } from './audit.service.js';
 
 const registerUserService = async (username, email, password) => {
   const exists = await findUserByEmailService(email);
@@ -201,6 +202,11 @@ const refreshAccessTokenService = async (refreshToken) => {
         ],
         { session: dbSession },
       );
+      await recordAuditEvent({
+        actorId: user._id,
+        action: 'session.refresh-rotated',
+        dbSession,
+      });
 
       rotated = true;
     });
