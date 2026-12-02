@@ -28,6 +28,7 @@ import {
 } from '../services/auth.service.js';
 import HttpError from '../utils/http-error.js';
 import { MFA_ERROR } from '../utils/mfa-errors.js';
+import { schemas, parseBody, parseQueryToken } from '../validation/schemas.js';
 
 const toPublicUser = (user) => ({
   id: user._id,
@@ -35,53 +36,6 @@ const toPublicUser = (user) => ({
   username: user.username,
 });
 
-const requireBody = (req) => {
-  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-    throw new HttpError('A JSON object body is required', 400);
-  }
-
-  return req.body;
-};
-
-const requireString = (value, field, { min = 1, max = 500 } = {}) => {
-  if (typeof value !== 'string') {
-    throw new HttpError(`${field} must be a string`, 400);
-  }
-
-  const normalized = value.trim();
-
-  if (normalized.length < min || normalized.length > max) {
-    throw new HttpError(`${field} has an invalid length`, 400);
-  }
-
-  return normalized;
-};
-
-const requireEmail = (value) => {
-  const email = requireString(value, 'Email', { max: 254 }).toLowerCase();
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new HttpError('Email has an invalid format', 400);
-  }
-
-  return email;
-};
-
-const requirePassword = (value, field = 'Password') => {
-  if (typeof value !== 'string' || value.length < 6 || value.length > 128) {
-    throw new HttpError(`${field} has an invalid length`, 400);
-  }
-
-  return value;
-};
-
-const requireMfaCode = (value, field = 'MFA code') => {
-  if (typeof value !== 'string' || !/^\d{6}$/.test(value)) {
-    throw new HttpError(`A valid six-digit ${field.toLowerCase()} is required`, 400);
-  }
-
-  return value;
-};
 
 const refreshCookieOptions = {
   httpOnly: true,
@@ -165,10 +119,7 @@ const mapGoogleMfaReauthError = (result) => {
 };
 
 const registerUser = async (req, res) => {
-  const body = requireBody(req);
-  const username = requireString(body.username, 'Username', { max: 30 }).toLowerCase();
-  const email = requireEmail(body.email);
-  const password = requirePassword(body.password);
+  const { username, email, password } = parseBody(req, schemas.register);
 
   const user = await registerUserService(username, email, password);
   if (!user) {
@@ -182,9 +133,7 @@ const registerUser = async (req, res) => {
 };
 
 const loginUser = async (req, res) => {
-  const body = requireBody(req);
-  const email = requireEmail(body.email);
-  const password = requirePassword(body.password);
+  const { email, password } = parseBody(req, schemas.login);
 
   const result = await loginUserService(email, password);
   if (!result) {
@@ -277,8 +226,7 @@ const getCurrentUser = async (req, res) => {
 };
 
 const forgotPassword = async (req, res) => {
-  const body = requireBody(req);
-  const email = requireEmail(body.email);
+  const { email } = parseBody(req, schemas.forgotPassword);
 
   await requestPasswordResetService(email);
 
@@ -289,9 +237,7 @@ const forgotPassword = async (req, res) => {
 };
 
 const resetPassword = async (req, res) => {
-  const body = requireBody(req);
-  const token = requireString(body.token, 'Token', { max: 256 });
-  const newPassword = requirePassword(body.newPassword, 'New password');
+  const { token, newPassword } = parseBody(req, schemas.resetPassword);
 
   const success = await resetPasswordService(token, newPassword);
 
@@ -305,9 +251,7 @@ const resetPassword = async (req, res) => {
 };
 
 const changePassword = async (req, res) => {
-  const body = requireBody(req);
-  const currentPassword = requirePassword(body.currentPassword, 'Current password');
-  const newPassword = requirePassword(body.newPassword, 'New password');
+  const { currentPassword, newPassword } = parseBody(req, schemas.changePassword);
 
   const success = await changePasswordService(
     req.userId,
@@ -325,7 +269,7 @@ const changePassword = async (req, res) => {
 };
 
 const verifyEmail = async (req, res) => {
-  const { token } = req.query;
+  const token = parseQueryToken(req.query.token);
 
   if (!token) {
     throw new HttpError('Verification token is required', 400);
@@ -343,8 +287,7 @@ const verifyEmail = async (req, res) => {
 };
 
 const resendVerificationEmail = async (req, res) => {
-  const body = requireBody(req);
-  const email = requireEmail(body.email);
+  const { email } = parseBody(req, schemas.forgotPassword);
 
   await resendVerificationEmailService(email);
 
@@ -474,8 +417,7 @@ const startMfaSetupWithGoogle = async (req, res) => {
 };
 
 const startMfaSetupWithPassword = async (req, res) => {
-  const body = requireBody(req);
-  const currentPassword = requirePassword(body.currentPassword, 'Current password');
+  const { currentPassword } = parseBody(req, schemas.currentPassword);
 
   if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
     throw new HttpError('Current password is required', 400);
@@ -494,8 +436,7 @@ const startMfaSetupWithPassword = async (req, res) => {
 };
 
 const confirmMfaSetup = async (req, res) => {
-  const body = requireBody(req);
-  const code = requireMfaCode(body.code);
+  const { code } = parseBody(req, schemas.mfaCode);
 
   const serviceResult = await confirmMfaSetupService(req.userId, code);
 
@@ -508,7 +449,7 @@ const confirmMfaSetup = async (req, res) => {
 };
 
 const regenerateRecoveryCodes = async (req, res) => {
-  const body = requireBody(req);
+  const body = parseBody(req, schemas.mfaVerify);
   const { code, recoveryCode } = body;
 
   const hasTotpCode = typeof code === 'string' && code.length > 0;
@@ -519,7 +460,7 @@ const regenerateRecoveryCodes = async (req, res) => {
     throw new HttpError('Provide exactly one MFA verification method', 400);
   }
 
-  if (hasTotpCode) requireMfaCode(code);
+  if (hasTotpCode) parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = await regenerateRecoveryCodesService({
     userId: req.userId,
@@ -536,7 +477,7 @@ const regenerateRecoveryCodes = async (req, res) => {
 };
 
 const verifyMfa = async (req, res) => {
-  const body = requireBody(req);
+  const body = parseBody(req, schemas.recoveryCode);
   const { challenge, code, recoveryCode } = body;
 
   if (typeof challenge !== 'string' || challenge.length === 0) {
@@ -555,7 +496,7 @@ const verifyMfa = async (req, res) => {
     throw new HttpError('Provide exactly one MFA verification method', 400);
   }
 
-  if (hasTotpCode) requireMfaCode(code);
+  if (hasTotpCode) parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = hasRecoveryCode
     ? await verifyRecoveryCodeService(challenge, recoveryCode)
@@ -579,10 +520,10 @@ const verifyMfa = async (req, res) => {
 };
 
 const startMfaReplacement = async (req, res) => {
-  const body = requireBody(req);
+  const body = parseBody(req, schemas.mfaCode);
   const { code } = body;
 
-  requireMfaCode(code, 'current MFA code');
+  parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = await startMfaReplacementService(req.userId, code);
 
@@ -595,10 +536,10 @@ const startMfaReplacement = async (req, res) => {
 };
 
 const confirmMfaReplacement = async (req, res) => {
-  const body = requireBody(req);
+  const body = parseBody(req, schemas.mfaCode);
   const { code } = body;
 
-  requireMfaCode(code, 'new MFA code');
+  parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = await confirmMfaReplacementService(req.userId, code);
 
@@ -610,10 +551,10 @@ const confirmMfaReplacement = async (req, res) => {
 };
 
 const disableMfa = async (req, res) => {
-  const body = requireBody(req);
+  const body = parseBody(req, schemas.mfaCode);
   const { currentPassword, code } = body;
 
-  requireMfaCode(code);
+  parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = await disableMfaService({
     userId: req.userId,

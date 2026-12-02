@@ -8,24 +8,18 @@ import {
   revokeHandoffService,
   redeemHandoffService,
 } from '../services/handoff.service.js';
-import HttpError from '../utils/http-error.js';
 import getRequestMetadata from '../utils/request-metadata.js';
-
-const requireObjectBody = (body) => {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw new HttpError('A JSON object body is required', 400);
-  }
-};
+import { schemas, parseBody } from '../validation/schemas.js';
 
 const createHandoff = async (req, res) => {
-  requireObjectBody(req.body);
+  const body = parseBody(req, schemas.createHandoff);
 
   const handoff = await createHandoffService({
     ownerId: req.userId,
-    title: req.body.title,
-    instructions: req.body.instructions,
-    recipientEmails: req.body.recipientEmails ?? req.body.recipientEmail,
-    expiresAt: req.body.expiresAt,
+    title: body.title,
+    instructions: body.instructions,
+    recipientEmails: body.recipientEmails ?? body.recipientEmail,
+    expiresAt: body.expiresAt,
   });
 
   return res.status(201).json({
@@ -54,36 +48,17 @@ const getHandoffDeliveryStatus = async (req, res) => {
 };
 
 const updateHandoff = async (req, res) => {
-  requireObjectBody(req.body);
-
-  const allowedFields = [
-    'title',
-    'instructions',
-    'recipientEmails',
-    'recipientEmail',
-    'expiresAt',
-  ];
-
-  const unknownFields = Object.keys(req.body).filter(
-    (field) => !allowedFields.includes(field),
-  );
-
-  if (req.body.recipientEmail !== undefined && req.body.recipientEmails !== undefined) {
-    throw new HttpError('Use recipientEmails instead of recipientEmail', 400);
-  }
-  if (req.body.recipientEmail !== undefined) {
-    req.body.recipientEmails = req.body.recipientEmail;
-    delete req.body.recipientEmail;
-  }
-
-  if (unknownFields.length > 0) {
-    throw new HttpError(`Unsupported update field: ${unknownFields[0]}`, 400);
+  const body = parseBody(req, schemas.updateHandoff);
+  const updates = { ...body };
+  if (updates.recipientEmail !== undefined) {
+    updates.recipientEmails = updates.recipientEmail;
+    delete updates.recipientEmail;
   }
 
   const handoff = await updateHandoffService(
     req.userId,
     req.params.id,
-    req.body,
+    updates,
   );
 
   return res.status(200).json({

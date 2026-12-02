@@ -15,7 +15,7 @@ const userSchema = new Schema(
     password: {
       type: String,
       minLength: 6,
-      maxLength: 50,
+      maxLength: 72,
     },
     email: {
       type: String,
