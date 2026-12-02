@@ -9,6 +9,7 @@ import { encryptHandoff, decryptHandoff } from '../utils/secret-crypto.js';
 import { hashToken } from '../utils/token.js';
 import { env } from '../config/env.js';
 import ServiceError from '../utils/service-error.js';
+import { recordAuditEvent } from './audit.service.js';
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_INSTRUCTIONS_LENGTH = 20_000;
@@ -144,6 +145,7 @@ const createHandoffService = async ({
       );
 
       await addEvent(handoff._id, 'created', {}, dbSession);
+      await recordAuditEvent({ actorId: ownerId, action: 'handoff.created', dbSession });
     });
   } finally {
     await dbSession.endSession();
@@ -317,6 +319,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
         metadata,
         dbSession,
       );
+      await recordAuditEvent({ actorId: ownerId, action: 'handoff.shared', dbSession });
     });
   } finally {
     await dbSession.endSession();
@@ -352,6 +355,7 @@ const revokeHandoffService = async (ownerId, handoffId, metadata = {}) => {
         { session: dbSession },
       );
       await addEvent(handoffId, 'revoked', metadata, dbSession);
+      await recordAuditEvent({ actorId: ownerId, action: 'handoff.revoked', dbSession });
     });
   } finally {
     await dbSession.endSession();
@@ -414,6 +418,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
       }
 
       await addEvent(handoff._id, 'viewed', metadata, dbSession);
+      await recordAuditEvent({ action: 'handoff.redeemed', dbSession });
     });
   } finally {
     await dbSession.endSession();
