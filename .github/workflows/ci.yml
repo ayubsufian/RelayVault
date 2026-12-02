@@ -25,6 +25,8 @@ jobs:
           node-version: 24.x
           cache: npm
       - run: npm ci
+      - name: Build frontend
+        run: npm run build:frontend
       - name: Start MongoDB replica set
         run: |
           docker run -d --name mongodb-rs -p 27017:27017 mongo:8 mongod --replSet rs0 --bind_ip_all
