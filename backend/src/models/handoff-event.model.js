@@ -6,7 +6,6 @@ const handoffEventSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: 'Handoff',
       required: true,
-      index: true,
     },
     type: {
       type: String,

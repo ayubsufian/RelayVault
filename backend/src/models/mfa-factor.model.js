@@ -7,7 +7,6 @@ const mfaFactorSchema = new Schema(
       ref: 'User',
       required: true,
       unique: true,
-      index: true,
     },
     type: {
       type: String,
