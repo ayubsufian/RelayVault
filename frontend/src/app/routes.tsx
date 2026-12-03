@@ -1,0 +1,47 @@
+import { useSyncExternalStore } from 'react';
+import { currentLocation, navigate } from '../lib/navigation';
+
+export type Route =
+  | { name: 'login' }
+  | { name: 'register' }
+  | { name: 'forgot' }
+  | { name: 'reset'; token: string }
+  | { name: 'verify'; token: string }
+  | { name: 'redeem'; token: string }
+  | { name: 'dashboard' }
+  | { name: 'create' }
+  | { name: 'detail'; id: string }
+  | { name: 'edit'; id: string }
+  | { name: 'account' }
+  | { name: 'not-found' };
+
+const routeFromLocation = (): Route => {
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  if (path === '/' || path === '/login') return { name: 'login' };
+  if (path === '/register') return { name: 'register' };
+  if (path === '/forgot-password') return { name: 'forgot' };
+  if (path === '/reset-password') return { name: 'reset', token: params.get('token') || '' };
+  if (path === '/verify-email') return { name: 'verify', token: params.get('token') || '' };
+  if (path.startsWith('/redeem/')) return { name: 'redeem', token: decodeURIComponent(path.slice('/redeem/'.length)) };
+  if (path === '/app' || path === '/app/') return { name: 'dashboard' };
+  if (path === '/app/handoffs/new') return { name: 'create' };
+  if (path === '/app/account') return { name: 'account' };
+  const editMatch = path.match(/^\/app\/handoffs\/([^/]+)\/edit$/);
+  if (editMatch) return { name: 'edit', id: editMatch[1] };
+  const detailMatch = path.match(/^\/app\/handoffs\/([^/]+)$/);
+  if (detailMatch) return { name: 'detail', id: detailMatch[1] };
+  return { name: 'not-found' };
+};
+
+export const useRoute = () =>
+  useSyncExternalStore(
+    (listener) => {
+      window.addEventListener('popstate', listener);
+      return () => window.removeEventListener('popstate', listener);
+    },
+    routeFromLocation,
+    () => ({ name: 'login' }) as Route,
+  );
+
+export { navigate };

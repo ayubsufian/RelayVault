@@ -1,0 +1,28 @@
+:root {
+  --rv-ink: #18333a;
+  --rv-paper: #f7f9f7;
+  --rv-relay: #2e6b5d;
+  --rv-seal: #c8873a;
+  --rv-line: #d9e2de;
+  --rv-berry: #9a3f43;
+}
+
+@theme {
+  --color-ink: var(--rv-ink);
+  --color-paper: var(--rv-paper);
+  --color-relay: var(--rv-relay);
+  --color-relay-deep: color-mix(in srgb, var(--rv-relay) 84%, black);
+  --color-relay-pale: color-mix(in srgb, var(--rv-relay) 10%, white);
+  --color-seal: var(--rv-seal);
+  --color-seal-pale: color-mix(in srgb, var(--rv-seal) 13%, white);
+  --color-line: var(--rv-line);
+  --color-muted: color-mix(in srgb, var(--rv-ink) 70%, white);
+  --color-berry: var(--rv-berry);
+  --color-berry-deep: color-mix(in srgb, var(--rv-berry) 82%, black);
+  --color-berry-pale: color-mix(in srgb, var(--rv-berry) 9%, white);
+  --font-sans: Aptos, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: Charter, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.625rem;
+  --shadow-dialog: 0 18px 48px rgb(24 51 58 / 18%);
+}

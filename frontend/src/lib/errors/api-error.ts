@@ -1,0 +1,55 @@
+import type { ApiErrorBody } from '../../types';
+
+const safeMessages: Record<string, string> = {
+  RATE_LIMITED: 'There have been too many attempts. Wait a little, then try again.',
+  HANDOFF_EDIT_CONFLICT: 'This handoff changed and can no longer be edited. Reload it to see its current state.',
+  HANDOFF_SHARE_CONFLICT: 'This handoff changed and can no longer be shared. Reload it to see its current state.',
+  HANDOFF_EXPIRED: 'This handoff has expired.',
+  HANDOFF_UNAVAILABLE: 'This handoff is unavailable. It may have expired, been revoked, or already opened.',
+  HANDOFF_DECRYPTION_FAILED: 'The instructions could not be opened. Contact the sender for help.',
+  MFA_TOO_MANY_ATTEMPTS: 'There have been too many verification attempts. Try again later.',
+  MFA_EXPIRED: 'This verification request has expired. Sign in again to get a new one.',
+  MFA_INVALID: 'That verification code was not accepted. Check it and try again.',
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId?: string;
+
+  constructor(status: number, code: string, message: string, requestId?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+export const normalizeApiError = (
+  status: number,
+  payload: unknown,
+  requestIdHeader: string | null,
+) => {
+  const body = payload as ApiErrorBody;
+  const error = body && typeof body === 'object' ? body.error : undefined;
+  const code = typeof error?.code === 'string' ? error.code : 'REQUEST_FAILED';
+  const requestId =
+    (typeof error?.requestId === 'string' && error.requestId) ||
+    requestIdHeader ||
+    undefined;
+  const message =
+    safeMessages[code] ??
+    (status === 401
+      ? 'Your session needs attention. Sign in again to continue.'
+      : status === 403
+        ? 'This action is not available yet. Check your email or account access.'
+        : status === 404
+          ? 'We could not find that item.'
+          : status === 429
+            ? safeMessages.RATE_LIMITED
+            : status >= 500
+              ? 'RelayVault could not complete that request. Try again shortly.'
+              : 'Check the information and try again.');
+  return new ApiError(status, code, message, requestId);
+};

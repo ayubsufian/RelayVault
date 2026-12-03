@@ -1,0 +1,180 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Button } from '../../components/form/Button';
+import { Field, TextareaField } from '../../components/form/Field';
+import { Notice } from '../../components/feedback/Notice';
+import { LoadingState } from '../../components/feedback/LoadingState';
+import { apiRequest } from '../../lib/api/client';
+import { ApiError } from '../../lib/errors/api-error';
+import { navigate } from '../../lib/navigation';
+import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
+import type { Handoff } from '../../types';
+
+const localDateTimeValue = (value: string) => {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+};
+
+const initialExpiry = () => {
+  const value = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  return localDateTimeValue(value.toISOString());
+};
+
+export const HandoffEditor = ({
+  mode,
+  handoff,
+}: {
+  mode: 'create' | 'edit';
+  handoff?: Handoff;
+}) => {
+  const [title, setTitle] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [recipients, setRecipients] = useState('');
+  const [expiresAt, setExpiresAt] = useState(initialExpiry());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [requestError, setRequestError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [formReady, setFormReady] = useState(mode === 'create' || Boolean(handoff));
+
+  useEffect(() => {
+    if (mode !== 'edit' || !handoff) return;
+    setTitle(handoff.title);
+    setRecipients(handoff.recipientEmails.join('\n'));
+    setExpiresAt(localDateTimeValue(handoff.expiresAt));
+    setFormReady(true);
+  }, [mode, handoff]);
+
+  const validation = useMemo(
+    () => validateHandoff(title, instructions, recipients, expiresAt, mode === 'create'),
+    [title, instructions, recipients, expiresAt, mode],
+  );
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setRequestError(null);
+    setSaved(false);
+    setErrors(validation);
+    if (Object.values(validation).some(Boolean)) return;
+    const parsedRecipients = normalizeRecipients(recipients);
+    const expiryIso = new Date(expiresAt).toISOString();
+    setBusy(true);
+    try {
+      if (mode === 'create') {
+        const response = await apiRequest<{ handoff: Handoff }>('/handoffs', {
+          method: 'POST',
+          body: {
+            title: title.trim(),
+            instructions: instructions.trim(),
+            recipientEmails: parsedRecipients.emails,
+            expiresAt: expiryIso,
+          },
+        });
+        setInstructions('');
+        navigate('/app/handoffs/' + response.handoff.id);
+        return;
+      }
+
+      if (!handoff) return;
+      const updates: Record<string, unknown> = {};
+      if (title.trim() !== handoff.title) updates.title = title.trim();
+      if (parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n')) {
+        updates.recipientEmails = parsedRecipients.emails;
+      }
+      if (new Date(expiryIso).getTime() !== new Date(handoff.expiresAt).getTime()) {
+        updates.expiresAt = expiryIso;
+      }
+      if (instructions.trim()) updates.instructions = instructions.trim();
+      if (!Object.keys(updates).length) {
+        setSaved(true);
+        return;
+      }
+      const response = await apiRequest<{ handoff: Handoff }>(
+        '/handoffs/' + handoff.id,
+        { method: 'PATCH', body: updates },
+      );
+      setInstructions('');
+      navigate('/app/handoffs/' + response.handoff.id);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'HANDOFF_EDIT_CONFLICT') {
+        setRequestError(error);
+      } else {
+        setRequestError(error);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!formReady) return <LoadingState label="Loading draft details" />;
+
+  return (
+    <form onSubmit={submit} className="grid gap-6">
+      {requestError !== null && (
+        <Notice
+          tone="error"
+          title={requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' ? 'This draft can no longer be edited' : 'Your changes could not be saved'}
+          requestId={requestError instanceof ApiError ? requestError.requestId : undefined}
+        >
+          {requestError instanceof Error ? requestError.message : 'Check your connection and try again.'}
+        </Notice>
+      )}
+      {saved && <Notice tone="success">No changes to save.</Notice>}
+      <Field
+        label="Title"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        maxLength={120}
+        required
+        autoFocus
+        error={errors.title}
+      />
+      <TextareaField
+        label="Instructions"
+        value={instructions}
+        onChange={(event) => setInstructions(event.target.value)}
+        maxLength={20000}
+        required={mode === 'create'}
+        hint={
+          mode === 'create'
+            ? 'These instructions stay sealed and are never shown in your handoff list.'
+            : 'Existing instructions are never returned to the app. Leave this blank to keep them; add text only to replace them.'
+        }
+        error={errors.instructions}
+      />
+      <TextareaField
+        label="Recipient emails"
+        value={recipients}
+        onChange={(event) => setRecipients(event.target.value)}
+        required
+        rows={Math.min(8, Math.max(3, recipients.split('\n').length))}
+        hint="Separate addresses with a comma or a new line. You can choose up to 50 people."
+        error={errors.recipients}
+      />
+      <Field
+        label="Expires on"
+        type="datetime-local"
+        value={expiresAt}
+        onChange={(event) => setExpiresAt(event.target.value)}
+        min={localDateTimeValue(new Date().toISOString())}
+        required
+        hint="The recipient link stops working at this time."
+        error={errors.expiresAt}
+      />
+      <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+        {mode === 'create'
+          ? 'Saving creates a private draft. No one is emailed until you share it.'
+          : 'This draft remains private until you share it. Saving does not send email.'}
+      </div>
+      <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
+        <Button tone="secondary" onClick={() => navigate(mode === 'edit' && handoff ? '/app/handoffs/' + handoff.id : '/app')}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy}>
+          {busy ? 'Saving…' : mode === 'create' ? 'Create handoff' : 'Save changes'}
+        </Button>
+      </div>
+    </form>
+  );
+};

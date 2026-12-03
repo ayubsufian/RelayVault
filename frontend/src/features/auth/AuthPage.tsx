@@ -1,0 +1,461 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AuthLayout } from '../../components/layout/AuthLayout';
+import { RouteLink } from '../../components/layout/RouteLink';
+import { Button } from '../../components/form/Button';
+import { Field } from '../../components/form/Field';
+import { Notice } from '../../components/feedback/Notice';
+import { apiRequest } from '../../lib/api/client';
+import { ApiError } from '../../lib/errors/api-error';
+import { navigate } from '../../lib/navigation';
+import { launchOAuthPopup } from '../../lib/oauth';
+import {
+  passwordProblem,
+  isValidEmail,
+  validateLogin,
+  validateMfaCode,
+  validateRecoveryCode,
+  validateRegistration,
+} from '../../lib/validation/forms';
+import { useSession } from '../../app/providers/SessionProvider';
+import type { User } from '../../types';
+
+export type AuthView = 'login' | 'register' | 'forgot' | 'reset' | 'verify';
+
+type AuthPageProps = {
+  view: AuthView;
+  token?: string;
+};
+
+type LoginResponse = {
+  message: string;
+  accessToken?: string;
+  user?: User;
+  mfaRequired?: boolean;
+  challenge?: string;
+};
+
+const messageFor = (error: unknown) =>
+  error instanceof Error
+    ? error.message
+    : 'RelayVault could not complete that request. Try again shortly.';
+
+export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
+  const session = useSession();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [challenge, setChallenge] = useState('');
+  const [verificationNeeded, setVerificationNeeded] = useState(false);
+  const [mfaMode, setMfaMode] = useState<'totp' | 'recovery'>('totp');
+  const [mfaValue, setMfaValue] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const popupCleanup = useRef<(() => void) | null>(null);
+
+  useEffect(
+    () => () => {
+      popupCleanup.current?.();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (view !== 'login') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('notice') === 'mfa-disabled') {
+      setNotice('MFA was turned off. Sign in again to continue.');
+      navigate('/login', true);
+    }
+  }, [view]);
+
+  const clearMessages = () => {
+    setError(null);
+    setNotice('');
+    setFieldErrors({});
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    clearMessages();
+
+    if (view === 'login' && !challenge) {
+      const errors = validateLogin(email, password);
+      setFieldErrors(errors);
+      if (Object.values(errors).some(Boolean)) return;
+      setBusy(true);
+      try {
+        const result = await apiRequest<LoginResponse>('/auth/login', {
+          method: 'POST',
+          auth: false,
+          body: { email: email.trim().toLowerCase(), password },
+        });
+        if (result.mfaRequired && result.challenge) {
+          setChallenge(result.challenge);
+          setPassword('');
+          setMfaValue('');
+          return;
+        }
+        if (!result.accessToken || !result.user) {
+          setError(new Error('Sign-in could not be completed. Try again.'));
+          return;
+        }
+        session.signIn(result.accessToken, result.user);
+        navigate('/app', true);
+      } catch (requestError) {
+        if (requestError instanceof ApiError && requestError.status === 403) {
+          setVerificationNeeded(true);
+          setNotice('Verify your email before signing in. Resend the message if you cannot find it.');
+        } else if (requestError instanceof ApiError && requestError.status === 401) {
+          setError(new Error('The email or password was not accepted. Check both and try again.'));
+        } else {
+          setError(requestError);
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (view === 'login' && challenge) {
+      const validation = mfaMode === 'totp' ? validateMfaCode(mfaValue) : validateRecoveryCode(mfaValue);
+      setFieldErrors({ mfa: validation });
+      if (validation) return;
+      setBusy(true);
+      try {
+        const result = await apiRequest<LoginResponse>('/auth/mfa/verify', {
+          method: 'POST',
+          auth: false,
+          refreshOnUnauthorized: false,
+          body:
+            mfaMode === 'totp'
+              ? { challenge, code: mfaValue }
+              : { challenge, recoveryCode: mfaValue.trim() },
+        });
+        if (!result.accessToken || !result.user) throw new Error('Sign-in could not be completed. Try again.');
+        session.signIn(result.accessToken, result.user);
+        setChallenge('');
+        setMfaValue('');
+        navigate('/app', true);
+      } catch (requestError) {
+        if (requestError instanceof ApiError && requestError.status === 429) {
+          setError(new Error('There have been too many verification attempts. Try again later.'));
+        } else if (requestError instanceof ApiError && requestError.status === 401) {
+          setError(new Error('The code was not accepted, or this verification challenge has expired. Start sign-in again for a fresh challenge.'));
+        } else {
+          setError(requestError);
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (view === 'register') {
+      const errors = validateRegistration(username, email, password);
+      setFieldErrors(errors);
+      if (Object.values(errors).some(Boolean)) return;
+      setBusy(true);
+      try {
+        await apiRequest('/auth/register', {
+          method: 'POST',
+          auth: false,
+          body: { username: username.trim(), email: email.trim().toLowerCase(), password },
+        });
+        setPassword('');
+        setNotice('Your account is ready. Check your inbox for a verification link before signing in.');
+        setVerificationNeeded(true);
+      } catch (requestError) {
+        if (requestError instanceof ApiError && requestError.status === 409) {
+          setError(new Error('An account with those details already exists. Sign in or use a different email.'));
+        } else {
+          setError(requestError);
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (view === 'forgot') {
+      if (!isValidEmail(email)) {
+        setFieldErrors({ email: 'Enter a valid email address.' });
+        return;
+      }
+      setBusy(true);
+      try {
+        await apiRequest('/auth/forgot-password', {
+          method: 'POST',
+          auth: false,
+          body: { email: email.trim().toLowerCase() },
+        });
+        setNotice('If the account exists, a reset link has been sent.');
+      } catch (requestError) {
+        setError(requestError);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (view === 'reset') {
+      const problem = passwordProblem(newPassword);
+      setFieldErrors({ password: problem || (newPassword !== confirmPassword ? 'The passwords do not match.' : '') });
+      if (problem || newPassword !== confirmPassword || !token) {
+        if (!token) setError(new Error('This reset link is missing its token. Request a new password reset link.'));
+        return;
+      }
+      setBusy(true);
+      try {
+        await apiRequest('/auth/reset-password', {
+          method: 'POST',
+          auth: false,
+          body: { token, newPassword },
+        });
+        setNewPassword('');
+        setConfirmPassword('');
+        setNotice('Your password has been reset. You can sign in with the new password.');
+      } catch (requestError) {
+        if (requestError instanceof ApiError && requestError.status === 400) {
+          setError(new Error('This reset link is invalid or has expired. Request a new one.'));
+        } else {
+          setError(requestError);
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+  };
+
+  const resendVerification = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    clearMessages();
+    if (!isValidEmail(email)) {
+      setFieldErrors({ email: 'Enter a valid email address.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiRequest('/auth/resend-verification', {
+        method: 'POST',
+        auth: false,
+        body: { email: email.trim().toLowerCase() },
+      });
+      setNotice('If the account exists and is unverified, a verification message has been sent.');
+    } catch (requestError) {
+      setError(requestError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const googleSignIn = () => {
+    setError(null);
+    setNotice('Finish the Google sign-in in the new window, then close it to return here.');
+    const cleanup = launchOAuthPopup('/auth/google', () => {
+      popupCleanup.current = null;
+      void session.completeCookieSession().then((completed) => {
+        if (completed) navigate('/app', true);
+        else setError(new Error('Google sign-in did not complete. Try again or use your email and password.'));
+      });
+    });
+    if (!cleanup) setError(new Error('The Google sign-in window was blocked. Allow pop-ups and try again.'));
+    else popupCleanup.current = cleanup;
+  };
+
+  if (view === 'verify') {
+    return <EmailVerificationPage token={token} />;
+  }
+
+  if (view === 'login' && challenge) {
+    return (
+      <AuthLayout
+        heading="Verify it’s you"
+        introduction="Enter a code from your authenticator app or use one recovery code."
+      >
+        {error !== null && <Notice tone="error" title="Sign-in could not continue" requestId={error instanceof ApiError ? error.requestId : undefined}>{messageFor(error)}</Notice>}
+        <form onSubmit={submit} className="mt-6 grid gap-5">
+          {mfaMode === 'totp' ? (
+            <Field
+              label="6-digit code"
+              value={mfaValue}
+              onChange={(event) => setMfaValue(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              error={fieldErrors.mfa}
+              autoFocus
+            />
+          ) : (
+            <Field
+              label="Recovery code"
+              value={mfaValue}
+              onChange={(event) => setMfaValue(event.target.value)}
+              autoComplete="off"
+              error={fieldErrors.mfa}
+              autoFocus
+            />
+          )}
+          <Button type="submit" disabled={busy}>{busy ? 'Checking code…' : 'Verify and sign in'}</Button>
+        </form>
+        <button
+          type="button"
+          className="mt-5 text-sm font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-relay"
+          onClick={() => {
+            setMfaMode(mfaMode === 'totp' ? 'recovery' : 'totp');
+            setMfaValue('');
+            setFieldErrors({});
+          }}
+        >
+          {mfaMode === 'totp' ? 'Use a recovery code' : 'Use an authenticator code'}
+        </button>
+        <p className="mt-7 text-sm text-muted">
+          <button
+            type="button"
+            className="font-semibold text-relay-deep underline underline-offset-4"
+            onClick={() => {
+              setChallenge('');
+              setMfaValue('');
+              setError(null);
+            }}
+          >
+            Return to sign-in
+          </button>
+        </p>
+      </AuthLayout>
+    );
+  }
+
+  const headings: Record<AuthView, [string, string]> = {
+    login: ['Welcome back', 'Sign in to see the handoffs you have prepared.'],
+    register: ['Create your account', 'Prepare a sealed handoff for the people you trust.'],
+    forgot: ['Reset your password', 'We will send a reset link if an account matches that address.'],
+    reset: ['Choose a new password', 'Use at least 6 characters and no more than 72 UTF-8 bytes.'],
+    verify: ['Verify your email', 'Confirm the email address connected to your account.'],
+  };
+
+  return (
+    <AuthLayout heading={headings[view][0]} introduction={headings[view][1]}>
+      {notice && (
+        <Notice tone={view === 'login' ? (verificationNeeded ? 'warning' : 'info') : 'success'}>
+          {notice}
+        </Notice>
+      )}
+      {error !== null && (
+        <Notice
+          tone="error"
+          title={view === 'login' ? 'Sign-in could not continue' : 'Request could not be completed'}
+          requestId={error instanceof ApiError ? error.requestId : undefined}
+        >
+          {messageFor(error)}
+        </Notice>
+      )}
+
+      {view === 'login' && (
+        <>
+          <Button tone="secondary" className="w-full" onClick={googleSignIn}>Continue with Google</Button>
+          <div className="my-6 flex items-center gap-3 text-xs text-muted">
+            <span className="h-px flex-1 bg-line" />
+            <span>or use your email</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          <form onSubmit={submit} className="grid gap-5">
+            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
+            <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required error={fieldErrors.password} />
+            <div className="-mt-1 flex justify-end text-sm"><RouteLink href="/forgot-password">Forgot password?</RouteLink></div>
+            <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+          </form>
+          {verificationNeeded && (
+            <form onSubmit={resendVerification} className="mt-5 border-l-2 border-seal pl-4">
+              <p className="text-sm leading-6 text-muted">Need a verification message?</p>
+              <Field label="Account email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2" error={fieldErrors.email} />
+              <Button type="submit" size="small" tone="quiet" className="mt-2" disabled={busy}>Resend verification</Button>
+            </form>
+          )}
+          <p className="mt-7 text-sm text-muted">New to RelayVault? <RouteLink href="/register">Create an account</RouteLink></p>
+        </>
+      )}
+
+      {view === 'register' && (
+        <>
+          <form onSubmit={submit} className="grid gap-5">
+            <Field label="Name" autoComplete="nickname" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} required error={fieldErrors.username} autoFocus />
+            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} />
+            <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
+            <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
+          </form>
+          {verificationNeeded && (
+            <form onSubmit={resendVerification} className="mt-6 border-t border-line pt-5">
+              <p className="mb-3 text-sm leading-6 text-muted">If the verification message did not arrive, send another one.</p>
+              <Field label="Account email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} error={fieldErrors.email} />
+              <Button type="submit" tone="secondary" size="small" className="mt-3" disabled={busy}>Resend verification</Button>
+            </form>
+          )}
+          <p className="mt-7 text-sm text-muted">Already have an account? <RouteLink href="/login">Sign in</RouteLink></p>
+        </>
+      )}
+
+      {view === 'forgot' && (
+        <form onSubmit={submit} className="grid gap-5">
+          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
+          <Button type="submit" disabled={busy}>{busy ? 'Sending request…' : 'Send reset link'}</Button>
+          <p className="text-sm text-muted"><RouteLink href="/login">Return to sign-in</RouteLink></p>
+        </form>
+      )}
+
+      {view === 'reset' && (
+        <form onSubmit={submit} className="grid gap-5">
+          {!token && <Notice tone="warning">This link is missing its token. Request a fresh reset link.</Notice>}
+          <Field label="New password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={6} maxLength={72} required error={fieldErrors.password} autoFocus />
+          <Field label="Confirm new password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} maxLength={72} required />
+          <Button type="submit" disabled={busy || !token}>{busy ? 'Updating password…' : 'Reset password'}</Button>
+          <p className="text-sm text-muted"><RouteLink href="/login">Return to sign-in</RouteLink></p>
+        </form>
+      )}
+    </AuthLayout>
+  );
+};
+
+const EmailVerificationPage = ({ token }: { token: string }) => {
+  const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
+  useEffect(() => {
+    let alive = true;
+    if (!token) {
+      setState('error');
+      return () => { alive = false; };
+    }
+    void apiRequest('/auth/verify-email?token=' + encodeURIComponent(token), {
+      auth: false,
+      refreshOnUnauthorized: false,
+      noStore: true,
+    })
+      .then(() => { if (alive) setState('success'); })
+      .catch(() => { if (alive) setState('error'); });
+    return () => { alive = false; };
+  }, [token]);
+
+  return (
+    <AuthLayout
+      heading={state === 'success' ? 'Email verified' : state === 'loading' ? 'Checking your link' : 'This link did not work'}
+      introduction={
+        state === 'success'
+          ? 'Your email is confirmed. You can sign in and prepare a handoff.'
+          : state === 'loading'
+            ? 'This usually takes a moment.'
+            : 'The verification link may be invalid or expired. Sign in to request another one.'
+      }
+    >
+      {state === 'loading' ? (
+        <p className="text-sm text-muted" role="status">Checking verification…</p>
+      ) : (
+        <div className="grid gap-4">
+          {state === 'error' && <Notice tone="warning">Your account has not been changed. You can ask RelayVault to resend the verification message from the sign-in page.</Notice>}
+          <Button onClick={() => navigate('/login')}>Go to sign-in</Button>
+        </div>
+      )}
+    </AuthLayout>
+  );
+};

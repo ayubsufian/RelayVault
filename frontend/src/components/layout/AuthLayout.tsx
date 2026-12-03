@@ -1,0 +1,49 @@
+import type { ReactNode } from 'react';
+import { Brand } from './Brand';
+
+export const AuthLayout = ({
+  children,
+  heading,
+  introduction,
+}: {
+  children: ReactNode;
+  heading: string;
+  introduction: string;
+}) => (
+  <main className="min-h-screen bg-paper">
+    <header className="px-5 py-5 sm:px-9 lg:hidden">
+      <Brand />
+    </header>
+    <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[minmax(300px,0.8fr)_minmax(500px,1.2fr)]">
+      <aside className="relative hidden flex-col overflow-hidden border-r border-line bg-white px-10 py-10 lg:flex xl:px-14">
+        <Brand />
+        <div className="my-auto max-w-md py-16">
+          <h1 className="font-display text-5xl leading-[1.1] tracking-tight text-ink xl:text-6xl">
+            A note, held for the right moment.
+          </h1>
+          <p className="mt-6 max-w-sm text-base leading-7 text-muted">
+            RelayVault sends the opening link to people you trust. Your instructions stay sealed until one person opens them.
+          </p>
+          <div className="mt-12 border-y border-line py-5">
+            <div className="flex items-center gap-3 text-sm text-ink">
+              <span className="grid h-8 w-8 place-items-center rounded-md border border-seal/70 bg-seal-pale font-semibold">1</span>
+              <span>Write your instructions</span>
+              <span aria-hidden="true" className="ml-auto text-muted">—</span>
+              <span className="grid h-8 w-8 place-items-center rounded-md border border-line bg-paper font-semibold">2</span>
+              <span>Choose who receives them</span>
+            </div>
+          </div>
+        </div>
+        <p className="text-xs leading-5 text-muted">Time-limited. Opened once. Shared with care.</p>
+      </aside>
+      <section className="flex min-w-0 items-center px-5 pb-12 sm:px-9 lg:px-12 xl:px-20">
+        <div className="mx-auto w-full max-w-md py-8">
+          <p className="mb-3 hidden text-sm font-semibold text-relay lg:block">RelayVault</p>
+          <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">{heading}</h2>
+          <p className="mt-3 mb-8 max-w-md text-sm leading-6 text-muted">{introduction}</p>
+          {children}
+        </div>
+      </section>
+    </div>
+  </main>
+);
