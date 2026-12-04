@@ -241,7 +241,7 @@ const updateHandoffService = async (ownerId, handoffId, updates) => {
   const updated = await Handoff.findOneAndUpdate(
     { _id: handoffId, ownerId, viewedAt: null, status: { $ne: 'revoked' } },
     { $set: updateData },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!updated)
@@ -306,7 +306,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
           expiresAt: { $gt: new Date() },
         },
         { $set: { status: 'active', sharedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!sharedHandoff) {
@@ -339,7 +339,7 @@ const revokeHandoffService = async (ownerId, handoffId, metadata = {}) => {
       updated = await Handoff.findOneAndUpdate(
         { _id: handoffId, ownerId, status: { $ne: 'revoked' } },
         { $set: { status: 'revoked', revokedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!updated) {
@@ -386,7 +386,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
           expiresAt: { $gt: new Date() },
         },
         { $set: { usedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!token) {
@@ -401,7 +401,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
           expiresAt: { $gt: new Date() },
         },
         { $set: { viewedAt: new Date(), status: 'viewed' } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!handoff) {

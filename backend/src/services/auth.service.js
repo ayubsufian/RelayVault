@@ -194,7 +194,7 @@ const refreshAccessTokenService = async (refreshToken) => {
             replacedByTokenHash: newTokenHash,
           },
         },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedSession) {
@@ -339,7 +339,7 @@ const resetPasswordService = async (rawToken, newPassword) => {
           expiresAt: { $gt: new Date() },
         },
         { $set: { usedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!resetRequest) return;
@@ -431,7 +431,7 @@ const verifyEmailService = async (rawToken) => {
           expiresAt: { $gt: new Date() },
         },
         { $set: { usedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!verification) return;
@@ -718,7 +718,7 @@ const completeGoogleLinkService = async (code, state) => {
       expiresAt: { $gt: new Date() },
     },
     { $set: { claimedAt: new Date() } },
-    { new: true },
+    { returnDocument: 'after' },
   );
 
   if (!transaction) {
@@ -868,7 +868,7 @@ const createPendingTotpFactor = async (userId, email) => {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       },
     );
@@ -933,7 +933,7 @@ const consumeRecoveryCodeService = async (userId, rawCode, dbSession = null) => 
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
     },
   );
 
@@ -971,7 +971,7 @@ const verifyRecoveryCodeService = async (rawChallenge, recoveryCode) => {
           attempts: { $lt: 5 },
         },
         { $inc: { attempts: 1 } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedAttempt) {
@@ -993,7 +993,7 @@ const verifyRecoveryCodeService = async (rawChallenge, recoveryCode) => {
       const claimedChallenge = await MfaChallenge.findOneAndUpdate(
         { _id: challenge._id, usedAt: null },
         { $set: { usedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedChallenge) {
@@ -1100,7 +1100,7 @@ const consumeMfaReauthGrantService = async ({ userId, jti, tokenHash }) => {
       $set: { usedAt: new Date() },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).select('_id');
@@ -1226,7 +1226,7 @@ const confirmMfaSetupService = async (userId, code) => {
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
       session: dbSession,
     },
@@ -1285,7 +1285,7 @@ const verifyCurrentTotpService = async (userId, code, dbSession = null) => {
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
       ...(dbSession ? { session: dbSession } : {}),
     },
@@ -1329,7 +1329,7 @@ const verifyMfaService = async (rawChallenge, code) => {
           attempts: { $lt: 5 },
         },
         { $inc: { attempts: 1 } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedAttempt) {
@@ -1366,7 +1366,7 @@ const verifyMfaService = async (rawChallenge, code) => {
           lastUsedStep: { $ne: currentStep },
         },
         { $set: { lastUsedStep: currentStep } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedFactor) {
@@ -1377,7 +1377,7 @@ const verifyMfaService = async (rawChallenge, code) => {
       const claimedChallenge = await MfaChallenge.findOneAndUpdate(
         { _id: challenge._id, usedAt: null },
         { $set: { usedAt: new Date() } },
-        { new: true, session: dbSession },
+        { returnDocument: 'after', session: dbSession },
       );
 
       if (!claimedChallenge) {
@@ -1444,7 +1444,7 @@ const startMfaReplacementService = async (userId, code) => {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
         session: dbSession,
       },
@@ -1528,7 +1528,7 @@ const confirmMfaReplacementService = async (userId, code) => {
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
       session: dbSession,
     },
@@ -1620,7 +1620,7 @@ const disableMfaService = async ({
       $set: { lastUsedStep: currentStep },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
       session: dbSession,
     },
@@ -1703,7 +1703,7 @@ const completeGoogleMfaReauthService = async ({ code, state, savedState }) => {
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
     },
   );
 
