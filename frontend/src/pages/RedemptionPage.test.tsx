@@ -96,6 +96,8 @@ describe('one-time redemption', () => {
     await userClickOpen();
     expect(await screen.findByRole('heading', { name: 'The instructions could not be opened' })).toBeTruthy();
     expect(screen.queryByText('ciphertext details')).toBeNull();
+    expect(screen.getByText(/the opening did not complete, so the link may still be available/i)).toBeTruthy();
+    expect(screen.queryByText(/one-time opening was used/i)).toBeNull();
   });
 
   it('rejects an incomplete token before making a redemption request', async () => {

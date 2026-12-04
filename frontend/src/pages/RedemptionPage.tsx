@@ -144,7 +144,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             : state === 'unavailable'
               ? 'The link may have expired, been revoked, or already been opened. Contact the sender if you still need the instructions.'
               : state === 'open-error'
-                ? 'The handoff was redeemed, but RelayVault could not prepare the instructions. Contact the sender for help.'
+                ? 'RelayVault could not decrypt the instructions. Contact the sender for help; the link may still be available.'
                 : 'Check your connection and try again. If the problem continues, contact the sender.'
       }
     >
@@ -166,7 +166,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             {state === 'unavailable'
               ? 'An unavailable link can no longer be opened. The API does not return which of these states caused it.'
               : state === 'open-error'
-                ? 'The one-time opening was used, but the instructions could not be decrypted.'
+                ? 'The instructions could not be decrypted. The opening did not complete, so the link may still be available.'
                 : state === 'invalid'
                   ? 'No instructions have been shown. Ask the sender to check the link.'
                 : messageForError(error, 'RelayVault could not reach the service.')}
