@@ -1,4 +1,5 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const maxHandoffLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 
 export const isValidEmail = (email: string) =>
   email.trim().length <= 254 && emailPattern.test(email.trim());
@@ -70,9 +71,10 @@ export const validateHandoff = (
           : 'Instructions must be 20,000 characters or fewer.'
         : '',
     recipients: recipients.error,
-    expiresAt:
-      !expiresAt || !Number.isFinite(expiryTime) || expiryTime <= Date.now()
-        ? 'Choose a future expiry date and time.'
+    expiresAt: !expiresAt || !Number.isFinite(expiryTime) || expiryTime <= Date.now()
+      ? 'Choose a future expiry date and time.'
+      : expiryTime > Date.now() + maxHandoffLifetimeMs
+        ? 'Choose an expiry within the next 30 days.'
         : '',
   };
 };

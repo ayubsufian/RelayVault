@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from '../form/Button';
 
 export const ConfirmDialog = ({
@@ -22,19 +22,34 @@ export const ConfirmDialog = ({
 }) => {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const cancelActionRef = useRef(onCancel);
+  const busyRef = useRef(busy);
+  const descriptionId = useId();
+  cancelActionRef.current = onCancel;
+  busyRef.current = busy;
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     cancelRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onCancel();
+      if (event.key === 'Escape' && !busyRef.current) cancelActionRef.current();
       if (event.key === 'Tab') {
         const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
           'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
-        if (!controls?.length) return;
+        if (!controls?.length) {
+          event.preventDefault();
+          dialogRef.current?.focus();
+          return;
+        }
         const first = controls[0];
         const last = controls[controls.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (!dialogRef.current?.contains(document.activeElement)) {
+          event.preventDefault();
+          first.focus();
+        } else if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -44,8 +59,11 @@ export const ConfirmDialog = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, busy, onCancel]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
   return (
@@ -59,14 +77,16 @@ export const ConfirmDialog = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
+        aria-describedby={descriptionId}
         ref={dialogRef}
+        tabIndex={-1}
         className="w-full max-w-md rounded-panel border border-line bg-white p-6 shadow-dialog"
       >
         <h2 id="confirm-title" className="font-display text-2xl text-ink">{title}</h2>
-        <div className="mt-3 text-sm leading-6 text-muted">{children}</div>
+        <div id={descriptionId} className="mt-3 text-sm leading-6 text-muted">{children}</div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button ref={cancelRef} tone="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
-          <Button tone={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>
+          <Button tone={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy} aria-live="polite">
             {busy ? 'Working…' : confirmLabel}
           </Button>
         </div>

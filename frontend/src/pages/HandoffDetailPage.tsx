@@ -9,7 +9,7 @@ import { HandoffStatus } from '../components/handoff/HandoffStatus';
 import { SealMark } from '../components/handoff/SealMark';
 import { DeliveryStatus } from '../features/handoffs/DeliveryStatus';
 import { apiRequest } from '../lib/api/client';
-import { ApiError } from '../lib/errors/api-error';
+import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
 import type { Handoff, RecipientDelivery } from '../types';
 import { displayStatus, formatDateTime } from '../components/handoff/HandoffList';
@@ -33,7 +33,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiRequest<{ handoff: Handoff }>('/handoffs/' + id);
+      const response = await apiRequest<{ handoff: Handoff }>('/handoffs/' + id, { auth: true });
       setHandoff(response.handoff);
     } catch (requestError) {
       setError(requestError);
@@ -46,7 +46,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     setDeliveryLoading(true);
     setDeliveryError(null);
     try {
-      const response = await apiRequest<{ delivery: Delivery }>('/handoffs/' + id + '/delivery');
+      const response = await apiRequest<{ delivery: Delivery }>('/handoffs/' + id + '/delivery', { auth: true });
       setDelivery(response.delivery);
     } catch (requestError) {
       setDeliveryError(requestError);
@@ -80,7 +80,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     try {
       const result = await apiRequest<{ handoff: Handoff }>(
         '/handoffs/' + handoff.id + endpoint,
-        { method: 'POST' },
+        { method: 'POST', auth: true },
       );
       setHandoff(result.handoff);
       setActionNotice(
@@ -117,7 +117,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       {error !== null && (
         <div className="grid justify-items-start gap-4">
           <Notice tone="error" title="Handoff details could not be loaded" requestId={error instanceof ApiError ? error.requestId : undefined}>
-            {error instanceof Error ? error.message : 'Try again in a moment.'}
+            {messageForError(error, 'Try again in a moment.')}
           </Notice>
           <Button tone="secondary" onClick={() => void load()}>Try again</Button>
         </div>
@@ -163,9 +163,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               >
                 {actionError instanceof ApiError && actionError.status === 401
                   ? 'This action needs a recent sign-in. Sign out and sign in again, then retry.'
-                  : actionError instanceof Error
-                    ? actionError.message
-                    : 'Try again shortly.'}
+                  : messageForError(actionError, 'Try again shortly.')}
               </Notice>
             </div>
           )}
@@ -224,7 +222,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
-                  {deliveryError instanceof Error ? deliveryError.message : 'Try again shortly.'}
+                  {messageForError(deliveryError, 'Try again shortly.')}
                 </Notice>
               )}
               {delivery && !deliveryLoading && (

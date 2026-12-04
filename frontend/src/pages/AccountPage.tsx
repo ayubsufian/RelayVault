@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
@@ -6,16 +6,12 @@ import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { apiRequest } from '../lib/api/client';
-import { ApiError } from '../lib/errors/api-error';
+import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
-import { launchOAuthPopup } from '../lib/oauth';
 import { passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
 
 type QrState = { purpose: 'setup' | 'replace'; qrCode: string; expiresInSeconds?: number };
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : 'Try again shortly.';
 
 const recentAuthHint =
   'The code may be invalid or expired, or this action may need a recent sign-in. Check the code; if the message continues, sign out and sign in again.';
@@ -26,9 +22,11 @@ export const AccountPage = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState<unknown>(null);
-  const [passwordNotice, setPasswordNotice] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordFieldError, setPasswordFieldError] = useState('');
+  const [sessionError, setSessionError] = useState<unknown>(null);
+  const [sessionBusy, setSessionBusy] = useState(false);
+  const [logoutAllDialog, setLogoutAllDialog] = useState(false);
 
   const [setupPassword, setSetupPassword] = useState('');
   const [setupCode, setSetupCode] = useState('');
@@ -42,14 +40,9 @@ export const AccountPage = () => {
   const [mfaBusy, setMfaBusy] = useState(false);
   const [codeError, setCodeError] = useState('');
   const [disableDialog, setDisableDialog] = useState(false);
-  const [popupCleanup, setPopupCleanup] = useState<(() => void) | null>(null);
-
-  useEffect(() => () => popupCleanup?.(), [popupCleanup]);
-
   const savePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPasswordError(null);
-    setPasswordNotice('');
     const problem = passwordProblem(newPassword);
     setPasswordFieldError(problem || (newPassword !== confirmPassword ? 'The new passwords do not match.' : ''));
     if (!currentPassword || problem || newPassword !== confirmPassword) return;
@@ -57,17 +50,33 @@ export const AccountPage = () => {
     try {
       await apiRequest('/auth/change-password', {
         method: 'PATCH',
+        auth: true,
         body: { currentPassword, newPassword },
       });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setPasswordFieldError('');
-      setPasswordNotice('Password changed.');
+      await session.signOut();
+      navigate('/login?notice=password-changed', true);
     } catch (error) {
       setPasswordError(error);
     } finally {
       setPasswordBusy(false);
+    }
+  };
+
+  const signOutAllSessions = async () => {
+    setSessionError(null);
+    setSessionBusy(true);
+    try {
+      await session.signOutAll();
+      navigate('/login', true);
+    } catch (error) {
+      setSessionError(error);
+      setLogoutAllDialog(false);
+    } finally {
+      setSessionBusy(false);
     }
   };
 
@@ -78,6 +87,7 @@ export const AccountPage = () => {
     try {
       const response = await apiRequest<{ qrCode: string }>('/auth/mfa/setup/password', {
         method: 'POST',
+        auth: true,
         body: { currentPassword: setupPassword },
         noStore: true,
       });
@@ -87,31 +97,6 @@ export const AccountPage = () => {
       setMfaError(error);
     } finally {
       setMfaBusy(false);
-    }
-  };
-
-  const beginGoogleSetup = () => {
-    setMfaError(null);
-    setMfaNotice('Complete Google reauthentication in the new window, then close it to continue.');
-    const cleanup = launchOAuthPopup('/auth/google/mfa-reauth', () => {
-      setPopupCleanup(null);
-      setMfaBusy(true);
-      setMfaError(null);
-      void apiRequest<{ qrCode: string }>('/auth/mfa/setup/google', {
-        method: 'POST',
-        noStore: true,
-      })
-        .then((response) => {
-          setQr({ purpose: 'setup', qrCode: response.qrCode });
-          setMfaNotice('');
-        })
-        .catch((error: unknown) => setMfaError(error))
-        .finally(() => setMfaBusy(false));
-    });
-    if (!cleanup) {
-      setMfaError(new Error('The Google sign-in window was blocked. Allow pop-ups and try again.'));
-    } else {
-      setPopupCleanup(() => cleanup);
     }
   };
 
@@ -125,6 +110,7 @@ export const AccountPage = () => {
     try {
       const response = await apiRequest<{ recoveryCodes: string[] }>('/auth/mfa/confirm', {
         method: 'POST',
+        auth: true,
         body: { code: setupCode },
         noStore: true,
       });
@@ -149,7 +135,7 @@ export const AccountPage = () => {
     try {
       const response = await apiRequest<{ qrCode: string; expiresInSeconds?: number }>(
         '/auth/mfa/replace/start',
-        { method: 'POST', body: { code: replaceStartCode }, noStore: true },
+        { method: 'POST', auth: true, body: { code: replaceStartCode }, noStore: true },
       );
       setReplaceStartCode('');
       setQr({ purpose: 'replace', qrCode: response.qrCode, expiresInSeconds: response.expiresInSeconds });
@@ -171,6 +157,7 @@ export const AccountPage = () => {
     try {
       await apiRequest('/auth/mfa/replace/confirm', {
         method: 'POST',
+        auth: true,
         body: { code: replaceConfirmCode },
         noStore: true,
       });
@@ -193,6 +180,7 @@ export const AccountPage = () => {
     try {
       await apiRequest('/auth/mfa/disable', {
         method: 'POST',
+        auth: true,
         body: { code: disableCode },
         noStore: true,
       });
@@ -210,14 +198,14 @@ export const AccountPage = () => {
 
   const startRegenerationExplanation = () => {
     setMfaNotice(
-      'The current API requires a sign-in challenge for regeneration, but it does not issue a settings challenge. Keep existing recovery codes somewhere private; regeneration is unavailable here.',
+      'Recovery-code regeneration is unavailable here. The documented request accepts a code or recovery code, but the controller also requires an MFA challenge. The account settings flow cannot obtain one. Keep your existing codes somewhere private.',
     );
   };
 
   const mfaErrorMessage =
     mfaError instanceof ApiError && mfaError.status === 401
       ? recentAuthHint
-      : errorText(mfaError);
+      : messageForError(mfaError, 'Try again shortly.');
 
   return (
     <AppShell section="account">
@@ -237,16 +225,32 @@ export const AccountPage = () => {
         </dl>
       </section>
 
+      <section className="mt-8 max-w-3xl border-b border-line pb-8" aria-labelledby="sessions-heading">
+        <h2 id="sessions-heading" className="text-base font-semibold text-ink">Sessions</h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
+          Sign out from every device where this account is active, including this one.
+        </p>
+        {sessionError !== null && (
+          <div className="mt-4">
+            <Notice tone="error" title="Sessions could not be closed" requestId={sessionError instanceof ApiError ? sessionError.requestId : undefined}>
+              {messageForError(sessionError, 'Try again shortly.')}
+            </Notice>
+          </div>
+        )}
+        <Button tone="danger" size="small" className="mt-4" onClick={() => setLogoutAllDialog(true)}>
+          Sign out all sessions
+        </Button>
+      </section>
+
       <section className="mt-8 max-w-3xl border-b border-line pb-8" aria-labelledby="password-heading">
         <h2 id="password-heading" className="text-base font-semibold text-ink">Change password</h2>
-        <p className="mt-1.5 text-sm leading-6 text-muted">Changing your password does not show or change any handoff instructions.</p>
-        {passwordNotice && <div className="mt-4"><Notice tone="success">{passwordNotice}</Notice></div>}
+        <p className="mt-1.5 text-sm leading-6 text-muted">Changing your password signs out every active session. Sign in again afterward.</p>
         {passwordError !== null && (
           <div className="mt-4">
             <Notice tone="error" title="Password could not be changed" requestId={passwordError instanceof ApiError ? passwordError.requestId : undefined}>
               {passwordError instanceof ApiError && passwordError.status === 401
                 ? 'Check your current password. If your session is no longer current, sign in again.'
-                : errorText(passwordError)}
+                : messageForError(passwordError, 'Try again shortly.')}
             </Notice>
           </div>
         )}
@@ -290,9 +294,7 @@ export const AccountPage = () => {
                   <Button type="submit" tone="secondary" disabled={mfaBusy}>{mfaBusy ? 'Starting…' : 'Continue with password'}</Button>
                 </form>
                 <div className="grid content-start gap-3 border-l-2 border-seal pl-4">
-                  <p className="text-sm leading-6 text-muted">For accounts that sign in with Google, confirm again with Google.</p>
-                  <Button tone="secondary" onClick={beginGoogleSetup} disabled={mfaBusy}>Continue with Google</Button>
-                  <p className="text-xs leading-5 text-muted">A new window opens. Close it after Google returns to continue setup.</p>
+                  <p className="text-sm leading-6 text-muted">Google-based MFA setup is unavailable in this version. Its API reauthentication redirect requires the current bearer session, which a browser navigation cannot attach. Use password-based setup if your account has a password.</p>
                 </div>
               </div>
             )}
@@ -389,6 +391,17 @@ export const AccountPage = () => {
         onConfirm={() => void disableMfa()}
       >
         <p>RelayVault will remove the authenticator requirement and sign you out. You will need to sign in again to continue.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={logoutAllDialog}
+        title="Sign out all sessions?"
+        confirmLabel="Sign out all sessions"
+        danger
+        busy={sessionBusy}
+        onCancel={() => setLogoutAllDialog(false)}
+        onConfirm={() => void signOutAllSessions()}
+      >
+        <p>This will end every active session for your account. You will need to sign in again on this device.</p>
       </ConfirmDialog>
     </AppShell>
   );

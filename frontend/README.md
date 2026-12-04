@@ -13,7 +13,7 @@ In one terminal, start the backend. In another, start the frontend:
     npm run dev --workspace backend
     npm run dev --workspace frontend
 
-The Vite app uses port 3000 to match the example backend client origin. Configure the API origin with VITE_API_BASE_URL in frontend/.env. The example value is http://localhost:8000/api/v1.
+The Vite app uses port 3000 to match the example backend client origin. Configure the API origin with VITE_API_BASE_URL in frontend/.env. The example value is http://localhost:8000/api/v1. Keep dependency installation at the repository root so npm uses the shared workspace and root package-lock.json; do not install from frontend/.
 
 The backend needs its own backend/.env and running MongoDB, Redis, email, and optional Google OAuth services for live flows. Keep all backend credentials in backend/.env; only browser-safe values belong in frontend/.env.
 
@@ -51,7 +51,9 @@ The client uses the /api/v1 contract. Session cookies are sent with credentials:
 
 Handoff instructions are write-only in the owner API. The dashboard and detail screen never fetch or display them. Draft edits can update recipients, title, or expiry without reloading instructions; replacement instructions are optional. Sharing, resending, revoking, and redemption use the API's documented routes and response states.
 
-The redemption route posts the token in the path as required by the API, requests no-store, does not log the token or instructions, and clears displayed instructions when the page is left or unmounted. The API reports invalid, expired, revoked, and already-used tokens through the same HANDOFF_UNAVAILABLE code, so the recipient screen can only show the combined unavailable state. The recovery-code regeneration controller currently requires an MFA challenge even though the OpenAPI request schema does not; there is no settings challenge endpoint, so the account screen explains that regeneration is unavailable there.
+The redemption route posts the token in the path as required by the API, requests no-store, does not log the token or instructions, and clears displayed instructions when the page is left or unmounted. The API reports invalid, expired, revoked, and already-used tokens through the same HANDOFF_UNAVAILABLE code, so the recipient screen can only show the combined unavailable state. The recovery-code regeneration OpenAPI schema permits either a TOTP code or recovery code, while the controller also requires a challenge; the account flow cannot obtain a settings challenge, so the account screen explains that regeneration is unavailable. Google sign-in is available through its public redirect and cookie callback; the user completes it manually from the opener because the backend returns JSON and applies a cross-origin opener policy. Google linking and Google-based MFA setup remain unavailable because their redirect starts require an Authorization header that browser navigation cannot send, and the callbacks do not provide an opener message or linked-state field. The full 34-operation mapping is in [API-COVERAGE.md](./API-COVERAGE.md).
+
+The backend allows an expiry no more than 30 days in the future. The editor validates and constrains the date field to that same limit. Password reset and password change revoke backend sessions, so the frontend clears the current in-memory session after either succeeds.
 
 ## Security notes
 

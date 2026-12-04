@@ -31,7 +31,7 @@ export const Field = ({ label, hint, error, trailing, className = '', ...props }
         {trailing}
       </div>
       {hint && <p id={hintId} className="text-sm leading-5 text-muted">{hint}</p>}
-      {error && <p id={errorId} className="text-sm leading-5 text-berry">{error}</p>}
+      {error && <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">{error}</p>}
     </div>
   );
 };
@@ -69,7 +69,7 @@ export const TextareaField = ({
         {...props}
       />
       {hint && <p id={hintId} className="text-sm leading-5 text-muted">{hint}</p>}
-      {error && <p id={errorId} className="text-sm leading-5 text-berry">{error}</p>}
+      {error && <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">{error}</p>}
     </div>
   );
 };

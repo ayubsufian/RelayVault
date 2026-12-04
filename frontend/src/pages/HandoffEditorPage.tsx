@@ -5,7 +5,7 @@ import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { HandoffEditor } from '../features/handoffs/HandoffEditor';
 import { apiRequest } from '../lib/api/client';
-import { ApiError } from '../lib/errors/api-error';
+import { ApiError, messageForError } from '../lib/errors/api-error';
 import type { Handoff } from '../types';
 
 export const HandoffEditorPage = ({
@@ -22,7 +22,7 @@ export const HandoffEditorPage = ({
   useEffect(() => {
     if (mode !== 'edit' || !id) return;
     let alive = true;
-    void apiRequest<{ handoff: Handoff }>('/handoffs/' + id)
+    void apiRequest<{ handoff: Handoff }>('/handoffs/' + id, { auth: true })
       .then((response) => {
         if (alive) {
           if (response.handoff.status !== 'draft') {
@@ -59,7 +59,7 @@ export const HandoffEditorPage = ({
           title="Draft details could not be loaded"
           requestId={error instanceof ApiError ? error.requestId : undefined}
         >
-          {error instanceof Error ? error.message : 'Try again from your handoff list.'}
+          {messageForError(error, 'Try again from your handoff list.')}
         </Notice>
       )}
       {mode === 'create' && <HandoffEditor mode="create" />}

@@ -4,7 +4,7 @@ import { Field, TextareaField } from '../../components/form/Field';
 import { Notice } from '../../components/feedback/Notice';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { apiRequest } from '../../lib/api/client';
-import { ApiError } from '../../lib/errors/api-error';
+import { ApiError, messageForError } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
 import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
 import type { Handoff } from '../../types';
@@ -20,6 +20,8 @@ const initialExpiry = () => {
   const value = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   return localDateTimeValue(value.toISOString());
 };
+
+const latestExpiry = () => localDateTimeValue(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
 
 export const HandoffEditor = ({
   mode,
@@ -64,6 +66,7 @@ export const HandoffEditor = ({
       if (mode === 'create') {
         const response = await apiRequest<{ handoff: Handoff }>('/handoffs', {
           method: 'POST',
+          auth: true,
           body: {
             title: title.trim(),
             instructions: instructions.trim(),
@@ -92,7 +95,7 @@ export const HandoffEditor = ({
       }
       const response = await apiRequest<{ handoff: Handoff }>(
         '/handoffs/' + handoff.id,
-        { method: 'PATCH', body: updates },
+        { method: 'PATCH', auth: true, body: updates },
       );
       setInstructions('');
       navigate('/app/handoffs/' + response.handoff.id);
@@ -112,13 +115,20 @@ export const HandoffEditor = ({
   return (
     <form onSubmit={submit} className="grid gap-6">
       {requestError !== null && (
-        <Notice
-          tone="error"
-          title={requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' ? 'This draft can no longer be edited' : 'Your changes could not be saved'}
-          requestId={requestError instanceof ApiError ? requestError.requestId : undefined}
-        >
-          {requestError instanceof Error ? requestError.message : 'Check your connection and try again.'}
-        </Notice>
+        <div className="grid justify-items-start gap-3">
+          <Notice
+            tone="error"
+            title={requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' ? 'This draft can no longer be edited' : 'Your changes could not be saved'}
+            requestId={requestError instanceof ApiError ? requestError.requestId : undefined}
+          >
+            {messageForError(requestError, 'Check your connection and try again.')}
+          </Notice>
+          {requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' && handoff && (
+            <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + handoff.id)}>
+              View current handoff
+            </Button>
+          )}
+        </div>
       )}
       {saved && <Notice tone="success">No changes to save.</Notice>}
       <Field
@@ -158,6 +168,7 @@ export const HandoffEditor = ({
         value={expiresAt}
         onChange={(event) => setExpiresAt(event.target.value)}
         min={localDateTimeValue(new Date().toISOString())}
+        max={latestExpiry()}
         required
         hint="The recipient link stops working at this time."
         error={errors.expiresAt}

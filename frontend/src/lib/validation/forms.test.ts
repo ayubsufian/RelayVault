@@ -50,18 +50,21 @@ describe('shared form validation', () => {
 
   it('validates handoff title, instructions, recipient list, and future expiry', () => {
     const past = new Date(Date.now() - 60_000).toISOString().slice(0, 16);
+    const withinThirtyDays = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+    const beyondThirtyDays = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
     expect(validateHandoff('', '', '', past)).toEqual({
       title: 'Use a title between 1 and 120 characters.',
       instructions: 'Add instructions up to 20,000 characters.',
       recipients: 'Add at least one recipient email.',
       expiresAt: 'Choose a future expiry date and time.',
     });
-    expect(validateHandoff('Emergency details', 'Call Sam', 'sam@example.test', '2099-01-01T09:00')).toEqual({
+    expect(validateHandoff('Emergency details', 'Call Sam', 'sam@example.test', withinThirtyDays)).toEqual({
       title: '',
       instructions: '',
       recipients: '',
       expiresAt: '',
     });
     expect(validateHandoff('Keep note', '', 'sam@example.test', '2099-01-01T09:00', false).instructions).toBe('');
+    expect(validateHandoff('Emergency details', 'Call Sam', 'sam@example.test', beyondThirtyDays).expiresAt).toBe('Choose an expiry within the next 30 days.');
   });
 });

@@ -15,7 +15,7 @@ export type Route =
   | { name: 'account' }
   | { name: 'not-found' };
 
-const routeFromLocation = (): Route => {
+const parseRouteFromLocation = (): Route => {
   const path = window.location.pathname;
   const params = new URLSearchParams(window.location.search);
   if (path === '/' || path === '/login') return { name: 'login' };
@@ -34,6 +34,18 @@ const routeFromLocation = (): Route => {
   return { name: 'not-found' };
 };
 
+const serverRoute: Route = { name: 'login' };
+let cachedLocation = '';
+let cachedRoute: Route | null = null;
+
+const routeFromLocation = (): Route => {
+  const location = currentLocation();
+  if (location === cachedLocation && cachedRoute) return cachedRoute;
+  cachedLocation = location;
+  cachedRoute = parseRouteFromLocation();
+  return cachedRoute;
+};
+
 export const useRoute = () =>
   useSyncExternalStore(
     (listener) => {
@@ -41,7 +53,7 @@ export const useRoute = () =>
       return () => window.removeEventListener('popstate', listener);
     },
     routeFromLocation,
-    () => ({ name: 'login' }) as Route,
+    () => serverRoute,
   );
 
 export { navigate };

@@ -65,6 +65,23 @@ describe('one-time redemption', () => {
     expect(screen.getByText('redeem-1')).toBeTruthy();
   });
 
+  it('does not claim a server 404 means the redemption token itself is invalid', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { code: 'REQUEST_FAILED', requestId: 'route-404' } }), {
+          status: 404,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+    render(<RedemptionPage token={token} />);
+    await userClickOpen();
+    expect(await screen.findByRole('heading', { name: 'Open a handoff' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'This link is invalid' })).toBeNull();
+    expect(screen.getByText('route-404')).toBeTruthy();
+  });
+
   it('shows a distinct decryption failure state without revealing backend details', async () => {
     vi.stubGlobal(
       'fetch',

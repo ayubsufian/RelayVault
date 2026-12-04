@@ -28,6 +28,14 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
           <a
             href={'/app/handoffs/' + handoff.id}
             onClick={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) return;
               event.preventDefault();
               navigate('/app/handoffs/' + handoff.id);
             }}

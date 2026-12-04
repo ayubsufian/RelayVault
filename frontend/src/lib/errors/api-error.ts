@@ -5,6 +5,7 @@ const safeMessages: Record<string, string> = {
   HANDOFF_EDIT_CONFLICT: 'This handoff changed and can no longer be edited. Reload it to see its current state.',
   HANDOFF_SHARE_CONFLICT: 'This handoff changed and can no longer be shared. Reload it to see its current state.',
   HANDOFF_EXPIRED: 'This handoff has expired.',
+  HANDOFF_SHARE_FAILED: 'RelayVault could not queue the handoff emails. Check the handoff status before trying again.',
   HANDOFF_UNAVAILABLE: 'This handoff is unavailable. It may have expired, been revoked, or already opened.',
   HANDOFF_DECRYPTION_FAILED: 'The instructions could not be opened. Contact the sender for help.',
   MFA_TOO_MANY_ATTEMPTS: 'There have been too many verification attempts. Try again later.',
@@ -25,6 +26,16 @@ export class ApiError extends Error {
     this.requestId = requestId;
   }
 }
+
+export const messageForError = (
+  error: unknown,
+  fallback = 'RelayVault could not complete that request. Try again shortly.',
+) => error instanceof Error ? error.message : fallback;
+
+export const withSafeMessage = (error: unknown, message: string) =>
+  error instanceof ApiError
+    ? new ApiError(error.status, error.code, message, error.requestId)
+    : new Error(message);
 
 export const normalizeApiError = (
   status: number,

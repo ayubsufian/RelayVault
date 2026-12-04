@@ -26,7 +26,7 @@ export const Notice = ({
       <div className="mt-0.5 text-sm leading-6">{children}</div>
       {requestId && (
         <p className="mt-2 text-xs text-muted">
-          Support reference: <span className="font-mono">{requestId}</span>
+          Support reference: <span className="break-all font-mono">{requestId}</span>
         </p>
       )}
     </div>

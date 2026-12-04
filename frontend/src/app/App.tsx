@@ -3,6 +3,7 @@ import { ErrorBoundary } from './providers/ErrorBoundary';
 import { SessionProvider, useSession } from './providers/SessionProvider';
 import { useRoute, navigate } from './routes';
 import { LoadingState } from '../components/feedback/LoadingState';
+import { Button } from '../components/form/Button';
 import { AuthPage } from '../features/auth/AuthPage';
 import { AccountPage } from '../pages/AccountPage';
 import { DashboardPage } from '../pages/DashboardPage';
@@ -71,13 +72,13 @@ const AppContent = () => {
           <section className="max-w-md border border-line bg-white p-8">
             <h1 className="font-display text-3xl text-ink">We could not find that page</h1>
             <p className="mt-3 text-sm leading-6 text-muted">Return to your handoffs to continue.</p>
-            <button
-              type="button"
+            <Button
+              tone="primary"
               onClick={() => navigate(session.status === 'authenticated' ? '/app' : '/login')}
-              className="mt-6 min-h-11 rounded-control bg-relay px-4 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+              className="mt-6"
             >
               {session.status === 'authenticated' ? 'Your handoffs' : 'Go to sign-in'}
-            </button>
+            </Button>
           </section>
         </main>
       );

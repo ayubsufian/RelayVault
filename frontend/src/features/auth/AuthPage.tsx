@@ -5,7 +5,7 @@ import { Button } from '../../components/form/Button';
 import { Field } from '../../components/form/Field';
 import { Notice } from '../../components/feedback/Notice';
 import { apiRequest } from '../../lib/api/client';
-import { ApiError } from '../../lib/errors/api-error';
+import { ApiError, messageForError, withSafeMessage } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
 import { launchOAuthPopup } from '../../lib/oauth';
 import {
@@ -34,11 +34,6 @@ type LoginResponse = {
   challenge?: string;
 };
 
-const messageFor = (error: unknown) =>
-  error instanceof Error
-    ? error.message
-    : 'RelayVault could not complete that request. Try again shortly.';
-
 export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const session = useSession();
   const [busy, setBusy] = useState(false);
@@ -51,6 +46,8 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [challenge, setChallenge] = useState('');
   const [verificationNeeded, setVerificationNeeded] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [mfaMode, setMfaMode] = useState<'totp' | 'recovery'>('totp');
   const [mfaValue, setMfaValue] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -68,6 +65,9 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('notice') === 'mfa-disabled') {
       setNotice('MFA was turned off. Sign in again to continue.');
+      navigate('/login', true);
+    } else if (params.get('notice') === 'password-changed') {
+      setNotice('Your password changed. Sign in again with your new password.');
       navigate('/login', true);
     }
   }, [view]);
@@ -110,7 +110,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           setVerificationNeeded(true);
           setNotice('Verify your email before signing in. Resend the message if you cannot find it.');
         } else if (requestError instanceof ApiError && requestError.status === 401) {
-          setError(new Error('The email or password was not accepted. Check both and try again.'));
+          setError(withSafeMessage(requestError, 'The email or password was not accepted. Check both and try again.'));
         } else {
           setError(requestError);
         }
@@ -142,9 +142,9 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         navigate('/app', true);
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 429) {
-          setError(new Error('There have been too many verification attempts. Try again later.'));
+          setError(withSafeMessage(requestError, 'There have been too many verification attempts. Try again later.'));
         } else if (requestError instanceof ApiError && requestError.status === 401) {
-          setError(new Error('The code was not accepted, or this verification challenge has expired. Start sign-in again for a fresh challenge.'));
+          setError(withSafeMessage(requestError, 'The code was not accepted, or this verification challenge has expired. Start sign-in again for a fresh challenge.'));
         } else {
           setError(requestError);
         }
@@ -170,7 +170,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         setVerificationNeeded(true);
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 409) {
-          setError(new Error('An account with those details already exists. Sign in or use a different email.'));
+          setError(withSafeMessage(requestError, 'An account with those details already exists. Sign in or use a different email.'));
         } else {
           setError(requestError);
         }
@@ -217,10 +217,11 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         });
         setNewPassword('');
         setConfirmPassword('');
+        await session.signOut();
         setNotice('Your password has been reset. You can sign in with the new password.');
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 400) {
-          setError(new Error('This reset link is invalid or has expired. Request a new one.'));
+          setError(withSafeMessage(requestError, 'This reset link is invalid or has expired. Request a new one.'));
         } else {
           setError(requestError);
         }
@@ -254,16 +255,31 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 
   const googleSignIn = () => {
     setError(null);
-    setNotice('Finish the Google sign-in in the new window, then close it to return here.');
-    const cleanup = launchOAuthPopup('/auth/google', () => {
-      popupCleanup.current = null;
-      void session.completeCookieSession().then((completed) => {
-        if (completed) navigate('/app', true);
-        else setError(new Error('Google sign-in did not complete. Try again or use your email and password.'));
-      });
-    });
+    setNotice('Finish Google sign-in in the new window, close it, then complete sign-in here.');
+    const cleanup = launchOAuthPopup('/auth/google');
     if (!cleanup) setError(new Error('The Google sign-in window was blocked. Allow pop-ups and try again.'));
-    else popupCleanup.current = cleanup;
+    else {
+      popupCleanup.current = cleanup;
+      setGooglePending(true);
+    }
+  };
+
+  const completeGoogleSignIn = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      const completed = await session.completeCookieSession();
+      if (!completed) {
+        setError(new Error('Google sign-in did not complete. Finish the steps in the new window, then try again.'));
+        return;
+      }
+      popupCleanup.current?.();
+      popupCleanup.current = null;
+      setGooglePending(false);
+      navigate('/app', true);
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   if (view === 'verify') {
@@ -276,7 +292,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         heading="Verify it’s you"
         introduction="Enter a code from your authenticator app or use one recovery code."
       >
-        {error !== null && <Notice tone="error" title="Sign-in could not continue" requestId={error instanceof ApiError ? error.requestId : undefined}>{messageFor(error)}</Notice>}
+        {error !== null && <Notice tone="error" title="Sign-in could not continue" requestId={error instanceof ApiError ? error.requestId : undefined}>{messageForError(error)}</Notice>}
         <form onSubmit={submit} className="mt-6 grid gap-5">
           {mfaMode === 'totp' ? (
             <Field
@@ -301,9 +317,10 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           )}
           <Button type="submit" disabled={busy}>{busy ? 'Checking code…' : 'Verify and sign in'}</Button>
         </form>
-        <button
-          type="button"
-          className="mt-5 text-sm font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-relay"
+        <Button
+          tone="quiet"
+          size="small"
+          className="mt-5 px-0 text-relay-deep underline underline-offset-4"
           onClick={() => {
             setMfaMode(mfaMode === 'totp' ? 'recovery' : 'totp');
             setMfaValue('');
@@ -311,11 +328,12 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           }}
         >
           {mfaMode === 'totp' ? 'Use a recovery code' : 'Use an authenticator code'}
-        </button>
+        </Button>
         <p className="mt-7 text-sm text-muted">
-          <button
-            type="button"
-            className="font-semibold text-relay-deep underline underline-offset-4"
+          <Button
+            tone="quiet"
+            size="small"
+            className="px-0 text-relay-deep underline underline-offset-4"
             onClick={() => {
               setChallenge('');
               setMfaValue('');
@@ -323,7 +341,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
             }}
           >
             Return to sign-in
-          </button>
+          </Button>
         </p>
       </AuthLayout>
     );
@@ -350,13 +368,18 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           title={view === 'login' ? 'Sign-in could not continue' : 'Request could not be completed'}
           requestId={error instanceof ApiError ? error.requestId : undefined}
         >
-          {messageFor(error)}
+          {messageForError(error)}
         </Notice>
       )}
 
       {view === 'login' && (
         <>
           <Button tone="secondary" className="w-full" onClick={googleSignIn}>Continue with Google</Button>
+          {googlePending && (
+            <Button tone="quiet" className="mt-3 w-full" onClick={() => void completeGoogleSignIn()} disabled={googleBusy}>
+              {googleBusy ? 'Checking Google sign-in…' : 'Complete Google sign-in'}
+            </Button>
+          )}
           <div className="my-6 flex items-center gap-3 text-xs text-muted">
             <span className="h-px flex-1 bg-line" />
             <span>or use your email</span>
@@ -421,6 +444,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 
 const EmailVerificationPage = ({ token }: { token: string }) => {
   const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
+  const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => {
     let alive = true;
     if (!token) {
@@ -433,7 +457,12 @@ const EmailVerificationPage = ({ token }: { token: string }) => {
       noStore: true,
     })
       .then(() => { if (alive) setState('success'); })
-      .catch(() => { if (alive) setState('error'); });
+      .catch((requestError: unknown) => {
+        if (alive) {
+          setError(requestError instanceof ApiError ? requestError : null);
+          setState('error');
+        }
+      });
     return () => { alive = false; };
   }, [token]);
 
@@ -452,7 +481,7 @@ const EmailVerificationPage = ({ token }: { token: string }) => {
         <p className="text-sm text-muted" role="status">Checking verification…</p>
       ) : (
         <div className="grid gap-4">
-          {state === 'error' && <Notice tone="warning">Your account has not been changed. You can ask RelayVault to resend the verification message from the sign-in page.</Notice>}
+          {state === 'error' && <Notice tone="warning" requestId={error?.requestId}>Your account has not been changed. The link may be invalid or expired. You can ask RelayVault to resend the verification message from the sign-in page.</Notice>}
           <Button onClick={() => navigate('/login')}>Go to sign-in</Button>
         </div>
       )}

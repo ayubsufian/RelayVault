@@ -6,7 +6,7 @@ import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { HandoffList } from '../components/handoff/HandoffList';
 import { SealMark } from '../components/handoff/SealMark';
-import { ApiError } from '../lib/errors/api-error';
+import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
 import { navigate } from '../lib/navigation';
 import type { Handoff } from '../types';
@@ -37,7 +37,7 @@ export const DashboardPage = () => {
     setState('loading');
     setError(null);
     try {
-      const response = await apiRequest<{ handoffs: Handoff[] }>('/handoffs');
+      const response = await apiRequest<{ handoffs: Handoff[] }>('/handoffs', { auth: true });
       setHandoffs(response.handoffs);
       setState('ready');
     } catch (requestError) {
@@ -65,7 +65,7 @@ export const DashboardPage = () => {
             title="Your handoffs could not be loaded"
             requestId={error instanceof ApiError ? error.requestId : undefined}
           >
-            {error instanceof Error ? error.message : 'Check your connection and try again.'}
+            {messageForError(error, 'Check your connection and try again.')}
           </Notice>
           <Button tone="secondary" onClick={() => void load()}>Try again</Button>
         </div>

@@ -30,36 +30,6 @@ const parseJson = async (response: Response): Promise<unknown> => {
   }
 };
 
-const rawRefresh = async (): Promise<string | null> => {
-  try {
-    const response = await fetch(apiBaseUrl + '/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    const payload = (await parseJson(response)) as { accessToken?: string } | null;
-    if (!response.ok || !payload || typeof payload.accessToken !== 'string') {
-      setAccessToken(null);
-      return null;
-    }
-    setAccessToken(payload.accessToken);
-    return payload.accessToken;
-  } catch {
-    setAccessToken(null);
-    return null;
-  }
-};
-
-export const refreshAccessToken = async () => {
-  if (!refreshInFlight) {
-    refreshInFlight = rawRefresh().finally(() => {
-      refreshInFlight = null;
-    });
-  }
-  return refreshInFlight;
-};
-
 const fetchResponse = async <T>(
   path: string,
   options: RequestOptions,
@@ -69,7 +39,8 @@ const fetchResponse = async <T>(
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
-  if (options.auth !== false && token) headers.set('Authorization', 'Bearer ' + token);
+  if (options.auth === true && token) headers.set('Authorization', 'Bearer ' + token);
+  else headers.delete('Authorization');
 
   let response: Response;
   try {
@@ -93,18 +64,46 @@ const fetchResponse = async <T>(
   return { data: payload as T, requestId };
 };
 
+const rawRefresh = async (): Promise<string | null> => {
+  try {
+    const { data } = await fetchResponse<{ accessToken?: string }>(
+      '/auth/refresh',
+      { method: 'POST', auth: false, noStore: true },
+      null,
+    );
+    if (!data || typeof data.accessToken !== 'string') {
+      setAccessToken(null);
+      return null;
+    }
+    setAccessToken(data.accessToken);
+    return data.accessToken;
+  } catch {
+    setAccessToken(null);
+    return null;
+  }
+};
+
+export const refreshAccessToken = async () => {
+  if (!refreshInFlight) {
+    refreshInFlight = rawRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+};
+
 export const apiRequest = async <T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> => {
   const method = (options.method || 'GET').toUpperCase();
-  const firstToken = options.auth === false ? null : getAccessToken();
+  const firstToken = options.auth === true ? getAccessToken() : null;
   try {
     const result = await fetchResponse<T>(path, options, firstToken);
     return result.data;
   } catch (error) {
     const isUnauthorized = error instanceof Error && 'status' in error && (error as { status: number }).status === 401;
-    if (!isUnauthorized || options.auth === false || options.refreshOnUnauthorized === false) throw error;
+    if (!isUnauthorized || options.auth !== true || options.refreshOnUnauthorized === false) throw error;
 
     const refreshedToken = await refreshAccessToken();
     if (!refreshedToken) {

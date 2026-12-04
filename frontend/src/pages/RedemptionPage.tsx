@@ -4,7 +4,7 @@ import { Button } from '../components/form/Button';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { apiRequest } from '../lib/api/client';
-import { ApiError } from '../lib/errors/api-error';
+import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
 import type { RedeemedHandoff } from '../types';
 
@@ -77,7 +77,6 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       setError(normalized);
       if (normalized?.code === 'HANDOFF_DECRYPTION_FAILED') setState('open-error');
       else if (normalized?.code === 'HANDOFF_UNAVAILABLE' || normalized?.status === 410) setState('unavailable');
-      else if (normalized?.status === 400 || normalized?.status === 404) setState('invalid');
       else setState('network-error');
     }
   };
@@ -170,7 +169,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                 ? 'The one-time opening was used, but the instructions could not be decrypted.'
                 : state === 'invalid'
                   ? 'No instructions have been shown. Ask the sender to check the link.'
-                  : error?.message || 'RelayVault could not reach the service.'}
+                : messageForError(error, 'RelayVault could not reach the service.')}
           </Notice>
           {state === 'network-error' && <Button className="mt-5" onClick={() => void openHandoff()}>Try again</Button>}
           <Button tone="quiet" className="mt-5" onClick={() => navigate('/')}>Close</Button>

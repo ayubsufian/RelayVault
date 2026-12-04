@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
+import { Button } from '../form/Button';
 
 const navItem = (active: boolean) =>
   [
@@ -27,6 +28,7 @@ export const AppShell = ({
       <a
         href="/app"
         onClick={(event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           navigate('/app');
         }}
@@ -39,6 +41,7 @@ export const AppShell = ({
       <a
         href="/app/account"
         onClick={(event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           navigate('/app/account');
         }}
@@ -55,13 +58,14 @@ export const AppShell = ({
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur-sm md:hidden">
         <Brand />
-        <button
-          type="button"
+        <Button
+          tone="quiet"
+          size="small"
           onClick={() => void logout()}
-          className="min-h-10 rounded-control px-3 text-sm font-semibold text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-relay"
+          className="text-muted hover:bg-white hover:text-ink"
         >
           Sign out
-        </button>
+        </Button>
       </header>
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 md:flex">
@@ -72,13 +76,14 @@ export const AppShell = ({
           <div className="mt-auto border-t border-line pt-5">
             <p className="truncate text-sm font-semibold text-ink">{user?.username || 'Your account'}</p>
             <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
-            <button
-              type="button"
+            <Button
+              tone="quiet"
+              size="small"
               onClick={() => void logout()}
-              className="mt-4 min-h-10 w-full rounded-control px-3 text-left text-sm font-semibold text-muted hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-relay"
+              className="mt-4 w-full justify-start text-left text-muted hover:bg-paper hover:text-ink"
             >
               Sign out
-            </button>
+            </Button>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">

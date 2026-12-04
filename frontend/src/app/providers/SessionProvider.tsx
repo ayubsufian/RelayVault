@@ -20,6 +20,7 @@ interface SessionValue {
   signIn: (token: string, user: User) => void;
   completeCookieSession: () => Promise<boolean>;
   signOut: () => Promise<void>;
+  signOutAll: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -39,6 +40,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       }
       try {
         const response = await apiRequest<{ user: User }>('/auth/me', {
+          auth: true,
           refreshOnUnauthorized: false,
         });
         if (current) setSession({ status: 'authenticated', user: response.user });
@@ -75,6 +77,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         }
         try {
           const response = await apiRequest<{ user: User }>('/auth/me', {
+            auth: true,
             refreshOnUnauthorized: false,
           });
           setSession({ status: 'authenticated', user: response.user });
@@ -94,6 +97,11 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
           setAccessToken(null);
           setSession({ status: 'anonymous', user: null });
         }
+      },
+      signOutAll: async () => {
+        await apiRequest('/auth/logout-all', { method: 'POST', auth: true });
+        setAccessToken(null);
+        setSession({ status: 'anonymous', user: null });
       },
     }),
     [accessToken, session, setSession],

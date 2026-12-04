@@ -8,8 +8,9 @@ A secure, time-limited handoff app for sharing important emergency instructions 
 - `frontend/` — independently buildable React + TypeScript + Vite web application.
 - `test/` — backend unit and opt-in integration tests.
 
-The backend and frontend are separate package boundaries. Run `npm install` in
-the repository root for the API and `frontend/` for the web application.
+The backend and frontend are npm workspaces. Run `npm install` once in the
+repository root; use the root `package-lock.json` for both applications. Do not
+install dependencies from `frontend/` or create a frontend lockfile.
 
 Local environment files live with their owning application: `backend/.env` for
 server secrets and `frontend/.env` for browser-safe `VITE_*` values. Production
