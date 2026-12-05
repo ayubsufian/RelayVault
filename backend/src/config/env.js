@@ -14,6 +14,7 @@ const requiredEnvVars = [
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
   'GOOGLE_REDIRECT_URI',
+  'GOOGLE_LINK_REDIRECT_URI',
   'MFA_ENCRYPTION_KEY',
   'MFA_REAUTH_SECRET',
   'GOOGLE_MFA_REAUTH_REDIRECT_URI',
@@ -47,7 +48,7 @@ for (const name of ['MFA_ENCRYPTION_KEY', 'HANDOFF_ENCRYPTION_KEY']) {
   catch { throw new Error(`${name} must be a base64-encoded 32-byte key`); }
 }
 requireUrl('MONGODB_URI', { allowMongo: true });
-for (const name of ['CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI']) requireUrl(name);
+for (const name of ['CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_LINK_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI']) requireUrl(name);
 try {
   const redisUrl = new URL(process.env.REDIS_URL);
   if (!['redis:', 'rediss:'].includes(redisUrl.protocol)) throw new Error();
@@ -79,6 +80,7 @@ export const env = {
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
   googleRedirectUri: process.env.GOOGLE_REDIRECT_URI,
+  googleLinkRedirectUri: process.env.GOOGLE_LINK_REDIRECT_URI,
   mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY,
   mfaReauthSecret: process.env.MFA_REAUTH_SECRET,
   googleMfaReauthRedirectUri: process.env.GOOGLE_MFA_REAUTH_REDIRECT_URI,

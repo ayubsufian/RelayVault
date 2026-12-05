@@ -491,6 +491,11 @@ const googleClient = new OAuth2Client(
   env.googleClientSecret,
   env.googleRedirectUri,
 );
+const googleLinkClient = new OAuth2Client(
+  env.googleClientId,
+  env.googleClientSecret,
+  env.googleLinkRedirectUri,
+);
 
 const getGoogleAuthorizationUrlService = () => {
   const state = crypto.randomBytes(32).toString('base64url');
@@ -707,7 +712,7 @@ const startGoogleLinkService = async (userId) => {
     expiresAt: new Date(Date.now() + 10 * 60 * 1000),
   });
 
-  const url = googleClient.generateAuthUrl({
+  const url = googleLinkClient.generateAuthUrl({
     access_type: 'online',
     scope: ['openid', 'email', 'profile'],
     state,
@@ -743,10 +748,10 @@ const completeGoogleLinkService = async (code, state) => {
     let tokens;
 
     try {
-      ({ tokens } = await googleClient.getToken({
+      ({ tokens } = await googleLinkClient.getToken({
         code,
         codeVerifier: transaction.codeVerifier,
-        redirect_uri: env.googleRedirectUri,
+        redirect_uri: env.googleLinkRedirectUri,
       }));
     } catch {
       return { invalidGoogleRequest: true };
@@ -759,7 +764,7 @@ const completeGoogleLinkService = async (code, state) => {
     let profile;
 
     try {
-      const ticket = await googleClient.verifyIdToken({
+      const ticket = await googleLinkClient.verifyIdToken({
         idToken: tokens.id_token,
         audience: env.googleClientId,
       });

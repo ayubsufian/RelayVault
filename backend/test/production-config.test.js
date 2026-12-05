@@ -10,6 +10,7 @@ const base = {
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'), HANDOFF_ENCRYPTION_KEY: Buffer.alloc(32, 2).toString('base64'),
   BREVO_API_KEY: 'test', BREVO_SENDER_EMAIL: 'test@example.com', GOOGLE_CLIENT_ID: 'test', GOOGLE_CLIENT_SECRET: 'test',
   GOOGLE_REDIRECT_URI: 'https://api.example.com/api/v1/auth/google/callback',
+  GOOGLE_LINK_REDIRECT_URI: 'https://api.example.com/api/v1/auth/google/link/callback',
   GOOGLE_MFA_REAUTH_REDIRECT_URI: 'https://api.example.com/api/v1/auth/google/mfa-reauth/callback',
 };
 

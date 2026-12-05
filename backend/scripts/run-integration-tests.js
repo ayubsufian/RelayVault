@@ -141,6 +141,7 @@ Object.assign(childEnvironment, {
   GOOGLE_CLIENT_ID: 'integration-test-client-id',
   GOOGLE_CLIENT_SECRET: 'integration-test-client-secret',
   GOOGLE_REDIRECT_URI: 'http://localhost:4000/api/v1/auth/google/callback',
+  GOOGLE_LINK_REDIRECT_URI: 'http://localhost:4000/api/v1/auth/google/link/callback',
   GOOGLE_MFA_REAUTH_REDIRECT_URI: 'http://localhost:4000/api/v1/auth/google/mfa-reauth/callback',
   MONGODB_URI: testMongoUri.href,
   REDIS_URL: testRedisUrl,
