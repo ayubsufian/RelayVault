@@ -7,10 +7,14 @@ import mongoose from 'mongoose';
 import redisClient from './config/redis.js';
 import { logger } from './utils/logger.js';
 
-const createServer = async ({ port = env.port, listen = true } = {}) => {
+const createServer = async ({
+  port = env.port,
+  listen = true,
+  startWorker = true,
+} = {}) => {
   await connectDB();
   await connectRedis();
-  const worker = startEmailOutboxWorker();
+  const worker = startWorker ? startEmailOutboxWorker() : null;
   app.locals.emailOutboxWorker = worker;
   const server = listen ? await new Promise((resolve, reject) => {
     const instance = app.listen(port, () => resolve(instance));

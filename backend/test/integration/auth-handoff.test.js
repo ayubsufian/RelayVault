@@ -1,15 +1,11 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import { integrationTest, mockBrevoProvider } from '../support/integration.js';
 
-const enabled = process.env.RUN_INTEGRATION_TESTS === 'true';
-const maybeTest = enabled ? test : test.skip;
-let runtime;
-let baseUrl;
-
-maybeTest('auth and handoff HTTP integration', async (t) => {
+integrationTest('auth and handoff HTTP integration', async (t) => {
+  mockBrevoProvider(t);
   const { createServer } = await import('../../src/server.js');
-  runtime = await createServer({ port: 0 });
-  baseUrl = `http://127.0.0.1:${runtime.server.address().port}/api/v1`;
+  const runtime = await createServer({ port: 0, startWorker: false });
+  const baseUrl = `http://127.0.0.1:${runtime.server.address().port}/api/v1`;
   t.after(() => runtime.stop());
 
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
