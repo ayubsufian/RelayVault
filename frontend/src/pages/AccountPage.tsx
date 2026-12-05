@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
@@ -27,6 +27,41 @@ export const AccountPage = () => {
   const [sessionError, setSessionError] = useState<unknown>(null);
   const [sessionBusy, setSessionBusy] = useState(false);
   const [logoutAllDialog, setLogoutAllDialog] = useState(false);
+  const [googleLinkBusy, setGoogleLinkBusy] = useState(false);
+  const [googleLinkError, setGoogleLinkError] = useState<unknown>(null);
+  const [googleLinkNotice, setGoogleLinkNotice] = useState('');
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'relayvault-google-link') return;
+      if (event.data.status === 'success') setGoogleLinkNotice('Google is connected to this account.');
+      else if (event.data.status === 'already-linked') setGoogleLinkError(new Error('That Google account is linked to another RelayVault account.'));
+      else setGoogleLinkError(new Error('Google could not be connected. Try again.'));
+      setGoogleLinkBusy(false);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const linkGoogleAccount = async () => {
+    setGoogleLinkBusy(true);
+    setGoogleLinkError(null);
+    setGoogleLinkNotice('');
+    const popup = window.open('', 'relayvault-google-link', 'popup,width=520,height=680');
+    if (!popup) {
+      setGoogleLinkBusy(false);
+      setGoogleLinkError(new Error('The Google sign-in window was blocked. Allow pop-ups and try again.'));
+      return;
+    }
+    try {
+      const { url } = await apiRequest<{ url: string }>('/auth/google/link', { method: 'POST', auth: true });
+      popup.location.href = url;
+    } catch (error) {
+      popup.close();
+      setGoogleLinkBusy(false);
+      setGoogleLinkError(error);
+    }
+  };
 
   const [setupPassword, setSetupPassword] = useState('');
   const [setupCode, setSetupCode] = useState('');
@@ -239,6 +274,18 @@ export const AccountPage = () => {
         )}
         <Button tone="danger" size="small" className="mt-4" onClick={() => setLogoutAllDialog(true)}>
           Sign out all sessions
+        </Button>
+      </section>
+
+      <section className="mt-8 max-w-3xl border-b border-line pb-8" aria-labelledby="connected-heading">
+        <h2 id="connected-heading" className="text-base font-semibold text-ink">Connected accounts</h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
+          Connect Google so you can use it as an additional sign-in method. RelayVault will not create a second account for the same email.
+        </p>
+        {googleLinkNotice && <div className="mt-4"><Notice tone="success">{googleLinkNotice}</Notice></div>}
+        {googleLinkError !== null && <div className="mt-4"><Notice tone="error" title="Google could not be connected" requestId={googleLinkError instanceof ApiError ? googleLinkError.requestId : undefined}>{messageForError(googleLinkError, 'Try again shortly.')}</Notice></div>}
+        <Button tone="secondary" size="small" className="mt-4" onClick={() => void linkGoogleAccount()} disabled={googleLinkBusy}>
+          {googleLinkBusy ? 'Opening Google…' : 'Connect Google'}
         </Button>
       </section>
 

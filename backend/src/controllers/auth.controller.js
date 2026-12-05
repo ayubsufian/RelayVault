@@ -331,19 +331,22 @@ const googleCallback = async (req, res) => {
 
 const googleLinkStart = async (req, res) => {
   const url = await startGoogleLinkService(req.userId);
-  return res.redirect(url);
+  return res.status(200).json({ url });
 };
 
 const googleLinkCallback = async (req, res) => {
   const { code, state } = req.query;
+  let status = 'error';
 
-  const result = await completeGoogleLinkService(code, state);
+  try {
+    const result = await completeGoogleLinkService(code, state);
+    mapGoogleResult(result, 'linking');
+    status = 'success';
+  } catch (error) {
+    if (error instanceof HttpError && error.statusCode === 409) status = 'already-linked';
+  }
 
-  mapGoogleResult(result, 'linking');
-
-  return res.status(200).json({
-    message: 'Google account linked successfully',
-  });
+  return res.redirect(`${env.clientUrl}/oauth/google/link?status=${status}`);
 };
 
 const mapMfaLifecycleError = (result) => {

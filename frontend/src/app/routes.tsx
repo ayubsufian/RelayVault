@@ -13,6 +13,7 @@ export type Route =
   | { name: 'detail'; id: string }
   | { name: 'edit'; id: string }
   | { name: 'account' }
+  | { name: 'google-link'; status: string }
   | { name: 'not-found' };
 
 const parseRouteFromLocation = (): Route => {
@@ -27,6 +28,7 @@ const parseRouteFromLocation = (): Route => {
   if (path === '/app' || path === '/app/') return { name: 'dashboard' };
   if (path === '/app/handoffs/new') return { name: 'create' };
   if (path === '/app/account') return { name: 'account' };
+  if (path === '/oauth/google/link') return { name: 'google-link', status: params.get('status') || 'error' };
   const editMatch = path.match(/^\/app\/handoffs\/([^/]+)\/edit$/);
   if (editMatch) return { name: 'edit', id: editMatch[1] };
   const detailMatch = path.match(/^\/app\/handoffs\/([^/]+)$/);

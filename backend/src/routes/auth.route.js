@@ -57,7 +57,7 @@ router.post('/resend-verification', recoveryLimiter, resendVerificationEmail);
 // Google OAuth
 router.get('/google', googleLogin);
 router.get('/google/callback', googleCallback);
-router.get('/google/link', requireAuth, googleLinkStart);
+router.post('/google/link', requireAuth, googleLinkStart);
 router.get('/google/link/callback', googleLinkCallback);
 
 // MFA setup and lifecycle
