@@ -1,6 +1,7 @@
 import { env } from './config/env.js';
 import connectDB from './config/database.js';
 import { connectRedis } from './config/redis.js';
+import { initializeRateLimiters } from './middleware/rate-limit.middleware.js';
 import app from './app.js';
 import { startEmailOutboxWorker, stopEmailOutboxWorker } from './services/email-outbox.service.js';
 import mongoose from 'mongoose';
@@ -14,6 +15,7 @@ const createServer = async ({
 } = {}) => {
   await connectDB();
   await connectRedis();
+  initializeRateLimiters();
   const worker = startWorker ? startEmailOutboxWorker() : null;
   app.locals.emailOutboxWorker = worker;
   const server = listen ? await new Promise((resolve, reject) => {
