@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { apiRequest, refreshAccessToken } from '../../lib/api/client';
 import { getAccessToken, setAccessToken, subscribeToAccessToken } from '../../lib/session/store';
+import { ApiError } from '../../lib/errors/api-error';
 import type { User } from '../../types';
 
 type SessionStatus = 'loading' | 'anonymous' | 'authenticated';
@@ -59,6 +60,40 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     if (!accessToken && session.status === 'authenticated') {
       setSession({ status: 'anonymous', user: null });
     }
+  }, [accessToken, session.status, setSession]);
+
+  useEffect(() => {
+    if (!accessToken || session.status !== 'authenticated') return;
+
+    let active = true;
+    let checkInFlight = false;
+    const checkSession = async () => {
+      if (!active || checkInFlight || document.visibilityState === 'hidden') return;
+      checkInFlight = true;
+      try {
+        await apiRequest('/auth/me', { auth: true });
+      } catch (error) {
+        if (active && error instanceof ApiError && error.status === 401) {
+          setAccessToken(null);
+          setSession({ status: 'anonymous', user: null });
+        }
+      } finally {
+        checkInFlight = false;
+      }
+    };
+    const checkWhenVisible = () => void checkSession();
+
+    void checkSession();
+    const intervalId = window.setInterval(checkSession, 15_000);
+    document.addEventListener('visibilitychange', checkWhenVisible);
+    window.addEventListener('focus', checkWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', checkWhenVisible);
+      window.removeEventListener('focus', checkWhenVisible);
+    };
   }, [accessToken, session.status, setSession]);
 
   const value = useMemo<SessionValue>(
