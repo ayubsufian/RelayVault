@@ -119,7 +119,9 @@ const refreshAccessTokenService = async (refreshToken) => {
     typeof payload.auth_time !== 'number' ||
     !Number.isFinite(payload.auth_time) ||
     !Array.isArray(payload.amr) ||
-    payload.amr.length === 0
+    payload.amr.length === 0 ||
+    (payload.sessionVersion !== undefined &&
+      (!Number.isSafeInteger(payload.sessionVersion) || payload.sessionVersion < 0))
   ) {
     return null;
   }
@@ -151,7 +153,8 @@ const refreshAccessTokenService = async (refreshToken) => {
 
   const user = await User.findById(session.userId);
 
-  if (!user) {
+  const sessionVersion = user?.sessionVersion ?? 0;
+  if (!user || sessionVersion !== (payload.sessionVersion ?? 0)) {
     return null;
   }
 
@@ -167,16 +170,13 @@ const refreshAccessTokenService = async (refreshToken) => {
       sub: user._id.toString(),
       auth_time: authTime,
       amr: authMethods,
+      sessionVersion,
     },
     env.accessTokenSecret,
     { expiresIn: '15m' },
   );
 
-  const newRefreshToken = createRefreshToken(
-    user._id,
-    authTime,
-    authMethods,
-  );
+  const newRefreshToken = createRefreshToken(user._id, authTime, authMethods, sessionVersion);
   const newTokenHash = hashToken(newRefreshToken);
 
   const dbSession = await mongoose.startSession();
@@ -260,13 +260,14 @@ const logoutUserService = async (refreshToken) => {
   );
 };
 
-const createRefreshToken = (userId, authTime, authMethods = ['pwd']) => {
+const createRefreshToken = (userId, authTime, authMethods = ['pwd'], sessionVersion = 0) => {
   return jwt.sign(
     {
       sub: userId.toString(),
       jti: crypto.randomUUID(),
       auth_time: authTime,
       amr: authMethods,
+      sessionVersion,
     },
     env.refreshTokenSecret,
     { expiresIn: '7d' },
@@ -274,15 +275,14 @@ const createRefreshToken = (userId, authTime, authMethods = ['pwd']) => {
 };
 
 const logoutAllSessionsService = async (userId) => {
-  await Session.updateMany(
-    {
-      userId,
-      revokedAt: null,
-    },
-    {
-      revokedAt: new Date(),
-    },
-  );
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      await revokeActiveSessions(userId, dbSession);
+    });
+  } finally {
+    await dbSession.endSession();
+  }
 };
 
 const getCurrentUserService = (userId) => {
@@ -613,12 +613,13 @@ const createApplicationTokens = async (
       sub: user._id.toString(),
       auth_time: authTime,
       amr: authMethods,
+      sessionVersion: user.sessionVersion ?? 0,
     },
     env.accessTokenSecret,
     { expiresIn: '15m' },
   );
 
-  const refreshToken = createRefreshToken(user._id, authTime, authMethods);
+  const refreshToken = createRefreshToken(user._id, authTime, authMethods, user.sessionVersion ?? 0);
 
   try {
     const now = new Date();
@@ -823,15 +824,14 @@ const normalizeRecoveryCode = (code) => {
   return /^[A-F0-9]{16}$/.test(normalized) ? normalized : null;
 };
 
-const revokeActiveSessions = (userId, dbSession = null) => {
-  const query = Session.updateMany(
+const revokeActiveSessions = async (userId, dbSession = null) => {
+  const options = dbSession ? { session: dbSession } : {};
+  await User.updateOne({ _id: userId }, { $inc: { sessionVersion: 1 } }, options);
+  await Session.updateMany(
     { userId, revokedAt: null },
     { $set: { revokedAt: new Date() } },
+    options,
   );
-
-  if (dbSession) query.session(dbSession);
-
-  return query;
 };
 
 const enqueueMfaChangedNotification = (user, action, dbSession = null) =>

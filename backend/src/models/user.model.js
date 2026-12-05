@@ -26,6 +26,11 @@ const userSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     googleId: {
       type: String,
       unique: true,
