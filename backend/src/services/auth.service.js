@@ -426,9 +426,10 @@ const verifyEmailService = async (rawToken) => {
     let verified = false;
 
     await dbSession.withTransaction(async () => {
+      const tokenHash = hashToken(rawToken);
       const verification = await EmailVerification.findOneAndUpdate(
         {
-          tokenHash: hashToken(rawToken),
+          tokenHash,
           usedAt: null,
           expiresAt: { $gt: new Date() },
         },
@@ -436,7 +437,16 @@ const verifyEmailService = async (rawToken) => {
         { returnDocument: 'after', session: dbSession },
       );
 
-      if (!verification) return;
+      if (!verification) {
+        const previousVerification = await EmailVerification.findOne({ tokenHash })
+          .session(dbSession);
+        if (!previousVerification?.usedAt) return;
+
+        const previouslyVerifiedUser = await User.findById(previousVerification.userId)
+          .session(dbSession);
+        verified = Boolean(previouslyVerifiedUser?.isEmailVerified);
+        return;
+      }
 
       const user = await User.findById(verification.userId).session(dbSession);
       if (!user) return;

@@ -28,7 +28,7 @@ import {
 } from '../services/auth.service.js';
 import HttpError from '../utils/http-error.js';
 import { MFA_ERROR } from '../utils/mfa-errors.js';
-import { schemas, parseBody, parseQueryToken } from '../validation/schemas.js';
+import { schemas, parseBody } from '../validation/schemas.js';
 
 const toPublicUser = (user) => ({
   id: user._id,
@@ -265,11 +265,7 @@ const changePassword = async (req, res) => {
 };
 
 const verifyEmail = async (req, res) => {
-  const token = parseQueryToken(req.query.token);
-
-  if (!token) {
-    throw new HttpError('Verification token is required', 400);
-  }
+  const { token } = parseBody(req, schemas.verifyEmail);
 
   const verified = await verifyEmailService(token);
 
@@ -277,7 +273,7 @@ const verifyEmail = async (req, res) => {
     throw new HttpError('Invalid or expired verification token', 400);
   }
 
-  return res.status(200).json({
+  return res.status(200).set('Cache-Control', 'no-store').json({
     message: 'Email verified successfully',
   });
 };

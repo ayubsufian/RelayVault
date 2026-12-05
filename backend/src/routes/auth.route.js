@@ -51,7 +51,7 @@ router.get('/me', requireAuth, getCurrentUser);
 router.post('/forgot-password', recoveryLimiter, forgotPassword);
 router.post('/reset-password', recoveryLimiter, resetPassword);
 router.patch('/change-password', requireAuth, changePassword);
-router.get('/verify-email', verifyEmail);
+router.post('/verify-email', recoveryLimiter, verifyEmail);
 router.post('/resend-verification', recoveryLimiter, resendVerificationEmail);
 
 // Google OAuth

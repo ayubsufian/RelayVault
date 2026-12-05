@@ -15,6 +15,7 @@ const objectOptions = { error: () => 'A JSON object body is required' };
 export const schemas = {
   register: z.object({ name: name.optional(), email, password }).strict(),
   login: z.object({ email, password }).strict(),
+  verifyEmail: z.object({ token }).strict(),
   forgotPassword: z.object({ email }).strict(),
   resetPassword: z.object({ token, newPassword: password }).strict(),
   changePassword: z.object({ currentPassword: password, newPassword: password }).strict(),
@@ -64,10 +65,4 @@ export const parseBody = (req, schema) => {
   const issue = result.error.issues[0];
   const field = issue.path.length ? `${String(issue.path[0])} ` : '';
   throw new HttpError(`${field}${issue.message}`, 400);
-};
-
-export const parseQueryToken = (value) => {
-  const result = token.safeParse(value);
-  if (result.success) return result.data;
-  throw new HttpError('Token has an invalid length', 400);
 };

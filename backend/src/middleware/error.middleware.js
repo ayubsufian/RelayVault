@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import HttpError from '../utils/http-error.js';
 import { logger } from '../utils/logger.js';
+import { safeRequestPath } from '../utils/safe-request-path.js';
 
 const serviceErrorResponses = Object.freeze({
   USERNAME_GENERATION_FAILED: [
@@ -109,13 +110,14 @@ const notFound = (req, res, next) =>
 const errorHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
   const requestId = getRequestId(req);
+  const path = safeRequestPath(req);
   const [statusCode, code, message] = normalizeError(error);
   const operational = error?.isOperational === true || statusCode < 500;
   res.set('X-Request-Id', requestId);
   logger.error('HTTP request failed', {
     requestId,
     method: req.method,
-    path: req.path,
+    path,
     statusCode,
     code,
     operational,

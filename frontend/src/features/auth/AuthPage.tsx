@@ -447,47 +447,57 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 };
 
 const EmailVerificationPage = ({ token }: { token: string }) => {
-  const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
+  const [state, setState] = useState<'ready' | 'submitting' | 'success' | 'error'>(token ? 'ready' : 'error');
   const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => {
-    let alive = true;
-    if (!token) {
-      setState('error');
-      return () => { alive = false; };
+    if (token && window.location.search) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
     }
-    void apiRequest('/auth/verify-email?token=' + encodeURIComponent(token), {
-      auth: false,
-      refreshOnUnauthorized: false,
-      noStore: true,
-    })
-      .then(() => { if (alive) setState('success'); })
-      .catch((requestError: unknown) => {
-        if (alive) {
-          setError(requestError instanceof ApiError ? requestError : null);
-          setState('error');
-        }
-      });
-    return () => { alive = false; };
   }, [token]);
+
+  const verifyEmail = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token || state === 'submitting') return;
+    setState('submitting');
+    setError(null);
+    try {
+      await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        auth: false,
+        refreshOnUnauthorized: false,
+        noStore: true,
+        body: { token },
+      });
+      setState('success');
+    } catch (requestError) {
+      setError(requestError instanceof ApiError ? requestError : null);
+      setState('error');
+    }
+  };
 
   return (
     <AuthLayout
-      heading={state === 'success' ? 'Email verified' : state === 'loading' ? 'Checking your link' : 'This link did not work'}
+      heading={state === 'success' ? 'Email verified' : state === 'error' ? 'This link did not work' : 'Confirm your email'}
       introduction={
         state === 'success'
           ? 'Your email is confirmed. You can sign in and prepare a handoff.'
-          : state === 'loading'
-            ? 'This usually takes a moment.'
-            : 'The verification link may be invalid or expired. Sign in to request another one.'
+          : state === 'error'
+            ? 'The link may be invalid, expired, or already used. Sign in to request another one if your email is not verified.'
+            : 'Confirm that you can receive messages at this address. This link expires after 24 hours.'
       }
     >
-      {state === 'loading' ? (
-        <p className="text-sm text-muted" role="status">Checking verification…</p>
-      ) : (
+      {state === 'success' ? (
+        <Button onClick={() => navigate('/login')}>Go to sign-in</Button>
+      ) : state === 'error' ? (
         <div className="grid gap-4">
-          {state === 'error' && <Notice tone="warning" requestId={error?.requestId}>Your account has not been changed. The link may be invalid or expired. You can ask RelayVault to resend the verification message from the sign-in page.</Notice>}
+          <Notice tone="warning" requestId={error?.requestId}>If you can already sign in, your email is verified. Otherwise, request another verification message from the sign-in page.</Notice>
           <Button onClick={() => navigate('/login')}>Go to sign-in</Button>
         </div>
+      ) : (
+        <form onSubmit={verifyEmail} className="grid gap-4">
+          {state === 'submitting' && <p className="text-sm text-muted" role="status">Verifying your email…</p>}
+          <Button type="submit" disabled={state === 'submitting'}>{state === 'submitting' ? 'Verifying…' : 'Verify email'}</Button>
+        </form>
       )}
     </AuthLayout>
   );
