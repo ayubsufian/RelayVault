@@ -32,32 +32,24 @@ export const AccountPage = () => {
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
 
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'relayvault-google-link') return;
-      if (event.data.status === 'success') setGoogleLinkNotice('Google is connected to this account.');
-      else if (event.data.status === 'already-linked') setGoogleLinkError(new Error('That Google account is linked to another RelayVault account.'));
-      else setGoogleLinkError(new Error('Google could not be connected. Try again.'));
-      setGoogleLinkBusy(false);
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    const status = new URLSearchParams(window.location.search).get('googleLinkStatus');
+    if (!status) return;
+
+    if (status === 'success') setGoogleLinkNotice('Google is connected to this account.');
+    else if (status === 'already-linked') setGoogleLinkError(new Error('That Google account is linked to another RelayVault account.'));
+    else setGoogleLinkError(new Error('Google could not be connected. Try again.'));
+
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.hash}`);
   }, []);
 
   const linkGoogleAccount = async () => {
     setGoogleLinkBusy(true);
     setGoogleLinkError(null);
     setGoogleLinkNotice('');
-    const popup = window.open('', 'relayvault-google-link', 'popup,width=520,height=680');
-    if (!popup) {
-      setGoogleLinkBusy(false);
-      setGoogleLinkError(new Error('The Google sign-in window was blocked. Allow pop-ups and try again.'));
-      return;
-    }
     try {
       const { url } = await apiRequest<{ url: string }>('/auth/google/link', { method: 'POST', auth: true });
-      popup.location.href = url;
+      window.location.assign(url);
     } catch (error) {
-      popup.close();
       setGoogleLinkBusy(false);
       setGoogleLinkError(error);
     }
@@ -285,7 +277,7 @@ export const AccountPage = () => {
         {googleLinkNotice && <div className="mt-4"><Notice tone="success">{googleLinkNotice}</Notice></div>}
         {googleLinkError !== null && <div className="mt-4"><Notice tone="error" title="Google could not be connected" requestId={googleLinkError instanceof ApiError ? googleLinkError.requestId : undefined}>{messageForError(googleLinkError, 'Try again shortly.')}</Notice></div>}
         <Button tone="secondary" size="small" className="mt-4" onClick={() => void linkGoogleAccount()} disabled={googleLinkBusy}>
-          {googleLinkBusy ? 'Opening Google…' : 'Connect Google'}
+          {googleLinkBusy ? 'Connecting to Google…' : 'Connect Google'}
         </Button>
       </section>
 

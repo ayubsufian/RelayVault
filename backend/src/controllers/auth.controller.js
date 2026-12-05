@@ -398,7 +398,7 @@ const googleLinkCallback = async (req, res) => {
     if (error instanceof HttpError && error.statusCode === 409) status = 'already-linked';
   }
 
-  return res.redirect(`${env.clientUrl}/oauth/google/link?status=${status}`);
+  return res.redirect(`${env.clientUrl}/app/account?googleLinkStatus=${status}`);
 };
 
 const mapMfaLifecycleError = (result) => {
