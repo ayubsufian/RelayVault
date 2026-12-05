@@ -15,6 +15,9 @@ const objectOptions = { error: () => 'A JSON object body is required' };
 export const schemas = {
   register: z.object({ name: name.optional(), email, password }).strict(),
   login: z.object({ email, password }).strict(),
+  googleLoginExchange: z.object({
+    code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  }).strict(),
   verifyEmail: z.object({ token }).strict(),
   forgotPassword: z.object({ email }).strict(),
   resetPassword: z.object({ token, newPassword: password }).strict(),

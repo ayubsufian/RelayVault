@@ -13,6 +13,7 @@ import {
   resendVerificationEmail,
   googleLogin,
   googleCallback,
+  exchangeGoogleLogin,
   googleLinkStart,
   googleLinkCallback,
   startMfaSetupWithGoogle,
@@ -57,6 +58,7 @@ router.post('/resend-verification', recoveryLimiter, resendVerificationEmail);
 // Google OAuth
 router.get('/google', googleLogin);
 router.get('/google/callback', googleCallback);
+router.post('/google/exchange', authLimiter, exchangeGoogleLogin);
 router.post('/google/link', requireAuth, googleLinkStart);
 router.get('/google/link/callback', googleLinkCallback);
 

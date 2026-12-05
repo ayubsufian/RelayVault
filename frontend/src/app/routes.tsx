@@ -14,6 +14,7 @@ export type Route =
   | { name: 'edit'; id: string }
   | { name: 'account' }
   | { name: 'google-link'; status: string }
+  | { name: 'google-callback'; code: string; error: string }
   | { name: 'not-found' };
 
 const parseRouteFromLocation = (): Route => {
@@ -28,6 +29,13 @@ const parseRouteFromLocation = (): Route => {
   if (path === '/app' || path === '/app/') return { name: 'dashboard' };
   if (path === '/app/handoffs/new') return { name: 'create' };
   if (path === '/app/account') return { name: 'account' };
+  if (path === '/oauth/google/callback') {
+    return {
+      name: 'google-callback',
+      code: params.get('code') || '',
+      error: params.get('error') || '',
+    };
+  }
   if (path === '/oauth/google/link') return { name: 'google-link', status: params.get('status') || 'error' };
   const editMatch = path.match(/^\/app\/handoffs\/([^/]+)\/edit$/);
   if (editMatch) return { name: 'edit', id: editMatch[1] };

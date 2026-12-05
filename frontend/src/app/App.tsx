@@ -11,6 +11,7 @@ import { HandoffDetailPage } from '../pages/HandoffDetailPage';
 import { HandoffEditorPage } from '../pages/HandoffEditorPage';
 import { RedemptionPage } from '../pages/RedemptionPage';
 import { GoogleLinkResultPage } from '../pages/GoogleLinkResultPage';
+import { GoogleLoginCallbackPage } from '../pages/GoogleLoginCallbackPage';
 
 const AppContent = () => {
   const route = useRoute();
@@ -22,7 +23,8 @@ const AppContent = () => {
     route.name === 'reset' ||
     route.name === 'verify' ||
     route.name === 'redeem' ||
-    route.name === 'google-link';
+    route.name === 'google-link' ||
+    route.name === 'google-callback';
   const isAuthEntry =
     route.name === 'login' || route.name === 'register' || route.name === 'forgot';
 
@@ -37,6 +39,9 @@ const AppContent = () => {
 
   if (route.name === 'redeem') return <RedemptionPage key={route.token} token={route.token} />;
   if (route.name === 'google-link') return <GoogleLinkResultPage status={route.status} />;
+  if (route.name === 'google-callback') {
+    return <GoogleLoginCallbackPage code={route.code} error={route.error} />;
+  }
   if (!isPublicFlow && session.status === 'loading') {
     return (
       <main className="grid min-h-screen place-items-center bg-paper px-5">

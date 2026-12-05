@@ -12,6 +12,8 @@ import {
   resendVerificationEmailService,
   completeGoogleLoginService,
   getGoogleAuthorizationUrlService,
+  createGoogleLoginGrantService,
+  exchangeGoogleLoginGrantService,
   startGoogleLinkService,
   completeGoogleLinkService,
   startPasswordMfaSetupService,
@@ -29,6 +31,7 @@ import {
 import HttpError from '../utils/http-error.js';
 import { MFA_ERROR } from '../utils/mfa-errors.js';
 import { schemas, parseBody } from '../validation/schemas.js';
+import { env } from '../config/env.js';
 
 const toPublicUser = (user) => ({
   id: user._id,
@@ -58,6 +61,14 @@ const oauthCookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
   maxAge: 10 * 60 * 1000,
+  path: '/api/v1/auth',
+};
+
+const googleLoginExchangeCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  maxAge: 2 * 60 * 1000,
   path: '/api/v1/auth',
 };
 
@@ -301,10 +312,15 @@ const googleLogin = (req, res) => {
 const googleCallback = async (req, res) => {
   const { code, state } = req.query;
 
-  const clearGoogleCookies = () =>
-    res
-      .clearCookie('googleState', { path: '/api/v1/auth' })
-      .clearCookie('googleVerifier', { path: '/api/v1/auth' });
+  const clearGoogleCookies = () => {
+    res.clearCookie('googleState', oauthCookieOptions);
+    res.clearCookie('googleVerifier', oauthCookieOptions);
+    res.clearCookie('googleLoginExchange', googleLoginExchangeCookieOptions);
+  };
+  const callbackUrl = new URL(
+    'oauth/google/callback',
+    env.clientUrl.endsWith('/') ? env.clientUrl : `${env.clientUrl}/`,
+  );
 
   try {
     const result = await completeGoogleLoginService({
@@ -315,21 +331,53 @@ const googleCallback = async (req, res) => {
     });
 
     mapGoogleResult(result);
-
+    const grant = await createGoogleLoginGrantService(result.user._id);
     clearGoogleCookies();
 
     return res
-      .cookie('refreshToken', result.refreshToken, refreshCookieOptions)
-      .status(200)
-      .json({
-        message: 'Google login successful',
-        accessToken: result.accessToken,
-        user: toPublicUser(result.user),
-      });
+      .cookie('googleLoginExchange', grant.bindingToken, googleLoginExchangeCookieOptions)
+      .set('Cache-Control', 'no-store')
+      .set('Referrer-Policy', 'no-referrer')
+      .set('X-Robots-Tag', 'noindex, nofollow')
+      .redirect(302, `${callbackUrl.pathname}?code=${encodeURIComponent(grant.code)}`);
   } catch (error) {
     clearGoogleCookies();
+    if (error instanceof HttpError && error.statusCode < 500) {
+      const errorCode = error.statusCode === 409 ? 'email-conflict' : 'error';
+      callbackUrl.searchParams.set('error', errorCode);
+      return res
+        .set('Cache-Control', 'no-store')
+        .set('Referrer-Policy', 'no-referrer')
+        .set('X-Robots-Tag', 'noindex, nofollow')
+        .redirect(302, callbackUrl.toString());
+    }
     throw error;
   }
+};
+
+const exchangeGoogleLogin = async (req, res) => {
+  const { code } = parseBody(req, schemas.googleLoginExchange);
+  const result = await exchangeGoogleLoginGrantService(
+    code,
+    req.cookies.googleLoginExchange,
+  );
+
+  res
+    .clearCookie('googleLoginExchange', googleLoginExchangeCookieOptions)
+    .set('Cache-Control', 'no-store');
+
+  if (!result) {
+    throw new HttpError('Google sign-in code is invalid or expired', 400);
+  }
+
+  return res
+    .cookie('refreshToken', result.refreshToken, refreshCookieOptions)
+    .status(200)
+    .json({
+      message: 'Google login successful',
+      accessToken: result.accessToken,
+      user: toPublicUser(result.user),
+    });
 };
 
 const googleLinkStart = async (req, res) => {
@@ -623,6 +671,7 @@ export {
   resendVerificationEmail,
   googleLogin,
   googleCallback,
+  exchangeGoogleLogin,
   googleLinkStart,
   googleLinkCallback,
   startMfaSetupWithGoogle,

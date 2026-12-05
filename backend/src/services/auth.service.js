@@ -6,6 +6,7 @@ import { OAuthLink } from '../models/oauth-link.model.js';
 import { MfaFactor } from '../models/mfa-factor.model.js';
 import { MfaChallenge } from '../models/mfa-challenge.model.js';
 import { MfaRecoveryCode } from '../models/mfa-recovery-code.model.js';
+import { GoogleLoginGrant } from '../models/google-login-grant.model.js';
 import {
   enqueuePasswordResetEmail,
   enqueueVerificationEmail,
@@ -27,6 +28,7 @@ import { recordAuditEvent } from './audit.service.js';
 const sessionDurationMs = (days) => days * 24 * 60 * 60 * 1000;
 const SESSION_ABSOLUTE_MS = sessionDurationMs(env.sessionAbsoluteDays);
 const SESSION_IDLE_MS = sessionDurationMs(env.sessionIdleDays);
+const GOOGLE_LOGIN_GRANT_TTL_MS = 2 * 60 * 1000;
 const getAbsoluteExpiry = (session, now) =>
   session.absoluteExpiresAt || new Date(session.createdAt.getTime() + SESSION_ABSOLUTE_MS);
 const getIdleExpiry = (session, now) =>
@@ -529,6 +531,21 @@ const createGoogleUser = async (googleProfile) => {
   }
 };
 
+const findOrCreateGoogleUserService = async (googleProfile) => {
+  let user = await User.findOne({ googleId: googleProfile.sub });
+
+  if (!user) {
+    const existingEmailUser = await findUserByEmailService(googleProfile.email);
+
+    if (existingEmailUser) return { emailConflict: true };
+
+    user = await createGoogleUser(googleProfile);
+    if (!user) return { emailConflict: true };
+  }
+
+  return { emailConflict: false, user };
+};
+
 const completeGoogleLoginService = async ({
   code,
   state,
@@ -576,7 +593,7 @@ const completeGoogleLoginService = async ({
     return { unverifiedGoogleEmail: true };
   }
 
-  return loginWithGoogleService(payload);
+  return findOrCreateGoogleUserService(payload);
 };
 
 const createApplicationTokens = async (
@@ -632,32 +649,50 @@ const createApplicationTokens = async (
 };
 
 const loginWithGoogleService = async (googleProfile) => {
-  let user = await User.findOne({
-    googleId: googleProfile.sub,
-  });
-
-  if (!user) {
-    const existingEmailUser = await findUserByEmailService(googleProfile.email);
-
-    if (existingEmailUser) {
-      return {
-        emailConflict: true,
-      };
-    }
-
-    user = await createGoogleUser(googleProfile);
-
-    if (!user) {
-      return { emailConflict: true };
-    }
-  }
-
-  const tokens = await createApplicationTokens(user, ['google']);
+  const result = await findOrCreateGoogleUserService(googleProfile);
+  if (result.emailConflict) return result;
 
   return {
     emailConflict: false,
-    ...tokens,
+    ...(await createApplicationTokens(result.user, ['google'])),
   };
+};
+
+const createGoogleLoginGrantService = async (userId) => {
+  const code = crypto.randomBytes(32).toString('base64url');
+  const bindingToken = crypto.randomBytes(32).toString('base64url');
+
+  await GoogleLoginGrant.create({
+    userId,
+    codeHash: hashToken(code),
+    bindingHash: hashToken(bindingToken),
+    expiresAt: new Date(Date.now() + GOOGLE_LOGIN_GRANT_TTL_MS),
+  });
+
+  return { code, bindingToken };
+};
+
+const exchangeGoogleLoginGrantService = async (code, bindingToken) => {
+  if (!code || !bindingToken || typeof code !== 'string' || typeof bindingToken !== 'string') return null;
+
+  const now = new Date();
+  const grant = await GoogleLoginGrant.findOneAndUpdate(
+    {
+      codeHash: hashToken(code),
+      bindingHash: hashToken(bindingToken),
+      usedAt: null,
+      expiresAt: { $gt: now },
+    },
+    { $set: { usedAt: now } },
+    { returnDocument: 'after' },
+  );
+
+  if (!grant) return null;
+
+  const user = await User.findOne({ _id: grant.userId, googleId: { $exists: true, $ne: null } });
+  if (!user) return null;
+
+  return createApplicationTokens(user, ['google']);
 };
 
 const startGoogleLinkService = async (userId) => {
@@ -1795,6 +1830,8 @@ export {
   getGoogleAuthorizationUrlService,
   completeGoogleLoginService,
   loginWithGoogleService,
+  createGoogleLoginGrantService,
+  exchangeGoogleLoginGrantService,
   startGoogleLinkService,
   completeGoogleLinkService,
   startPasswordMfaSetupService,
