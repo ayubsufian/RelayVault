@@ -74,7 +74,7 @@ export const AppShell = ({
             {navigation}
           </nav>
           <div className="mt-auto border-t border-line pt-5">
-            <p className="truncate text-sm font-semibold text-ink">{user?.username || 'Your account'}</p>
+            <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
             <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
             <Button
               tone="quiet"

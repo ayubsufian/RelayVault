@@ -34,7 +34,7 @@ const getIdleExpiry = (session, now) =>
 const getEffectiveExpiry = (idleExpiresAt, absoluteExpiresAt) =>
   idleExpiresAt <= absoluteExpiresAt ? idleExpiresAt : absoluteExpiresAt;
 
-const registerUserService = async (username, email, password) => {
+const registerUserService = async (name, email, password) => {
   const exists = await findUserByEmailService(email);
 
   if (exists) {
@@ -45,7 +45,7 @@ const registerUserService = async (username, email, password) => {
 
   try {
     const userData = { email, password };
-    if (username !== undefined) userData.username = username;
+    if (name !== undefined) userData.name = name;
     user = await User.create(userData);
   } catch (error) {
     if (error.code === 11000) return null;
@@ -284,7 +284,7 @@ const logoutAllSessionsService = async (userId) => {
 };
 
 const getCurrentUserService = (userId) => {
-  return User.findById(userId).select('_id username email createdAt updatedAt');
+  return User.findById(userId).select('_id name email createdAt updatedAt');
 };
 
 const requestPasswordResetService = async (email) => {
@@ -501,55 +501,22 @@ const getGoogleAuthorizationUrlService = () => {
   };
 };
 
-const buildUsernameBase = (googleProfile) => {
-  const source = googleProfile.name || googleProfile.email.split('@')[0];
-
-  return (
-    source
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '')
-      .slice(0, 20) || 'user'
-  );
-};
-
 const createGoogleUser = async (googleProfile) => {
-  const base = buildUsernameBase(googleProfile);
-  let lastError;
+  const name = typeof googleProfile.name === 'string' ? googleProfile.name.trim() : '';
+  const userData = {
+    googleId: googleProfile.sub,
+    email: googleProfile.email.toLowerCase(),
+    isEmailVerified: true,
+  };
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const suffix = attempt === 0 ? '' : crypto.randomBytes(3).toString('hex');
+  if (name.length > 0 && name.length <= 80) userData.name = name;
 
-    const username = `${base}${suffix}`.slice(0, 30);
-
-    try {
-      return await User.create({
-        googleId: googleProfile.sub,
-        email: googleProfile.email.toLowerCase(),
-        username,
-        isEmailVerified: true,
-      });
-    } catch (error) {
-      const duplicateUsername =
-        error.code === 11000 && error.keyPattern?.username;
-
-      const duplicateEmail = error.code === 11000 && error.keyPattern?.email;
-
-      if (!duplicateUsername && !duplicateEmail) {
-        throw error;
-      }
-
-      if (duplicateEmail) {
-        return null;
-      }
-      lastError = error;
-    }
+  try {
+    return await User.create(userData);
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.email) return null;
+    throw error;
   }
-
-  throw new ServiceError(
-    'Could not generate a unique username',
-    'USERNAME_GENERATION_FAILED',
-    { cause: lastError },
-  );
 };
 
 const completeGoogleLoginService = async ({

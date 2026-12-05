@@ -40,7 +40,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -155,7 +155,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
     }
 
     if (view === 'register') {
-      const errors = validateRegistration(username, email, password);
+      const errors = validateRegistration(name, email, password);
       setFieldErrors(errors);
       if (Object.values(errors).some(Boolean)) return;
       setBusy(true);
@@ -164,7 +164,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           method: 'POST',
           auth: false,
           body: {
-            ...(username.trim() ? { username: username.trim() } : {}),
+            ...(name.trim() ? { name: name.trim() } : {}),
             email: email.trim().toLowerCase(),
             password,
           },
@@ -174,7 +174,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         setVerificationNeeded(true);
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 409) {
-          setError(withSafeMessage(requestError, 'An account with that email or username already exists. Sign in or choose different details.'));
+          setError(withSafeMessage(requestError, 'An account with this email already exists. Sign in or use a different email.'));
         } else {
           setError(requestError);
         }
@@ -409,7 +409,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
       {view === 'register' && (
         <>
           <form onSubmit={submit} className="grid gap-5">
-            <Field label="Username (optional)" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} hint="Sign in with your email and password. Usernames must be unique." error={fieldErrors.username} />
+            <Field label="Name (optional)" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} hint="Optional. Shown in your account." error={fieldErrors.name} />
             <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
             <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
             <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>

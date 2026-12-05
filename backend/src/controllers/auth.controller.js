@@ -33,7 +33,7 @@ import { schemas, parseBody, parseQueryToken } from '../validation/schemas.js';
 const toPublicUser = (user) => ({
   id: user._id,
   email: user.email,
-  username: user.username ?? null,
+  name: user.name ?? null,
 });
 
 
@@ -119,9 +119,9 @@ const mapGoogleMfaReauthError = (result) => {
 };
 
 const registerUser = async (req, res) => {
-  const { username, email, password } = parseBody(req, schemas.register);
+  const { name, email, password } = parseBody(req, schemas.register);
 
-  const user = await registerUserService(username, email, password);
+  const user = await registerUserService(name, email, password);
   if (!user) {
     throw new HttpError('User already exists', 409);
   }

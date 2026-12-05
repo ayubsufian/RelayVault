@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import HttpError from '../utils/http-error.js';
 
-const username = z.string().trim().min(1).max(30).transform((value) => value.toLowerCase());
+const name = z.string().trim().min(1).max(80);
 const email = z.string().trim().max(254).email().transform((value) => value.toLowerCase());
 // bcrypt truncates inputs after 72 bytes; reject longer UTF-8 values rather than
 // silently authenticating two different passwords as the same password.
@@ -13,7 +13,7 @@ const token = z.string().min(1).max(256);
 const objectOptions = { error: () => 'A JSON object body is required' };
 
 export const schemas = {
-  register: z.object({ username: username.optional(), email, password }).strict(),
+  register: z.object({ name: name.optional(), email, password }).strict(),
   login: z.object({ email, password }).strict(),
   forgotPassword: z.object({ email }).strict(),
   resetPassword: z.object({ token, newPassword: password }).strict(),

@@ -3,13 +3,12 @@ import bcrypt from 'bcrypt';
 
 const userSchema = new Schema(
   {
-    username: {
+    name: {
       type: String,
       required: false,
-      lowercase: true,
       trim: true,
       minLength: 1,
-      maxLength: 30,
+      maxLength: 80,
     },
     password: {
       type: String,
@@ -35,15 +34,6 @@ const userSchema = new Schema(
   },
   {
     timestamps: true,
-  },
-);
-
-userSchema.index(
-  { username: 1 },
-  {
-    name: 'username_optional_unique',
-    unique: true,
-    partialFilterExpression: { username: { $type: 'string' } },
   },
 );
 

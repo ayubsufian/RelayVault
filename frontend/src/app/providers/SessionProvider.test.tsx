@@ -15,7 +15,7 @@ const SessionProbe = () => {
   return (
     <div>
       <span role="status">{session.status}</span>
-      <button onClick={() => session.signIn('temporary', { id: 'u1', username: 'Mara', email: 'mara@example.test' })}>
+      <button onClick={() => session.signIn('temporary', { id: 'u1', name: 'Mara', email: 'mara@example.test' })}>
         Start session
       </button>
       <button onClick={() => void session.signOut()}>Sign out</button>

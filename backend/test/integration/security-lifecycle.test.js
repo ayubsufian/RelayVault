@@ -41,7 +41,7 @@ integrationTest('security lifecycle flows', async (t) => {
   const suffix = `${Date.now()}${crypto.randomInt(100000, 999999)}`;
   const password = 'CorrectHorseBattery!2';
   const createUser = (prefix) => User.create({
-    username: `${prefix}${suffix}`,
+    name: `${prefix} ${suffix}`,
     email: `${prefix}${suffix}@example.test`,
     password,
     isEmailVerified: true,

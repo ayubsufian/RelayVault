@@ -34,7 +34,7 @@ integrationTest('security integration flows', async (t) => {
 
   await t.test('MFA login requires and accepts a current TOTP code', async () => {
     const account = {
-      username: `security${suffix}`,
+      name: `Security ${suffix}`,
       email: `security${suffix}@example.test`,
       password: 'CorrectHorseBattery!1',
     };

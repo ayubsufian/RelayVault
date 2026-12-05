@@ -16,13 +16,13 @@ export const validateLogin = (email: string, password: string) => ({
 });
 
 export const validateRegistration = (
-  username: string,
+  name: string,
   email: string,
   password: string,
 ) => ({
-  username:
-    username.trim().length > 30
-      ? 'Use a username no longer than 30 characters.'
+  name:
+    name.trim().length > 80
+      ? 'Use a name no longer than 80 characters.'
       : '',
   email: isValidEmail(email) ? '' : 'Enter a valid email address.',
   password: passwordProblem(password),

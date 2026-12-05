@@ -9,8 +9,8 @@ integrationTest('auth and handoff HTTP integration', async (t) => {
   t.after(() => runtime.stop());
 
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-  const first = { username: `first${suffix}`, email: `first${suffix}@example.test`, password: 'CorrectHorseBatteryStaple!1' };
-  const second = { username: `second${suffix}`, email: `second${suffix}@example.test`, password: 'CorrectHorseBatteryStaple!2' };
+  const first = { name: `First ${suffix}`, email: `first${suffix}@example.test`, password: 'CorrectHorseBatteryStaple!1' };
+  const second = { name: `Second ${suffix}`, email: `second${suffix}@example.test`, password: 'CorrectHorseBatteryStaple!2' };
   const json = async (path, options = {}) => {
     const response = await fetch(`${baseUrl}${path}`, { ...options, headers: { 'content-type': 'application/json', ...options.headers } });
     return { response, body: await response.json() };

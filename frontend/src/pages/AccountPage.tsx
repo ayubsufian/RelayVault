@@ -215,8 +215,8 @@ export const AccountPage = () => {
         <h2 id="account-identity" className="text-base font-semibold text-ink">Account</h2>
         <dl className="mt-4 divide-y divide-line border-y border-line">
           <div className="grid gap-1 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-            <dt className="text-sm text-muted">Username</dt>
-            <dd className="break-words text-sm text-ink">{session.user?.username || 'Not set'}</dd>
+            <dt className="text-sm text-muted">Name</dt>
+            <dd className="break-words text-sm text-ink">{session.user?.name || 'Not set'}</dd>
           </div>
           <div className="grid gap-1 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
             <dt className="text-sm text-muted">Email</dt>
