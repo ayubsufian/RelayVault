@@ -22,6 +22,8 @@ export const GoogleLoginCallbackPage = ({
   error: string;
 }) => {
   const session = useSession();
+  const callbackCode = useRef(code).current;
+  const callbackError = useRef(error).current;
   const started = useRef(false);
   const [failure, setFailure] = useState<GoogleLoginFailure | null>(null);
 
@@ -40,12 +42,12 @@ export const GoogleLoginCallbackPage = ({
       setFailure(status);
     };
 
-    if (error) {
-      fail(error === 'email-conflict' ? 'email-conflict' : 'error');
+    if (callbackError) {
+      fail(callbackError === 'email-conflict' ? 'email-conflict' : 'error');
       return;
     }
 
-    if (!code) {
+    if (!callbackCode) {
       fail('error');
       return;
     }
@@ -54,13 +56,13 @@ export const GoogleLoginCallbackPage = ({
       method: 'POST',
       auth: false,
       refreshOnUnauthorized: false,
-      body: { code },
+      body: { code: callbackCode },
     }).then((result) => {
       if (!result.accessToken || !result.user) throw new Error('Invalid Google sign-in response');
       session.signIn(result.accessToken, result.user);
       navigate('/app', true);
     }).catch(() => fail('error'));
-  }, [code, error, session.status]);
+  }, [callbackCode, callbackError, session.status]);
 
   const isConflict = failure === 'email-conflict';
 
