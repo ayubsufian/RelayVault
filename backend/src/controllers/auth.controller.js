@@ -333,13 +333,14 @@ const googleCallback = async (req, res) => {
     mapGoogleResult(result);
     const grant = await createGoogleLoginGrantService(result.user._id);
     clearGoogleCookies();
+    callbackUrl.searchParams.set('code', grant.code);
 
     return res
       .cookie('googleLoginExchange', grant.bindingToken, googleLoginExchangeCookieOptions)
       .set('Cache-Control', 'no-store')
       .set('Referrer-Policy', 'no-referrer')
       .set('X-Robots-Tag', 'noindex, nofollow')
-      .redirect(302, `${callbackUrl.pathname}?code=${encodeURIComponent(grant.code)}`);
+      .redirect(302, callbackUrl.toString());
   } catch (error) {
     clearGoogleCookies();
     if (error instanceof HttpError && error.statusCode < 500) {
