@@ -447,17 +447,18 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 };
 
 const EmailVerificationPage = ({ token }: { token: string }) => {
-  const [state, setState] = useState<'ready' | 'submitting' | 'success' | 'error'>(token ? 'ready' : 'error');
+  const [verificationToken] = useState(token);
+  const [state, setState] = useState<'ready' | 'submitting' | 'success' | 'error'>(verificationToken ? 'ready' : 'error');
   const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => {
-    if (token && window.location.search) {
+    if (verificationToken && window.location.search) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
-  }, [token]);
+  }, [verificationToken]);
 
   const verifyEmail = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!token || state === 'submitting') return;
+    if (!verificationToken || state === 'submitting') return;
     setState('submitting');
     setError(null);
     try {
@@ -466,7 +467,7 @@ const EmailVerificationPage = ({ token }: { token: string }) => {
         auth: false,
         refreshOnUnauthorized: false,
         noStore: true,
-        body: { token },
+        body: { token: verificationToken },
       });
       setState('success');
     } catch (requestError) {
