@@ -405,7 +405,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
       {view === 'register' && (
         <>
           <form onSubmit={submit} className="grid gap-5">
-            <Field label="Name" autoComplete="nickname" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} required error={fieldErrors.username} autoFocus />
+            <Field label="Username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} required error={fieldErrors.username} autoFocus />
             <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} />
             <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
             <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>

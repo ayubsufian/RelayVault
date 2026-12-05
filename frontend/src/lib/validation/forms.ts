@@ -22,7 +22,7 @@ export const validateRegistration = (
 ) => ({
   username:
     username.trim().length === 0 || username.trim().length > 30
-      ? 'Use a name between 1 and 30 characters.'
+      ? 'Use a username between 1 and 30 characters.'
       : '',
   email: isValidEmail(email) ? '' : 'Enter a valid email address.',
   password: passwordProblem(password),
