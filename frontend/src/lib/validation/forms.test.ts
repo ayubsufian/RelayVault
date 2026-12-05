@@ -18,14 +18,14 @@ describe('shared form validation', () => {
     });
   });
 
-  it('validates registration username, email, and the API password byte limit', () => {
+  it('allows an omitted registration username and validates email and the API password byte limit', () => {
     expect(validateRegistration('Mara', 'mara@example.test', 'secret123')).toEqual({
       username: '',
       email: '',
       password: '',
     });
     expect(validateRegistration(' ', 'not-an-email', 'a'.repeat(73))).toEqual({
-      username: 'Use a username between 1 and 30 characters.',
+      username: '',
       email: 'Enter a valid email address.',
       password: 'Use no more than 72 bytes.',
     });

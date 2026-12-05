@@ -13,7 +13,7 @@ const token = z.string().min(1).max(256);
 const objectOptions = { error: () => 'A JSON object body is required' };
 
 export const schemas = {
-  register: z.object({ username, email, password }).strict(),
+  register: z.object({ username: username.optional(), email, password }).strict(),
   login: z.object({ email, password }).strict(),
   forgotPassword: z.object({ email }).strict(),
   resetPassword: z.object({ token, newPassword: password }).strict(),

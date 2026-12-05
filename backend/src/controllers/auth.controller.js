@@ -33,7 +33,7 @@ import { schemas, parseBody, parseQueryToken } from '../validation/schemas.js';
 const toPublicUser = (user) => ({
   id: user._id,
   email: user.email,
-  username: user.username,
+  username: user.username ?? null,
 });
 
 
@@ -128,7 +128,7 @@ const registerUser = async (req, res) => {
 
   return res.status(201).json({
     message: 'User registered',
-    user: { id: user._id, email: user.email, username: user.username },
+    user: toPublicUser(user),
   });
 };
 
@@ -157,11 +157,7 @@ const loginUser = async (req, res) => {
     .cookie('refreshToken', result.refreshToken, refreshCookieOptions)
     .json({
       message: 'User logged in',
-      user: {
-        id: result.user._id,
-        email: result.user.email,
-        username: result.user.username,
-      },
+      user: toPublicUser(result.user),
       accessToken: result.accessToken,
     });
 };
@@ -330,11 +326,7 @@ const googleCallback = async (req, res) => {
       .json({
         message: 'Google login successful',
         accessToken: result.accessToken,
-        user: {
-          id: result.user._id,
-          email: result.user.email,
-          username: result.user.username,
-        },
+        user: toPublicUser(result.user),
       });
   } finally {
     clearGoogleCookies();

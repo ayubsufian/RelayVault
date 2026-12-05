@@ -5,8 +5,7 @@ const userSchema = new Schema(
   {
     username: {
       type: String,
-      required: true,
-      unique: true,
+      required: false,
       lowercase: true,
       trim: true,
       minLength: 1,
@@ -36,6 +35,15 @@ const userSchema = new Schema(
   },
   {
     timestamps: true,
+  },
+);
+
+userSchema.index(
+  { username: 1 },
+  {
+    name: 'username_optional_unique',
+    unique: true,
+    partialFilterExpression: { username: { $type: 'string' } },
   },
 );
 

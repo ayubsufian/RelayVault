@@ -1,7 +1,7 @@
 export interface User {
   id: string;
   email: string;
-  username: string;
+  username: string | null;
 }
 
 export type HandoffStatus = 'draft' | 'active' | 'viewed' | 'expired' | 'revoked';

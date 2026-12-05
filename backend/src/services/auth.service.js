@@ -44,7 +44,9 @@ const registerUserService = async (username, email, password) => {
   let user;
 
   try {
-    user = await User.create({ username, email, password });
+    const userData = { email, password };
+    if (username !== undefined) userData.username = username;
+    user = await User.create(userData);
   } catch (error) {
     if (error.code === 11000) return null;
     throw error;

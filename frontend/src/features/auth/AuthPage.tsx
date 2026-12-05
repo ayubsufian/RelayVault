@@ -163,14 +163,18 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         await apiRequest('/auth/register', {
           method: 'POST',
           auth: false,
-          body: { username: username.trim(), email: email.trim().toLowerCase(), password },
+          body: {
+            ...(username.trim() ? { username: username.trim() } : {}),
+            email: email.trim().toLowerCase(),
+            password,
+          },
         });
         setPassword('');
         setNotice('Your account is ready. Check your inbox for a verification link before signing in.');
         setVerificationNeeded(true);
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 409) {
-          setError(withSafeMessage(requestError, 'An account with those details already exists. Sign in or use a different email.'));
+          setError(withSafeMessage(requestError, 'An account with that email or username already exists. Sign in or choose different details.'));
         } else {
           setError(requestError);
         }
@@ -405,8 +409,8 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
       {view === 'register' && (
         <>
           <form onSubmit={submit} className="grid gap-5">
-            <Field label="Username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} required error={fieldErrors.username} autoFocus />
-            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} />
+            <Field label="Username (optional)" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} hint="Sign in with your email and password. Usernames must be unique." error={fieldErrors.username} />
+            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
             <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
             <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
           </form>

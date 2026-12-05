@@ -11,6 +11,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "docs:validate": "node scripts/validate-openapi.js",
+    "migrate:optional-username": "node scripts/migrate-optional-username-index.js",
     "test:backend": "node --test --experimental-test-coverage \"test/*.test.js\"",
     "test:production-config": "node --test test/production-config.test.js",
     "test:integration": "node scripts/run-integration-tests.js",

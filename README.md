@@ -16,6 +16,19 @@ Local environment files live with their owning application: `backend/.env` for
 server secrets and `frontend/.env` for browser-safe `VITE_*` values. Production
 deployments should inject environment variables through the deployment platform.
 
+## Optional username rollout
+
+Usernames are now optional at registration. Before starting this backend version
+against an existing database, stop the backend and run this migration from the
+repository root:
+
+    npm run migrate:optional-username --workspace backend -- --confirm
+
+The script checks for duplicate usernames, then replaces the old required unique
+index with a partial unique index that applies only when a username is present.
+Existing usernames and user records are preserved. Review `backend/.env` to make
+sure it points to the intended database before running the command.
+
 ## Backend tests
 
 Run the default backend tests with `npm run test:backend`. The opt-in integration
