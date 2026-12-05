@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const app = (await import('../../backend/src/app.js')).default;
+const app = (await import('../../src/app.js')).default;
 
 test('live health check works through the full Express middleware chain', async (t) => {
   const server = await new Promise((resolve) => {

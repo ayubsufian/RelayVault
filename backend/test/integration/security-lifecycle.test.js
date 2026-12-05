@@ -6,7 +6,7 @@ const enabled = process.env.RUN_INTEGRATION_TESTS === 'true';
 const maybeTest = enabled ? test : test.skip;
 
 maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and exhausted outbox jobs', async (t) => {
-  const { createServer } = await import('../../backend/src/server.js');
+  const { createServer } = await import('../../src/server.js');
   const runtime = await createServer({ port: 0 });
   t.after(() => runtime.stop());
 
@@ -17,17 +17,17 @@ maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and ex
     regenerateRecoveryCodesService, startMfaReplacementService,
     confirmMfaReplacementService, disableMfaService,
     completeGoogleLoginService, completeGoogleLinkService,
-  } = await import('../../backend/src/services/auth.service.js');
-  const { User } = await import('../../backend/src/models/user.model.js');
-  const { MfaFactor } = await import('../../backend/src/models/mfa-factor.model.js');
-  const { MfaRecoveryCode } = await import('../../backend/src/models/mfa-recovery-code.model.js');
-  const { OAuthLink } = await import('../../backend/src/models/oauth-link.model.js');
-  const { Session } = await import('../../backend/src/models/session.model.js');
-  const { EmailOutbox } = await import('../../backend/src/models/email-outbox.model.js');
-  const { decryptSecret, encryptSecret } = await import('../../backend/src/utils/mfa-crypto.js');
-  const { authenticator } = await import('../../backend/src/utils/totp.js');
-  const { encryptHandoff } = await import('../../backend/src/utils/secret-crypto.js');
-  const { processNextEmailJob } = await import('../../backend/src/services/email-outbox.service.js');
+  } = await import('../../src/services/auth.service.js');
+  const { User } = await import('../../src/models/user.model.js');
+  const { MfaFactor } = await import('../../src/models/mfa-factor.model.js');
+  const { MfaRecoveryCode } = await import('../../src/models/mfa-recovery-code.model.js');
+  const { OAuthLink } = await import('../../src/models/oauth-link.model.js');
+  const { Session } = await import('../../src/models/session.model.js');
+  const { EmailOutbox } = await import('../../src/models/email-outbox.model.js');
+  const { decryptSecret, encryptSecret } = await import('../../src/utils/mfa-crypto.js');
+  const { authenticator } = await import('../../src/utils/totp.js');
+  const { encryptHandoff } = await import('../../src/utils/secret-crypto.js');
+  const { processNextEmailJob } = await import('../../src/services/email-outbox.service.js');
 
   const suffix = `${Date.now()}${crypto.randomInt(100000, 999999)}`;
   const password = 'CorrectHorseBattery!2';
@@ -80,7 +80,7 @@ maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and ex
   assert.ok(session.absoluteExpiresAt > session.idleExpiresAt);
   const refreshed = await refreshAccessTokenService(login.refreshToken);
   assert.ok(refreshed?.refreshToken);
-  const rotated = await Session.findOne({ tokenHash: (await import('../../backend/src/utils/token.js')).hashToken(refreshed.refreshToken) });
+  const rotated = await Session.findOne({ tokenHash: (await import('../../src/utils/token.js')).hashToken(refreshed.refreshToken) });
   assert.equal(rotated.absoluteExpiresAt.getTime(), session.absoluteExpiresAt.getTime());
   assert.ok(rotated.idleExpiresAt > session.idleExpiresAt);
   await logoutUserService(refreshed.refreshToken);
@@ -90,7 +90,7 @@ maybeTest('MFA lifecycle, recovery codes, OAuth failure/replay, sessions, and ex
   assert.equal(await refreshAccessTokenService('not-a-jwt'), null);
 
   login = await loginUserService(user.email, password);
-  session = await Session.findOne({ tokenHash: (await import('../../backend/src/utils/token.js')).hashToken(login.refreshToken) });
+  session = await Session.findOne({ tokenHash: (await import('../../src/utils/token.js')).hashToken(login.refreshToken) });
   await Session.updateOne({ _id: session._id }, { $set: { absoluteExpiresAt: new Date(Date.now() - 1), expiresAt: new Date(Date.now() - 1) } });
   assert.equal(await refreshAccessTokenService(login.refreshToken), null);
 

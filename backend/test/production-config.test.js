@@ -13,7 +13,7 @@ const base = {
   GOOGLE_MFA_REAUTH_REDIRECT_URI: 'https://api.example.com/api/v1/auth/google/mfa-reauth/callback',
 };
 
-const run = (overrides = {}) => spawnSync(process.execPath, ['-e', "import('./backend/src/config/env.js')"], { encoding: 'utf8', env: { ...process.env, ...base, ...overrides } });
+const run = (overrides = {}) => spawnSync(process.execPath, ['-e', "import('./src/config/env.js')"], { encoding: 'utf8', env: { ...process.env, ...base, ...overrides } });
 
 test('production configuration accepts HTTPS endpoints and strong keys', () => {
   assert.equal(run().status, 0);

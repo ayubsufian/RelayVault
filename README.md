@@ -6,7 +6,7 @@ A secure, time-limited handoff app for sharing important emergency instructions 
 
 - `backend/` — Express API, services, persistence models, security middleware, and API documentation.
 - `frontend/` — independently buildable React + TypeScript + Vite web application.
-- `test/` — backend unit and opt-in integration tests.
+- `backend/test/` — backend unit and opt-in integration tests.
 
 The backend and frontend are npm workspaces. Run `npm install` once in the
 repository root; use the root `package-lock.json` for both applications. Do not

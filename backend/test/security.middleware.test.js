@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.MFA_REAUTH_SECRET ||= 'test-mfa-reauth-secret-32-characters';
-const { securityHeaders, cors, requireTrustedOrigin } = await import('../backend/src/middleware/security.middleware.js');
+const { securityHeaders, cors, requireTrustedOrigin } = await import('../src/middleware/security.middleware.js');
 
 const response = () => ({ headers: {}, statusCode: 200, set(values, value) { if (typeof values === 'string') this.headers[values] = value; else Object.assign(this.headers, values); return this; }, sendStatus(code) { this.statusCode = code; return this; } });
 const request = (overrides = {}) => ({ method: 'GET', cookies: {}, get(name) { return overrides[name] ?? overrides[name.toLowerCase()]; }, ...overrides });

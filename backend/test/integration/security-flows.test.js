@@ -6,7 +6,7 @@ const enabled = process.env.RUN_INTEGRATION_TESTS === 'true';
 const maybeTest = enabled ? test : test.skip;
 
 maybeTest('authentication, MFA, OAuth state, replay, concurrency, and outbox failure paths', async (t) => {
-  const { createServer } = await import('../../backend/src/server.js');
+  const { createServer } = await import('../../src/server.js');
   const runtime = await createServer({ port: 0 });
   t.after(() => runtime.stop());
 
@@ -21,17 +21,17 @@ maybeTest('authentication, MFA, OAuth state, replay, concurrency, and outbox fai
   const suffix = `${Date.now()}${crypto.randomInt(100000, 999999)}`;
   const account = { username: `security${suffix}`, email: `security${suffix}@example.test`, password: 'CorrectHorseBattery!1' };
 
-  const { User } = await import('../../backend/src/models/user.model.js');
-  const { MfaFactor } = await import('../../backend/src/models/mfa-factor.model.js');
-  const { MfaChallenge } = await import('../../backend/src/models/mfa-challenge.model.js');
-  const { Handoff } = await import('../../backend/src/models/handoff.model.js');
-  const { HandoffToken } = await import('../../backend/src/models/handoff-token.model.js');
-  const { EmailOutbox } = await import('../../backend/src/models/email-outbox.model.js');
-  const { encryptSecret } = await import('../../backend/src/utils/mfa-crypto.js');
-  const { encryptHandoff } = await import('../../backend/src/utils/secret-crypto.js');
-  const { authenticator } = await import('../../backend/src/utils/totp.js');
-  const { redeemHandoffService } = await import('../../backend/src/services/handoff.service.js');
-  const { processNextEmailJob } = await import('../../backend/src/services/email-outbox.service.js');
+  const { User } = await import('../../src/models/user.model.js');
+  const { MfaFactor } = await import('../../src/models/mfa-factor.model.js');
+  const { MfaChallenge } = await import('../../src/models/mfa-challenge.model.js');
+  const { Handoff } = await import('../../src/models/handoff.model.js');
+  const { HandoffToken } = await import('../../src/models/handoff-token.model.js');
+  const { EmailOutbox } = await import('../../src/models/email-outbox.model.js');
+  const { encryptSecret } = await import('../../src/utils/mfa-crypto.js');
+  const { encryptHandoff } = await import('../../src/utils/secret-crypto.js');
+  const { authenticator } = await import('../../src/utils/totp.js');
+  const { redeemHandoffService } = await import('../../src/services/handoff.service.js');
+  const { processNextEmailJob } = await import('../../src/services/email-outbox.service.js');
 
   await json('/auth/register', { method: 'POST', body: JSON.stringify(account) });
   await User.updateOne({ email: account.email }, { $set: { isEmailVerified: true } });
@@ -70,7 +70,7 @@ maybeTest('authentication, MFA, OAuth state, replay, concurrency, and outbox fai
     expiresAt: new Date(Date.now() + 60_000),
     status: 'active',
   });
-  const { hashToken } = await import('../../backend/src/utils/token.js');
+  const { hashToken } = await import('../../src/utils/token.js');
   await HandoffToken.create({ handoffId: handoff._id, tokenHash: hashToken(rawToken), expiresAt: handoff.expiresAt });
   const redemptions = await Promise.allSettled([
     redeemHandoffService(rawToken),

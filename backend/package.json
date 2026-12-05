@@ -11,8 +11,9 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "docs:validate": "node scripts/validate-openapi.js",
-    "test:production-config": "node --test ../test/production-config.test.js",
-    "test:integration": "node --test ../test/integration/**/*.test.js",
+    "test:backend": "node --test --experimental-test-coverage test/**/*.test.js",
+    "test:production-config": "node --test test/production-config.test.js",
+    "test:integration": "node --test test/integration/**/*.test.js",
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {

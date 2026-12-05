@@ -7,7 +7,7 @@ let runtime;
 let baseUrl;
 
 maybeTest('auth and handoff HTTP integration', async (t) => {
-  const { createServer } = await import('../../backend/src/server.js');
+  const { createServer } = await import('../../src/server.js');
   runtime = await createServer({ port: 0 });
   baseUrl = `http://127.0.0.1:${runtime.server.address().port}/api/v1`;
   t.after(() => runtime.stop());
@@ -22,7 +22,7 @@ maybeTest('auth and handoff HTTP integration', async (t) => {
 
   let result = await json('/auth/register', { method: 'POST', body: JSON.stringify(first) });
   assert.equal(result.response.status, 201);
-  const { User } = await import('../../backend/src/models/user.model.js');
+  const { User } = await import('../../src/models/user.model.js');
   await User.updateOne({ email: first.email }, { $set: { isEmailVerified: true } });
 
   result = await json('/auth/login', { method: 'POST', body: JSON.stringify(first) });
