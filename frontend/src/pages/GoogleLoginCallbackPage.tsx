@@ -12,19 +12,7 @@ type ExchangeResponse = {
   user: User;
 };
 
-type GoogleLoginStatus = 'success' | 'email-conflict' | 'error';
-
-const messageParent = (status: Exclude<GoogleLoginStatus, 'success'>) => {
-  if (window.opener && !window.opener.closed) {
-    window.opener.postMessage(
-      { type: 'relayvault-google-login', status },
-      window.location.origin,
-    );
-    window.setTimeout(() => window.close(), 300);
-    return true;
-  }
-  return false;
-};
+type GoogleLoginFailure = 'email-conflict' | 'error';
 
 export const GoogleLoginCallbackPage = ({
   code,
@@ -35,7 +23,7 @@ export const GoogleLoginCallbackPage = ({
 }) => {
   const session = useSession();
   const started = useRef(false);
-  const [failure, setFailure] = useState<GoogleLoginStatus | null>(null);
+  const [failure, setFailure] = useState<GoogleLoginFailure | null>(null);
 
   useLayoutEffect(() => {
     // Remove the one-time code from the address bar and current history entry before paint.
@@ -43,11 +31,13 @@ export const GoogleLoginCallbackPage = ({
   }, []);
 
   useEffect(() => {
-    if (started.current) return;
+    // Let the session provider's initial cookie check finish before exchanging the code.
+    // Otherwise a late 401 refresh response could clear the freshly established session.
+    if (session.status === 'loading' || started.current) return;
     started.current = true;
 
-    const fail = (status: GoogleLoginStatus) => {
-      if (!messageParent(status)) setFailure(status);
+    const fail = (status: GoogleLoginFailure) => {
+      setFailure(status);
     };
 
     if (error) {
@@ -68,18 +58,9 @@ export const GoogleLoginCallbackPage = ({
     }).then((result) => {
       if (!result.accessToken || !result.user) throw new Error('Invalid Google sign-in response');
       session.signIn(result.accessToken, result.user);
-
-      if (window.opener && !window.opener.closed) {
-        window.opener.postMessage(
-          { type: 'relayvault-google-login', status: 'success' },
-          window.location.origin,
-        );
-        window.setTimeout(() => window.close(), 300);
-      } else {
-        navigate('/app', true);
-      }
+      navigate('/app', true);
     }).catch(() => fail('error'));
-  }, [code, error]);
+  }, [code, error, session.status]);
 
   const isConflict = failure === 'email-conflict';
 
