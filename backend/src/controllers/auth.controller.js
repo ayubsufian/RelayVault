@@ -316,6 +316,8 @@ const googleCallback = async (req, res) => {
 
     mapGoogleResult(result);
 
+    clearGoogleCookies();
+
     return res
       .cookie('refreshToken', result.refreshToken, refreshCookieOptions)
       .status(200)
@@ -324,8 +326,9 @@ const googleCallback = async (req, res) => {
         accessToken: result.accessToken,
         user: toPublicUser(result.user),
       });
-  } finally {
+  } catch (error) {
     clearGoogleCookies();
+    throw error;
   }
 };
 
