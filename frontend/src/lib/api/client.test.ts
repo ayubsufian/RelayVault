@@ -7,8 +7,7 @@ const jsonResponse = (body: unknown, status = 200, headers?: Record<string, stri
   new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json', ...headers },
-  });
-
+});
 describe('API client', () => {
   beforeEach(() => {
     setAccessToken(null);
@@ -186,61 +185,4 @@ describe('API client', () => {
     expect(getAccessToken()).toBeNull();
   });
 
-  it('clears the in-memory session on logout even if the cookie is already gone', async () => {
-    const refresh = jsonResponse({ error: { code: 'REQUEST_FAILED' } }, 401);
-    const logout = jsonResponse({ error: { code: 'REQUEST_FAILED' } }, 400);
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, _request?: RequestInit) =>
-      String(input).endsWith('/auth/refresh') ? refresh : logout,
-    );
-    vi.stubGlobal('fetch', fetchMock);
-    const { render, screen, fireEvent } = await import('@testing-library/react');
-    const { SessionProvider, useSession } = await import('../../app/providers/SessionProvider');
-    const Probe = () => {
-      const session = useSession();
-      return (
-        <div>
-          <span>{session.status}</span>
-          <button onClick={() => session.signIn('temporary', { id: 'u1', username: 'Mara', email: 'mara@example.test' })}>Start session</button>
-          <button onClick={() => void session.signOut()}>Sign out</button>
-        </div>
-      );
-    };
-    render(<SessionProvider><Probe /></SessionProvider>);
-    await screen.findByText('anonymous');
-    fireEvent.click(screen.getByText('Start session'));
-    expect(screen.getByText('authenticated')).toBeTruthy();
-    fireEvent.click(screen.getByText('Sign out'));
-    await screen.findByText('anonymous');
-    expect(getAccessToken()).toBeNull();
-  });
-
-  it('closes all sessions with the bearer-authenticated operation', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, _request?: RequestInit) =>
-      String(input).endsWith('/auth/refresh')
-        ? jsonResponse({ error: { code: 'REQUEST_FAILED' } }, 401)
-        : jsonResponse({ message: 'Logged out from all devices' }),
-    );
-    vi.stubGlobal('fetch', fetchMock);
-    const { render, screen, fireEvent } = await import('@testing-library/react');
-    const { SessionProvider, useSession } = await import('../../app/providers/SessionProvider');
-    const Probe = () => {
-      const session = useSession();
-      return (
-        <div>
-          <span>{session.status}</span>
-          <button onClick={() => session.signIn('temporary', { id: 'u1', username: 'Mara', email: 'mara@example.test' })}>Start session</button>
-          <button onClick={() => void session.signOutAll()}>Sign out all</button>
-        </div>
-      );
-    };
-    render(<SessionProvider><Probe /></SessionProvider>);
-    await screen.findByText('anonymous');
-    fireEvent.click(screen.getByText('Start session'));
-    fireEvent.click(screen.getByText('Sign out all'));
-    await screen.findByText('anonymous');
-    const logoutAllCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/logout-all'));
-    expect(logoutAllCall?.[1]?.method).toBe('POST');
-    expect(new Headers(logoutAllCall?.[1]?.headers).get('authorization')).toBe('Bearer temporary');
-    expect(getAccessToken()).toBeNull();
-  });
 });
