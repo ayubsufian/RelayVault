@@ -5,6 +5,7 @@ import { EmailVerification } from '../models/email-verification.model.js';
 import { OAuthLink } from '../models/oauth-link.model.js';
 import { MfaFactor } from '../models/mfa-factor.model.js';
 import { MfaChallenge } from '../models/mfa-challenge.model.js';
+import { MfaReauthGrant } from '../models/mfa-reauth-grant.model.js';
 import { MfaRecoveryCode } from '../models/mfa-recovery-code.model.js';
 import { GoogleLoginGrant } from '../models/google-login-grant.model.js';
 import {
