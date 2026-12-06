@@ -63,10 +63,28 @@ export const AccountPage = () => {
   const [qr, setQr] = useState<QrState | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [mfaError, setMfaError] = useState<unknown>(null);
+  const [mfaNeedsRecentSignIn, setMfaNeedsRecentSignIn] = useState(false);
   const [mfaNotice, setMfaNotice] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
   const [codeError, setCodeError] = useState('');
   const [disableDialog, setDisableDialog] = useState(false);
+
+  const clearMfaError = useCallback(() => {
+    setMfaError(null);
+    setMfaNeedsRecentSignIn(false);
+  }, []);
+
+  const setGoogleMfaError = useCallback((error: unknown) => {
+    setMfaError(error);
+    setMfaNeedsRecentSignIn(error instanceof ApiError && error.status === 401);
+  }, []);
+
+  const signInAgainForMfa = async () => {
+    setMfaBusy(true);
+    await session.signOut();
+    navigate('/login', true);
+  };
+
   const savePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPasswordError(null);
@@ -109,7 +127,7 @@ export const AccountPage = () => {
 
   const beginSetup = async () => {
     setMfaBusy(true);
-    setMfaError(null);
+    clearMfaError();
     setMfaNotice('');
     try {
       const response = await apiRequest<{ qrCode: string }>('/auth/mfa/setup/password', {
@@ -129,7 +147,7 @@ export const AccountPage = () => {
 
   const beginGoogleMfaReauth = async () => {
     setMfaBusy(true);
-    setMfaError(null);
+    clearMfaError();
     setMfaNotice('');
     try {
       const { url } = await apiRequest<{ url: string }>('/auth/google/mfa-reauth', {
@@ -139,14 +157,14 @@ export const AccountPage = () => {
       });
       window.location.assign(url);
     } catch (error) {
-      setMfaError(error);
+      setGoogleMfaError(error);
       setMfaBusy(false);
     }
   };
 
   const beginGoogleSetup = useCallback(async () => {
     setMfaBusy(true);
-    setMfaError(null);
+    clearMfaError();
     setMfaNotice('');
     try {
       const response = await apiRequest<{ qrCode: string }>('/auth/mfa/setup/google', {
@@ -156,11 +174,11 @@ export const AccountPage = () => {
       });
       setQr({ purpose: 'setup', qrCode: response.qrCode });
     } catch (error) {
-      setMfaError(error);
+      setGoogleMfaError(error);
     } finally {
       setMfaBusy(false);
     }
-  }, []);
+  }, [clearMfaError, setGoogleMfaError]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -176,12 +194,15 @@ export const AccountPage = () => {
     );
 
     if (status === 'ready') void beginGoogleSetup();
-    else setMfaError(new Error('Google verification could not be completed. Try again.'));
+    else {
+      clearMfaError();
+      setMfaError(new Error('Google verification could not be completed. Try again.'));
+    }
   }, [beginGoogleSetup]);
 
   const confirmSetup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMfaError(null);
+    clearMfaError();
     const problem = validateMfaCode(setupCode);
     setCodeError(problem);
     if (problem) return;
@@ -206,7 +227,7 @@ export const AccountPage = () => {
 
   const beginReplacement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMfaError(null);
+    clearMfaError();
     const problem = validateMfaCode(replaceStartCode);
     setCodeError(problem);
     if (problem) return;
@@ -228,7 +249,7 @@ export const AccountPage = () => {
 
   const confirmReplacement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMfaError(null);
+    clearMfaError();
     const problem = validateMfaCode(replaceConfirmCode);
     setCodeError(problem);
     if (problem) return;
@@ -251,7 +272,7 @@ export const AccountPage = () => {
   };
 
   const disableMfa = async () => {
-    setMfaError(null);
+    clearMfaError();
     const problem = validateMfaCode(disableCode);
     setCodeError(problem);
     if (problem) return;
@@ -282,7 +303,7 @@ export const AccountPage = () => {
   };
 
   const mfaErrorMessage =
-    mfaError instanceof ApiError && mfaError.status === 401
+    mfaError instanceof ApiError && mfaError.status === 401 && !mfaNeedsRecentSignIn
       ? recentAuthHint
       : messageForError(mfaError, 'Try again shortly.');
 
@@ -361,9 +382,26 @@ export const AccountPage = () => {
         {mfaNotice && <div className="mt-4"><Notice tone="info">{mfaNotice}</Notice></div>}
         {mfaError !== null && (
           <div className="mt-4">
-            <Notice tone="error" title="Could not complete this action" requestId={mfaError instanceof ApiError ? mfaError.requestId : undefined}>
-              {mfaErrorMessage}
-              {mfaError instanceof ApiError && mfaError.status === 429 && ' Wait before trying another code.'}
+            <Notice
+              tone="error"
+              title={mfaNeedsRecentSignIn ? 'Recent sign-in required' : 'Could not complete this action'}
+              requestId={mfaError instanceof ApiError ? mfaError.requestId : undefined}
+            >
+              {mfaNeedsRecentSignIn ? (
+                <>
+                  <p>For your security, sign in to RelayVault again before continuing. Then return to Account and try authenticator setup again.</p>
+                  <Button
+                    type="button"
+                    tone="secondary"
+                    size="small"
+                    className="mt-3"
+                    disabled={mfaBusy}
+                    onClick={() => void signInAgainForMfa()}
+                  >
+                    {mfaBusy ? 'Signing out…' : 'Sign out and sign in again'}
+                  </Button>
+                </>
+              ) : mfaErrorMessage}
             </Notice>
           </div>
         )}
