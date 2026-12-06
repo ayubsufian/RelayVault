@@ -1254,7 +1254,7 @@ const confirmMfaSetupService = async (userId, code) => {
       $set: {
         enabledAt: new Date(),
         pendingCreatedAt: null,
-        lastUsedStep: null,
+        lastUsedStep: Math.floor(Date.now() / 30000),
       },
     },
     {
@@ -1560,7 +1560,7 @@ const confirmMfaReplacementService = async (userId, code) => {
         secretEncrypted: factor.pendingSecretEncrypted,
         pendingSecretEncrypted: null,
         pendingCreatedAt: null,
-        lastUsedStep: null,
+        lastUsedStep: Math.floor(Date.now() / 30000),
       },
     },
     {
