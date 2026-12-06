@@ -536,28 +536,9 @@ const regenerateRecoveryCodes = async (req, res) => {
 };
 
 const verifyMfa = async (req, res) => {
-  const body = parseBody(req, schemas.recoveryCode);
-  const { challenge, code, recoveryCode } = body;
+  const { challenge, code, recoveryCode } = parseBody(req, schemas.mfaVerify);
 
-  if (typeof challenge !== 'string' || challenge.length === 0) {
-    throw new HttpError('MFA challenge is required', 400);
-  }
-
-  if (challenge.length > 256) {
-    throw new HttpError('Invalid MFA challenge', 400);
-  }
-
-  const hasTotpCode = typeof code === 'string' && code.length > 0;
-  const hasRecoveryCode =
-    typeof recoveryCode === 'string' && recoveryCode.length > 0;
-
-  if (hasTotpCode === hasRecoveryCode) {
-    throw new HttpError('Provide exactly one MFA verification method', 400);
-  }
-
-  if (hasTotpCode) parseBody({ body: { code } }, schemas.mfaCode);
-
-  const serviceResult = hasRecoveryCode
+  const serviceResult = recoveryCode
     ? await verifyRecoveryCodeService(challenge, recoveryCode)
     : await verifyMfaService(challenge, code);
 
