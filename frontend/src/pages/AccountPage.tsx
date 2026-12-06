@@ -288,7 +288,7 @@ export const AccountPage = () => {
 
   return (
     <AppShell section="account">
-      <PageHeading title="Account and access" description="Manage your sign-in details and authenticator access." />
+      <PageHeading title="Account and access" description="Manage your sign-in details and multi-factor authentication." />
 
       <section className="max-w-3xl border-b border-line pb-8" aria-labelledby="account-identity">
         <h2 id="account-identity" className="text-base font-semibold text-ink">Account</h2>
@@ -354,14 +354,14 @@ export const AccountPage = () => {
       </section>
 
       <section className="mt-8 max-w-3xl" aria-labelledby="mfa-heading">
-        <h2 id="mfa-heading" className="text-base font-semibold text-ink">Authenticator access</h2>
+        <h2 id="mfa-heading" className="text-base font-semibold text-ink">Multi-factor authentication (MFA)</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          Require a one-time authenticator or recovery code after signing in with your password or Google.
+          When enabled, enter a code from your authenticator app after signing in with your password or Google. Use a recovery code if you can’t access the app.
         </p>
         {mfaNotice && <div className="mt-4"><Notice tone="info">{mfaNotice}</Notice></div>}
         {mfaError !== null && (
           <div className="mt-4">
-            <Notice tone="error" title="Authenticator action could not be completed" requestId={mfaError instanceof ApiError ? mfaError.requestId : undefined}>
+            <Notice tone="error" title="Could not complete this action" requestId={mfaError instanceof ApiError ? mfaError.requestId : undefined}>
               {mfaErrorMessage}
               {mfaError instanceof ApiError && mfaError.status === 429 && ' Wait before trying another code.'}
             </Notice>
@@ -371,7 +371,7 @@ export const AccountPage = () => {
         <div className="mt-5 divide-y divide-line border-y border-line">
           <details className="group py-4">
             <summary className="cursor-pointer list-none font-semibold text-ink focus-visible:outline-2 focus-visible:outline-relay [&::-webkit-details-marker]:hidden">
-              Set up an authenticator
+              Set up an authenticator app
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             {!qr && (
@@ -380,14 +380,14 @@ export const AccountPage = () => {
                   className="grid content-start gap-3 border-l-2 border-relay pl-4"
                   onSubmit={(event) => { event.preventDefault(); void beginSetup(); }}
                 >
-                  <p className="text-sm leading-6 text-muted">Confirm with your current password to set up an authenticator.</p>
+                  <p className="text-sm leading-6 text-muted">Enter your current password to verify your account.</p>
                   <Field label="Current password" type="password" autoComplete="current-password" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} minLength={6} maxLength={72} required />
-                  <Button type="submit" tone="secondary" disabled={mfaBusy}>{mfaBusy ? 'Starting…' : 'Continue with password'}</Button>
+                  <Button type="submit" tone="secondary" disabled={mfaBusy}>{mfaBusy ? 'Verifying…' : 'Verify password'}</Button>
                 </form>
                 <div className="grid content-start gap-3 border-l-2 border-seal pl-4">
-                  <p className="text-sm leading-6 text-muted">If Google is connected to this account, reauthenticate with Google to set up an authenticator without a password.</p>
+                  <p className="text-sm leading-6 text-muted">If you’ve linked Google to RelayVault, use it to verify your identity.</p>
                   <Button type="button" tone="secondary" onClick={() => void beginGoogleMfaReauth()} disabled={mfaBusy}>
-                    {mfaBusy ? 'Waiting for Google…' : 'Continue with Google'}
+                    {mfaBusy ? 'Opening Google…' : 'Verify with Google'}
                   </Button>
                 </div>
               </div>
