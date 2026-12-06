@@ -508,18 +508,7 @@ const confirmMfaSetup = async (req, res) => {
 };
 
 const regenerateRecoveryCodes = async (req, res) => {
-  const body = parseBody(req, schemas.mfaVerify);
-  const { code, recoveryCode } = body;
-
-  const hasTotpCode = typeof code === 'string' && code.length > 0;
-  const hasRecoveryCode =
-    typeof recoveryCode === 'string' && recoveryCode.length > 0;
-
-  if (hasTotpCode === hasRecoveryCode) {
-    throw new HttpError('Provide exactly one MFA verification method', 400);
-  }
-
-  if (hasTotpCode) parseBody({ body: { code } }, schemas.mfaCode);
+  const { code, recoveryCode } = parseBody(req, schemas.recoveryCode);
 
   const serviceResult = await regenerateRecoveryCodesService({
     userId: req.userId,

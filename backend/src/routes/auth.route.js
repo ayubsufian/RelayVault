@@ -95,6 +95,7 @@ router.post(
   '/mfa/recovery-codes/regenerate',
   requireAuth,
   requireRecentAuth,
+  mfaLimiter,
   regenerateRecoveryCodes,
 );
 

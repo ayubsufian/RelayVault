@@ -62,12 +62,21 @@ export const AccountPage = () => {
   const [disableCode, setDisableCode] = useState('');
   const [qr, setQr] = useState<QrState | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [recoveryCodesRequireSignIn, setRecoveryCodesRequireSignIn] = useState(false);
+  const [recoveryVerificationMethod, setRecoveryVerificationMethod] = useState<'authenticator' | 'recovery'>('authenticator');
+  const [recoveryVerificationValue, setRecoveryVerificationValue] = useState('');
+  const [recoveryVerificationError, setRecoveryVerificationError] = useState('');
   const [mfaError, setMfaError] = useState<unknown>(null);
   const [mfaNeedsRecentSignIn, setMfaNeedsRecentSignIn] = useState(false);
   const [mfaNotice, setMfaNotice] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
   const [codeError, setCodeError] = useState('');
   const [disableDialog, setDisableDialog] = useState(false);
+
+  useEffect(() => {
+    if (!recoveryCodesRequireSignIn) return;
+    return () => session.pauseSessionValidation(false);
+  }, [recoveryCodesRequireSignIn, session.pauseSessionValidation]);
 
   const clearMfaError = useCallback(() => {
     setMfaError(null);
@@ -216,7 +225,9 @@ export const AccountPage = () => {
       });
       setSetupCode('');
       setQr(null);
+      session.pauseSessionValidation(true);
       setRecoveryCodes(response.recoveryCodes);
+      setRecoveryCodesRequireSignIn(true);
       setMfaNotice('');
     } catch (error) {
       setMfaError(error);
@@ -296,16 +307,75 @@ export const AccountPage = () => {
     }
   };
 
-  const startRegenerationExplanation = () => {
-    setMfaNotice(
-      'Recovery-code regeneration is unavailable here. The documented request accepts a code or recovery code, but the controller also requires an MFA challenge. The account settings flow cannot obtain one. Keep your existing codes somewhere private.',
-    );
+  const regenerateRecoveryCodes = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    clearMfaError();
+    setMfaNotice('');
+    const problem = recoveryVerificationMethod === 'authenticator'
+      ? validateMfaCode(recoveryVerificationValue)
+      : validateRecoveryCode(recoveryVerificationValue);
+    setRecoveryVerificationError(problem);
+    if (problem) return;
+
+    setMfaBusy(true);
+    try {
+      const response = await apiRequest<{ recoveryCodes: string[] }>(
+        '/auth/mfa/recovery-codes/regenerate',
+        {
+          method: 'POST',
+          auth: true,
+          body: recoveryVerificationMethod === 'authenticator'
+            ? { code: recoveryVerificationValue }
+            : { recoveryCode: recoveryVerificationValue.trim() },
+          noStore: true,
+        },
+      );
+      setRecoveryVerificationValue('');
+      setRecoveryVerificationError('');
+      session.pauseSessionValidation(true);
+      setRecoveryCodes(response.recoveryCodes);
+      setRecoveryCodesRequireSignIn(true);
+    } catch (error) {
+      setMfaError(error);
+    } finally {
+      setMfaBusy(false);
+    }
   };
 
   const mfaErrorMessage =
     mfaError instanceof ApiError && mfaError.status === 401 && !mfaNeedsRecentSignIn
       ? recentAuthHint
       : messageForError(mfaError, 'Try again shortly.');
+
+  const continueToSignInAfterRecoveryCodes = async () => {
+    setRecoveryCodes(null);
+    setRecoveryCodesRequireSignIn(false);
+    session.pauseSessionValidation(false);
+    await session.signOut();
+    navigate('/login', true);
+  };
+
+  if (recoveryCodesRequireSignIn && recoveryCodes) {
+    return (
+      <AppShell section="account">
+        <PageHeading
+          title="Recovery codes"
+          description="Your MFA settings have changed. Sign in again after saving this set."
+        />
+        <section className="mt-8 max-w-3xl" aria-label="New recovery codes">
+          <Notice tone="warning" title="Save these codes now">
+            Store them somewhere private. RelayVault won’t show them again.
+          </Notice>
+          <ul className="mt-5 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-3">
+            {recoveryCodes.map((code) => <li key={code} className="break-all border border-line bg-white px-3 py-2">{code}</li>)}
+          </ul>
+          <Button className="mt-5" onClick={() => void continueToSignInAfterRecoveryCodes()}>
+            Continue to sign in
+          </Button>
+        </section>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell section="account">
@@ -377,8 +447,9 @@ export const AccountPage = () => {
       <section className="mt-8 max-w-3xl" aria-labelledby="mfa-heading">
         <h2 id="mfa-heading" className="text-base font-semibold text-ink">Multi-factor authentication (MFA)</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          When enabled, enter a code from your authenticator app after signing in with your password or Google. Use a recovery code if you can’t access the app.
+          After signing in with your password or linked Google account, enter a code from your authenticator app. If you can’t access the app, use a recovery code.
         </p>
+        <p className="mt-2 text-sm leading-6 text-muted">For your security, you may need to sign in again before changing MFA settings.</p>
         {mfaNotice && <div className="mt-4"><Notice tone="info">{mfaNotice}</Notice></div>}
         {mfaError !== null && (
           <div className="mt-4">
@@ -418,12 +489,12 @@ export const AccountPage = () => {
                   className="grid content-start gap-3 border-l-2 border-relay pl-4"
                   onSubmit={(event) => { event.preventDefault(); void beginSetup(); }}
                 >
-                  <p className="text-sm leading-6 text-muted">Enter your current password to verify your account.</p>
+                  <p className="text-sm leading-6 text-muted">Enter your current password to verify your identity.</p>
                   <Field label="Current password" type="password" autoComplete="current-password" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} minLength={6} maxLength={72} required />
                   <Button type="submit" tone="secondary" disabled={mfaBusy}>{mfaBusy ? 'Verifying…' : 'Verify password'}</Button>
                 </form>
                 <div className="grid content-start gap-3 border-l-2 border-seal pl-4">
-                  <p className="text-sm leading-6 text-muted">If you’ve linked Google to RelayVault, use it to verify your identity.</p>
+                  <p className="text-sm leading-6 text-muted">Verify with the Google account linked to RelayVault.</p>
                   <Button type="button" tone="secondary" onClick={() => void beginGoogleMfaReauth()} disabled={mfaBusy}>
                     {mfaBusy ? 'Opening Google…' : 'Verify with Google'}
                   </Button>
@@ -446,11 +517,11 @@ export const AccountPage = () => {
 
           <details className="group py-4">
             <summary className="cursor-pointer list-none font-semibold text-ink focus-visible:outline-2 focus-visible:outline-relay [&::-webkit-details-marker]:hidden">
-              Replace an authenticator
+              Replace your authenticator app
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              Use a current authenticator code to start replacement. Scan the new code and confirm it before the setup window expires.
+              Enter a code from your current authenticator app, then scan the new QR code and confirm it before it expires.
             </p>
             {!qr && (
               <form onSubmit={beginReplacement} className="mt-4 grid max-w-md gap-3">
@@ -478,7 +549,7 @@ export const AccountPage = () => {
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              Turning off MFA removes the authenticator requirement and clears your current session. Sign in again after the change.
+              Turning off MFA removes the authenticator requirement and signs you out on all devices.
             </p>
             <form onSubmit={(event) => { event.preventDefault(); setDisableDialog(true); }} className="mt-4 grid max-w-md gap-3">
               <Field label="Current 6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={disableCode} onChange={(event) => setDisableCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={codeError} />
@@ -491,24 +562,65 @@ export const AccountPage = () => {
               Recovery codes
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
-            {recoveryCodes ? (
-              <div className="mt-4">
-                <Notice tone="warning" title="Save these codes somewhere private">
-                  They are shown only after setup and will not be stored by this page.
-                </Notice>
-                <ul className="mt-4 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-3">
-                  {recoveryCodes.map((code) => <li key={code} className="break-all border border-line bg-white px-3 py-2">{code}</li>)}
-                </ul>
-                <Button tone="secondary" size="small" className="mt-4" onClick={() => setRecoveryCodes(null)}>Hide recovery codes</Button>
+            <div className="mt-4 grid gap-4">
+              <p className="max-w-2xl text-sm leading-6 text-muted">
+                Each code works once. Generating a new set invalidates all current codes and signs you out on all devices. Verify with an authenticator code or an unused recovery code.
+              </p>
+              <div role="group" aria-label="Verification method" className="flex flex-wrap gap-2">
+                <Button
+                  tone={recoveryVerificationMethod === 'authenticator' ? 'primary' : 'secondary'}
+                  size="small"
+                  aria-pressed={recoveryVerificationMethod === 'authenticator'}
+                  disabled={mfaBusy}
+                  onClick={() => {
+                    setRecoveryVerificationMethod('authenticator');
+                    setRecoveryVerificationValue('');
+                    setRecoveryVerificationError('');
+                    clearMfaError();
+                  }}
+                >
+                  Authenticator code
+                </Button>
+                <Button
+                  tone={recoveryVerificationMethod === 'recovery' ? 'primary' : 'secondary'}
+                  size="small"
+                  aria-pressed={recoveryVerificationMethod === 'recovery'}
+                  disabled={mfaBusy}
+                  onClick={() => {
+                    setRecoveryVerificationMethod('recovery');
+                    setRecoveryVerificationValue('');
+                    setRecoveryVerificationError('');
+                    clearMfaError();
+                  }}
+                >
+                  Recovery code
+                </Button>
               </div>
-            ) : (
-              <div className="mt-4 grid gap-4">
-                <p className="max-w-2xl text-sm leading-6 text-muted">
-                  Keep each recovery code in a private place. If you still have your current codes, keep them until you can regenerate a replacement set.
-                </p>
-                <Button tone="secondary" size="small" className="sm:w-fit" onClick={startRegenerationExplanation}>How regeneration works</Button>
-              </div>
-            )}
+              <form onSubmit={regenerateRecoveryCodes} className="grid max-w-md gap-3">
+                <Field
+                  label={recoveryVerificationMethod === 'authenticator' ? '6-digit authenticator code' : 'Recovery code'}
+                  value={recoveryVerificationValue}
+                  onChange={(event) => {
+                    setRecoveryVerificationValue(
+                      recoveryVerificationMethod === 'authenticator'
+                        ? event.target.value.replace(/\D/g, '').slice(0, 6)
+                        : event.target.value,
+                    );
+                    setRecoveryVerificationError('');
+                  }}
+                  inputMode={recoveryVerificationMethod === 'authenticator' ? 'numeric' : 'text'}
+                  autoComplete={recoveryVerificationMethod === 'authenticator' ? 'one-time-code' : 'off'}
+                  maxLength={recoveryVerificationMethod === 'authenticator' ? 6 : 128}
+                  autoCapitalize={recoveryVerificationMethod === 'recovery' ? 'characters' : undefined}
+                  spellCheck={false}
+                  error={recoveryVerificationError}
+                  required
+                />
+                <Button type="submit" tone="secondary" size="small" className="sm:w-fit" disabled={mfaBusy}>
+                  {mfaBusy ? 'Generating codes…' : 'Generate new recovery codes'}
+                </Button>
+              </form>
+            </div>
           </details>
         </div>
       </section>
@@ -522,7 +634,7 @@ export const AccountPage = () => {
         onCancel={() => setDisableDialog(false)}
         onConfirm={() => void disableMfa()}
       >
-        <p>RelayVault will remove the authenticator requirement and sign you out. You will need to sign in again to continue.</p>
+        <p>This will end all active sessions, including this one. You’ll need to sign in again.</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={logoutAllDialog}

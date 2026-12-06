@@ -22,6 +22,7 @@ interface SessionValue {
   completeCookieSession: () => Promise<boolean>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
+  pauseSessionValidation: (paused: boolean) => void;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -29,6 +30,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const accessToken = useSyncExternalStore(subscribeToAccessToken, getAccessToken, () => null);
   const [session, setSession] = useSessionState();
+  const [sessionValidationPaused, setSessionValidationPaused] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -63,7 +65,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   }, [accessToken, session.status, setSession]);
 
   useEffect(() => {
-    if (!accessToken || session.status !== 'authenticated') return;
+    if (!accessToken || session.status !== 'authenticated' || sessionValidationPaused) return;
 
     let active = true;
     let checkInFlight = false;
@@ -94,7 +96,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       document.removeEventListener('visibilitychange', checkWhenVisible);
       window.removeEventListener('focus', checkWhenVisible);
     };
-  }, [accessToken, session.status, setSession]);
+  }, [accessToken, session.status, setSession, sessionValidationPaused]);
 
   const value = useMemo<SessionValue>(
     () => ({
@@ -138,8 +140,9 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         setAccessToken(null);
         setSession({ status: 'anonymous', user: null });
       },
+      pauseSessionValidation: setSessionValidationPaused,
     }),
-    [accessToken, session, setSession],
+    [accessToken, session, setSession, setSessionValidationPaused],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
