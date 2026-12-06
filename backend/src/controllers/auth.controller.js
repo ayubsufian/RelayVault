@@ -72,13 +72,20 @@ const googleLoginExchangeCookieOptions = {
   path: '/api/v1/auth',
 };
 
-const mfaReauthCookieOptions = {
+const mfaReauthCookieBaseOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
-  maxAge: 5 * 60 * 1000,
   path: '/api/v1/auth/mfa',
 };
+
+const mfaReauthCookieOptions = {
+  ...mfaReauthCookieBaseOptions,
+  maxAge: 5 * 60 * 1000,
+};
+
+const clearMfaReauthCookie = (res) =>
+  res.clearCookie('mfaReauthToken', mfaReauthCookieBaseOptions);
 
 const googleMfaStateCookieOptions = {
   ...oauthCookieOptions,
@@ -452,27 +459,20 @@ const mapMfaLifecycleError = (result) => {
 };
 
 const startMfaSetupWithGoogle = async (req, res) => {
-  try {
-    const serviceResult = await startGoogleMfaSetupService({
-      userId: req.userId,
-      reauthUserId: req.mfaReauthUserId,
-      reauthJti: req.mfaReauthJti,
-      reauthTokenHash: req.mfaReauthTokenHash,
-    });
+  clearMfaReauthCookie(res);
 
-    const result = mapMfaLifecycleError(serviceResult);
+  const serviceResult = await startGoogleMfaSetupService({
+    userId: req.userId,
+    reauthUserId: req.mfaReauthUserId,
+    reauthJti: req.mfaReauthJti,
+    reauthTokenHash: req.mfaReauthTokenHash,
+  });
 
-    return res.status(200).set('Cache-Control', 'no-store').json({
-      qrCode: result.qrCode,
-    });
-  } finally {
-    res.clearCookie('mfaReauthToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/api/v1/auth/mfa',
-    });
-  }
+  const result = mapMfaLifecycleError(serviceResult);
+
+  return res.status(200).set('Cache-Control', 'no-store').json({
+    qrCode: result.qrCode,
+  });
 };
 
 const startMfaSetupWithPassword = async (req, res) => {
