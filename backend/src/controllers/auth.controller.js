@@ -435,10 +435,18 @@ const mapMfaLifecycleError = (result) => {
 
   switch (result.error) {
     case MFA_ERROR.TOO_MANY_ATTEMPTS:
-      throw new HttpError('Too many MFA attempts. Try again later.', 429);
+      throw new HttpError(
+        'Too many MFA attempts. Try again later.',
+        429,
+        MFA_ERROR.TOO_MANY_ATTEMPTS,
+      );
 
     case MFA_ERROR.RECENT_AUTH_REQUIRED:
-      throw new HttpError('Recent authentication is required', 401);
+      throw new HttpError(
+        'Recent authentication is required',
+        401,
+        'RECENT_AUTH_REQUIRED',
+      );
 
     case MFA_ERROR.PASSWORD_REQUIRED:
       throw new HttpError('Current password is required', 400);
@@ -450,8 +458,18 @@ const mapMfaLifecycleError = (result) => {
       throw new HttpError('MFA is already enabled', 409);
 
     case MFA_ERROR.INVALID:
+      throw new HttpError(
+        'MFA verification was not accepted',
+        401,
+        MFA_ERROR.INVALID,
+      );
+
     case MFA_ERROR.EXPIRED:
-      throw new HttpError('Invalid or expired MFA request', 401);
+      throw new HttpError(
+        'This MFA request has expired',
+        401,
+        MFA_ERROR.EXPIRED,
+      );
 
     default:
       throw new HttpError('Unable to complete MFA operation', 500);

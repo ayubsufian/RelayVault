@@ -9,8 +9,9 @@ const safeMessages: Record<string, string> = {
   HANDOFF_UNAVAILABLE: 'This handoff is unavailable. It may have expired, been revoked, or already opened.',
   HANDOFF_DECRYPTION_FAILED: 'The instructions could not be opened. Contact the sender for help.',
   MFA_TOO_MANY_ATTEMPTS: 'There have been too many verification attempts. Try again later.',
-  MFA_EXPIRED: 'This verification request has expired. Sign in again to get a new one.',
-  MFA_INVALID: 'That verification code was not accepted. Check it and try again.',
+  MFA_EXPIRED: 'This verification has expired. Restart the current step.',
+  MFA_INVALID: 'Your information could not be verified. Check it and try again.',
+  RECENT_AUTH_REQUIRED: 'Sign in again to confirm your identity, then try this action again.',
 };
 
 export class ApiError extends Error {

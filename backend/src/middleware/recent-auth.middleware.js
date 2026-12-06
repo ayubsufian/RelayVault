@@ -12,7 +12,11 @@ const requireRecentAuth = (req, res, next) => {
     authTime > now ||
     now - authTime > MAX_RECENT_AUTH_AGE_SECONDS
   ) {
-    throw new HttpError('Recent authentication is required', 401);
+    throw new HttpError(
+      'Recent authentication is required',
+      401,
+      'RECENT_AUTH_REQUIRED',
+    );
   }
 
   next();

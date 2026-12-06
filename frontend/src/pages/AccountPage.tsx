@@ -13,9 +13,6 @@ import { useSession } from '../app/providers/SessionProvider';
 
 type QrState = { purpose: 'setup' | 'replace'; qrCode: string; expiresInSeconds?: number };
 
-const recentAuthHint =
-  'The code may be invalid or expired, or this action may need a recent sign-in. Check the code; if the message continues, sign out and sign in again.';
-
 export const AccountPage = () => {
   const session = useSession();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -83,9 +80,11 @@ export const AccountPage = () => {
     setMfaNeedsRecentSignIn(false);
   }, []);
 
-  const setGoogleMfaError = useCallback((error: unknown) => {
+  const setMfaActionError = useCallback((error: unknown) => {
     setMfaError(error);
-    setMfaNeedsRecentSignIn(error instanceof ApiError && error.status === 401);
+    setMfaNeedsRecentSignIn(
+      error instanceof ApiError && error.code === 'RECENT_AUTH_REQUIRED',
+    );
   }, []);
 
   const signInAgainForMfa = async () => {
@@ -148,7 +147,7 @@ export const AccountPage = () => {
       setSetupPassword('');
       setQr({ purpose: 'setup', qrCode: response.qrCode });
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
@@ -166,7 +165,7 @@ export const AccountPage = () => {
       });
       window.location.assign(url);
     } catch (error) {
-      setGoogleMfaError(error);
+      setMfaActionError(error);
       setMfaBusy(false);
     }
   };
@@ -183,11 +182,11 @@ export const AccountPage = () => {
       });
       setQr({ purpose: 'setup', qrCode: response.qrCode });
     } catch (error) {
-      setGoogleMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
-  }, [clearMfaError, setGoogleMfaError]);
+  }, [clearMfaError, setMfaActionError]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -230,7 +229,7 @@ export const AccountPage = () => {
       setRecoveryCodesRequireSignIn(true);
       setMfaNotice('');
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
@@ -252,7 +251,7 @@ export const AccountPage = () => {
       setQr({ purpose: 'replace', qrCode: response.qrCode, expiresInSeconds: response.expiresInSeconds });
       setCodeError('');
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
@@ -276,7 +275,7 @@ export const AccountPage = () => {
       setQr(null);
       setMfaNotice('Authenticator replaced. Use the new authenticator for your next sign-in.');
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
@@ -300,7 +299,7 @@ export const AccountPage = () => {
       await session.signOut();
       navigate('/login?notice=mfa-disabled', true);
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
       setDisableDialog(false);
     } finally {
       setMfaBusy(false);
@@ -336,16 +335,13 @@ export const AccountPage = () => {
       setRecoveryCodes(response.recoveryCodes);
       setRecoveryCodesRequireSignIn(true);
     } catch (error) {
-      setMfaError(error);
+      setMfaActionError(error);
     } finally {
       setMfaBusy(false);
     }
   };
 
-  const mfaErrorMessage =
-    mfaError instanceof ApiError && mfaError.status === 401 && !mfaNeedsRecentSignIn
-      ? recentAuthHint
-      : messageForError(mfaError, 'Try again shortly.');
+  const mfaErrorMessage = messageForError(mfaError, 'Try again shortly.');
 
   const continueToSignInAfterRecoveryCodes = async () => {
     setRecoveryCodes(null);
@@ -460,7 +456,7 @@ export const AccountPage = () => {
             >
               {mfaNeedsRecentSignIn ? (
                 <>
-                  <p>For your security, sign in to RelayVault again before continuing. Then return to Account and try authenticator setup again.</p>
+                  <p>For your security, sign in to RelayVault again before continuing. Then return to Account and try again.</p>
                   <Button
                     type="button"
                     tone="secondary"
@@ -521,11 +517,11 @@ export const AccountPage = () => {
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              Enter a code from your current authenticator app, then scan the new QR code and confirm it before it expires.
+              Enter a fresh code from your current authenticator app, then scan the new QR code and confirm it before it expires.
             </p>
             {!qr && (
               <form onSubmit={beginReplacement} className="mt-4 grid max-w-md gap-3">
-                <Field label="Current 6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={replaceStartCode} onChange={(event) => setReplaceStartCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={codeError} />
+                <Field label="Current 6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={replaceStartCode} onChange={(event) => setReplaceStartCode(event.target.value.replace(/\D/g, '').slice(0, 6))} hint="If you just used a code to sign in, wait for the next one." error={codeError} />
                 <Button type="submit" tone="secondary" size="small" className="sm:w-fit" disabled={mfaBusy}>Start replacement</Button>
               </form>
             )}
