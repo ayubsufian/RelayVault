@@ -12,6 +12,10 @@ const safeMessages: Record<string, string> = {
   MFA_EXPIRED: 'This verification has expired. Restart the current step.',
   MFA_INVALID: 'Your information could not be verified. Check it and try again.',
   RECENT_AUTH_REQUIRED: 'Sign in again to confirm your identity, then try this action again.',
+  EMAIL_CHANGE_PENDING: 'Confirm or cancel the email change already in progress before starting another.',
+  EMAIL_CHANGE_CONFLICT: 'That email address is already in use by another RelayVault account.',
+  EMAIL_CHANGE_SAME: 'That is already your current email address.',
+  EMAIL_CHANGE_INVALID: 'This email change link is invalid, expired, or already used. Request a new link from your account settings.',
   MFA_PASSWORD_REQUIRED: 'Enter your current password to continue.',
 };
 

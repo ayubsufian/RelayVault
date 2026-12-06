@@ -2,6 +2,8 @@ import { User } from '../models/user.model.js';
 import { Session } from '../models/session.model.js';
 import { PasswordReset } from '../models/password-reset.model.js';
 import { EmailVerification } from '../models/email-verification.model.js';
+import { EmailChange } from '../models/email-change.model.js';
+import { EmailOutbox } from '../models/email-outbox.model.js';
 import { OAuthLink } from '../models/oauth-link.model.js';
 import { MfaFactor } from '../models/mfa-factor.model.js';
 import { MfaChallenge } from '../models/mfa-challenge.model.js';
@@ -11,6 +13,8 @@ import { GoogleLoginGrant } from '../models/google-login-grant.model.js';
 import {
   enqueuePasswordResetEmail,
   enqueueVerificationEmail,
+  enqueueEmailChangeVerificationEmail,
+  enqueueEmailChangeNoticeEmail,
   enqueueMfaChangedEmail,
 } from './email-outbox.service.js';
 import { env } from '../config/env.js';
@@ -295,6 +299,169 @@ const logoutAllSessionsService = async (userId) => {
 
 const getCurrentUserService = (userId) => {
   return User.findById(userId).select('_id name email createdAt updatedAt');
+};
+
+const updateProfileService = async (userId, name) => {
+  const user = await User.findById(userId);
+  if (!user) return null;
+
+  user.name = name || undefined;
+  await user.save();
+  return user;
+};
+
+const getPendingEmailChangeService = async (userId) =>
+  EmailChange.findOne({ userId, expiresAt: { $gt: new Date() } })
+    .select('newEmail expiresAt')
+    .lean();
+
+const requestEmailChangeService = async (userId, newEmail) => {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  const dbSession = await mongoose.startSession();
+  let pendingChange;
+
+  try {
+    await dbSession.withTransaction(async () => {
+      const user = await User.findById(userId).session(dbSession);
+      if (!user) throw new ServiceError('Account not found', 'EMAIL_CHANGE_ACCOUNT_NOT_FOUND');
+      if (user.email === newEmail) {
+        throw new ServiceError('This is already your current email address', 'EMAIL_CHANGE_SAME');
+      }
+
+      const existingUser = await User.findOne({ email: newEmail }).select('_id').session(dbSession);
+      if (existingUser) {
+        throw new ServiceError('That email address is already in use', 'EMAIL_CHANGE_CONFLICT');
+      }
+
+      const otherPendingChange = await EmailChange.findOne({
+        userId: { $ne: userId },
+        newEmail,
+        expiresAt: { $gt: new Date() },
+      }).select('_id').session(dbSession);
+      if (otherPendingChange) {
+        throw new ServiceError('That email address is already in use', 'EMAIL_CHANGE_CONFLICT');
+      }
+
+      const existingChange = await EmailChange.findOne({ userId }).session(dbSession);
+      if (existingChange?.expiresAt > new Date()) {
+        throw new ServiceError('An email change is already pending', 'EMAIL_CHANGE_PENDING');
+      }
+      if (existingChange) {
+        await EmailChange.deleteOne({ _id: existingChange._id }, { session: dbSession });
+        await EmailOutbox.updateMany(
+          { aggregateId: userId, type: 'email-change-verification', status: 'pending' },
+          { $set: { status: 'cancelled', completedAt: new Date(), lockedAt: null } },
+          { session: dbSession },
+        );
+      }
+
+      const [change] = await EmailChange.create([{
+        userId,
+        newEmail,
+        tokenHash,
+        expiresAt,
+      }], { session: dbSession });
+
+      await enqueueEmailChangeVerificationEmail({
+        aggregateId: user._id,
+        recipientEmail: newEmail,
+        rawToken,
+        idempotencyKey: `email-change-verification:${change._id}`,
+        dbSession,
+      });
+      pendingChange = { newEmail, expiresAt };
+    });
+
+    return pendingChange;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    if (error.code === 11000 && error.keyPattern?.userId) {
+      throw new ServiceError('An email change is already pending', 'EMAIL_CHANGE_PENDING', { cause: error });
+    }
+    throw new ServiceError('Email change confirmation could not be queued', 'EMAIL_DELIVERY_FAILED', { cause: error });
+  } finally {
+    await dbSession.endSession();
+  }
+};
+
+const cancelEmailChangeService = async (userId) => {
+  const dbSession = await mongoose.startSession();
+  try {
+    let cancelled = false;
+    await dbSession.withTransaction(async () => {
+      const change = await EmailChange.findOne({ userId }).session(dbSession);
+      if (!change) return;
+
+      await EmailChange.deleteOne({ _id: change._id }, { session: dbSession });
+      await EmailOutbox.updateMany(
+        { aggregateId: userId, type: 'email-change-verification', status: 'pending' },
+        { $set: { status: 'cancelled', completedAt: new Date(), lockedAt: null } },
+        { session: dbSession },
+      );
+      cancelled = true;
+    });
+    return cancelled;
+  } finally {
+    await dbSession.endSession();
+  }
+};
+
+const confirmEmailChangeService = async (rawToken) => {
+  const dbSession = await mongoose.startSession();
+  let confirmedUserId = null;
+
+  try {
+    await dbSession.withTransaction(async () => {
+      const now = new Date();
+      const change = await EmailChange.findOneAndDelete(
+        { tokenHash: hashToken(rawToken), expiresAt: { $gt: now } },
+        { session: dbSession },
+      );
+      if (!change) return;
+
+      const user = await User.findById(change.userId).session(dbSession);
+      if (!user) return;
+
+      const addressOwner = await User.findOne({ email: change.newEmail, _id: { $ne: user._id } })
+        .select('_id')
+        .session(dbSession);
+      if (addressOwner) {
+        throw new ServiceError('That email address is already in use', 'EMAIL_CHANGE_CONFLICT');
+      }
+
+      const previousEmail = user.email;
+      user.email = change.newEmail;
+      user.isEmailVerified = true;
+      await user.save({ session: dbSession });
+      await revokeActiveSessions(user._id, dbSession);
+      await PasswordReset.deleteMany({ userId: user._id }, { session: dbSession });
+      await EmailVerification.deleteMany({ userId: user._id }, { session: dbSession });
+      await EmailOutbox.updateMany(
+        { aggregateId: user._id, type: { $in: ['password-reset', 'email-verification'] }, status: 'pending' },
+        { $set: { status: 'cancelled', completedAt: now, lockedAt: null } },
+        { session: dbSession },
+      );
+      await enqueueEmailChangeNoticeEmail({
+        aggregateId: user._id,
+        recipientEmail: previousEmail,
+        newEmail: change.newEmail,
+        idempotencyKey: `email-change-notice:${change._id}`,
+        dbSession,
+      });
+      confirmedUserId = user._id.toString();
+    });
+    return confirmedUserId ? { userId: confirmedUserId } : null;
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    if (error.code === 11000 && error.keyPattern?.email) {
+      throw new ServiceError('That email address is already in use', 'EMAIL_CHANGE_CONFLICT', { cause: error });
+    }
+    throw error;
+  } finally {
+    await dbSession.endSession();
+  }
 };
 
 const requestPasswordResetService = async (email) => {
@@ -1831,6 +1998,11 @@ export {
   logoutUserService,
   logoutAllSessionsService,
   getCurrentUserService,
+  updateProfileService,
+  getPendingEmailChangeService,
+  requestEmailChangeService,
+  cancelEmailChangeService,
+  confirmEmailChangeService,
   requestPasswordResetService,
   resetPasswordService,
   changePasswordService,

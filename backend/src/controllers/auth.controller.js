@@ -5,6 +5,11 @@ import {
   logoutUserService,
   logoutAllSessionsService,
   getCurrentUserService,
+  updateProfileService,
+  getPendingEmailChangeService,
+  requestEmailChangeService,
+  cancelEmailChangeService,
+  confirmEmailChangeService,
   requestPasswordResetService,
   resetPasswordService,
   changePasswordService,
@@ -237,6 +242,54 @@ const getCurrentUser = async (req, res) => {
 
   return res.status(200).json({
     user,
+  });
+};
+
+const updateProfile = async (req, res) => {
+  const { name } = parseBody(req, schemas.updateProfile);
+  const user = await updateProfileService(req.userId, name.trim());
+  if (!user) throw new HttpError('User not found', 404);
+
+  return res.status(200).set('Cache-Control', 'no-store').json({
+    user: toPublicUser(user),
+  });
+};
+
+const getPendingEmailChange = async (req, res) => {
+  const change = await getPendingEmailChangeService(req.userId);
+  return res.status(200).set('Cache-Control', 'no-store').json({
+    pendingEmail: change?.newEmail ?? null,
+    expiresAt: change?.expiresAt ?? null,
+  });
+};
+
+const requestEmailChange = async (req, res) => {
+  const { newEmail } = parseBody(req, schemas.requestEmailChange);
+  const change = await requestEmailChangeService(req.userId, newEmail);
+  return res.status(202).set('Cache-Control', 'no-store').json({
+    message: 'A confirmation email is being sent to the new email address',
+    pendingEmail: change.newEmail,
+    expiresAt: change.expiresAt,
+  });
+};
+
+const cancelEmailChange = async (req, res) => {
+  await cancelEmailChangeService(req.userId);
+  return res.status(200).set('Cache-Control', 'no-store').json({
+    message: 'Pending email change canceled',
+  });
+};
+
+const confirmEmailChange = async (req, res) => {
+  const { token } = parseBody(req, schemas.confirmEmailChange);
+  const result = await confirmEmailChangeService(token);
+  if (!result) {
+    throw new HttpError('This email change link is invalid or expired', 400, 'EMAIL_CHANGE_INVALID');
+  }
+
+  return res.status(200).set('Cache-Control', 'no-store').json({
+    message: 'Email address changed successfully',
+    userId: result.userId,
   });
 };
 
@@ -682,6 +735,11 @@ export {
   refreshAccessToken,
   logoutAllSessions,
   getCurrentUser,
+  updateProfile,
+  getPendingEmailChange,
+  requestEmailChange,
+  cancelEmailChange,
+  confirmEmailChange,
   forgotPassword,
   resetPassword,
   changePassword,

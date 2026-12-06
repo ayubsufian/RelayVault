@@ -7,6 +7,7 @@ export type Route =
   | { name: 'forgot' }
   | { name: 'reset'; token: string }
   | { name: 'verify'; token: string }
+  | { name: 'confirm-email-change'; token: string }
   | { name: 'redeem'; token: string }
   | { name: 'dashboard' }
   | { name: 'create' }
@@ -25,6 +26,7 @@ const parseRouteFromLocation = (): Route => {
   if (path === '/forgot-password') return { name: 'forgot' };
   if (path === '/reset-password') return { name: 'reset', token: params.get('token') || '' };
   if (path === '/verify-email') return { name: 'verify', token: params.get('token') || '' };
+  if (path === '/confirm-email-change') return { name: 'confirm-email-change', token: params.get('token') || '' };
   if (path.startsWith('/redeem/')) return { name: 'redeem', token: decodeURIComponent(path.slice('/redeem/'.length)) };
   if (path === '/app' || path === '/app/') return { name: 'dashboard' };
   if (path === '/app/handoffs/new') return { name: 'create' };

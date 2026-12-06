@@ -19,6 +19,7 @@ interface SessionValue {
   user: User | null;
   accessToken: string | null;
   signIn: (token: string, user: User) => void;
+  updateUser: (user: User) => void;
   completeCookieSession: () => Promise<boolean>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
@@ -105,6 +106,11 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       signIn: (token, user) => {
         setAccessToken(token);
         setSession({ status: 'authenticated', user });
+      },
+      updateUser: (user) => {
+        setSession((current) => current.status === 'authenticated'
+          ? { ...current, user }
+          : current);
       },
       completeCookieSession: async () => {
         const token = await refreshAccessToken();

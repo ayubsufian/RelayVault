@@ -12,6 +12,7 @@ import { HandoffEditorPage } from '../pages/HandoffEditorPage';
 import { RedemptionPage } from '../pages/RedemptionPage';
 import { GoogleLinkResultPage } from '../pages/GoogleLinkResultPage';
 import { GoogleLoginCallbackPage } from '../pages/GoogleLoginCallbackPage';
+import { ConfirmEmailChangePage } from '../pages/ConfirmEmailChangePage';
 
 const AppContent = () => {
   const route = useRoute();
@@ -22,6 +23,7 @@ const AppContent = () => {
     route.name === 'forgot' ||
     route.name === 'reset' ||
     route.name === 'verify' ||
+    route.name === 'confirm-email-change' ||
     route.name === 'redeem' ||
     route.name === 'google-link' ||
     route.name === 'google-callback';
@@ -42,6 +44,7 @@ const AppContent = () => {
   if (route.name === 'google-callback') {
     return <GoogleLoginCallbackPage code={route.code} error={route.error} />;
   }
+  if (route.name === 'confirm-email-change') return <ConfirmEmailChangePage token={route.token} />;
   if (!isPublicFlow && session.status === 'loading') {
     return (
       <main className="grid min-h-screen place-items-center bg-paper px-5">

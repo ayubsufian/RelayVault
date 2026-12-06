@@ -100,6 +100,51 @@ const sendVerificationEmail = async (email, rawToken, options = {}) => {
   });
 };
 
+const sendEmailChangeVerificationEmail = async (email, rawToken, options = {}) => {
+  const confirmationUrl =
+    `${env.clientUrl}/confirm-email-change?token=` + encodeURIComponent(rawToken);
+  const safeConfirmationUrl = escapeHtml(confirmationUrl);
+
+  return sendBrevoEmail({
+    to: email,
+    subject: 'Confirm your new RelayVault email address',
+    textContent: [
+      'Confirm this email address to change the sign-in email for your RelayVault account:',
+      '',
+      confirmationUrl,
+      '',
+      'This link expires in 30 minutes. Your current email address will remain active until you confirm.',
+      'If you did not request this change, you can ignore this message.',
+    ].join('\n'),
+    htmlContent: `<p>Confirm this email address to change the sign-in email for your RelayVault account.</p>
+      <p><a href="${safeConfirmationUrl}">Confirm new email address</a></p>
+      <p>This link expires in 30 minutes. Your current email address will remain active until you confirm.</p>
+      <p>If you did not request this change, you can ignore this message.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
+const sendEmailChangeNoticeEmail = async (email, newEmail, options = {}) => {
+  const safeNewEmail = escapeHtml(newEmail);
+  const recoveryUrl = `${env.clientUrl}/forgot-password`;
+  const safeRecoveryUrl = escapeHtml(recoveryUrl);
+
+  return sendBrevoEmail({
+    to: email,
+    subject: 'Your RelayVault email address changed',
+    textContent: [
+      `The email address for your RelayVault account changed to ${newEmail}.`,
+      'Any Google account linked to RelayVault remains connected.',
+      '',
+      `If you did not make this change, reset your password: ${recoveryUrl}`,
+    ].join('\n'),
+    htmlContent: `<p>The email address for your RelayVault account changed to <strong>${safeNewEmail}</strong>.</p>
+      <p>Any Google account linked to RelayVault remains connected.</p>
+      <p>If you did not make this change, <a href="${safeRecoveryUrl}">reset your password</a>.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
 const sendMfaChangedEmail = async (email, action, options = {}) => {
   const actionTextByType = {
     enabled: 'enabled',
@@ -170,6 +215,8 @@ const sendHandoffEmail = async (
 export {
   sendPasswordResetEmail,
   sendVerificationEmail,
+  sendEmailChangeVerificationEmail,
+  sendEmailChangeNoticeEmail,
   sendMfaChangedEmail,
   sendHandoffEmail,
 };

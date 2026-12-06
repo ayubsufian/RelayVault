@@ -8,6 +8,8 @@ const emailOutboxSchema = new Schema(
         'handoff-shared',
         'password-reset',
         'email-verification',
+        'email-change-verification',
+        'email-change-notice',
         'mfa-changed',
       ],
       required: true,
@@ -38,7 +40,7 @@ const emailOutboxSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'processing', 'sent', 'failed'],
+      enum: ['pending', 'processing', 'sent', 'failed', 'cancelled'],
       default: 'pending',
       index: true,
     },

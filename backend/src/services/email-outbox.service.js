@@ -3,6 +3,8 @@ import {
   sendHandoffEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
+  sendEmailChangeVerificationEmail,
+  sendEmailChangeNoticeEmail,
   sendMfaChangedEmail,
 } from './email.service.js';
 import { decryptHandoff, encryptHandoff } from '../utils/secret-crypto.js';
@@ -80,6 +82,22 @@ const enqueueVerificationEmail = (options) =>
     payload: { rawToken: options.rawToken },
   });
 
+const enqueueEmailChangeVerificationEmail = (options) =>
+  enqueueEmail({
+    ...options,
+    type: 'email-change-verification',
+    aggregateType: 'user',
+    payload: { rawToken: options.rawToken },
+  });
+
+const enqueueEmailChangeNoticeEmail = (options) =>
+  enqueueEmail({
+    ...options,
+    type: 'email-change-notice',
+    aggregateType: 'user',
+    payload: { newEmail: options.newEmail },
+  });
+
 const enqueueMfaChangedEmail = (options) =>
   enqueueEmail({
     ...options,
@@ -149,6 +167,20 @@ const processNextEmailJob = async () => {
         providerMessageId = await sendVerificationEmail(
           job.recipientEmail,
           payload.rawToken,
+          emailPayload,
+        );
+        break;
+      case 'email-change-verification':
+        providerMessageId = await sendEmailChangeVerificationEmail(
+          job.recipientEmail,
+          payload.rawToken,
+          emailPayload,
+        );
+        break;
+      case 'email-change-notice':
+        providerMessageId = await sendEmailChangeNoticeEmail(
+          job.recipientEmail,
+          payload.newEmail,
           emailPayload,
         );
         break;
@@ -240,6 +272,8 @@ export {
   enqueueHandoffEmails,
   enqueuePasswordResetEmail,
   enqueueVerificationEmail,
+  enqueueEmailChangeVerificationEmail,
+  enqueueEmailChangeNoticeEmail,
   enqueueMfaChangedEmail,
   processNextEmailJob,
   startEmailOutboxWorker,

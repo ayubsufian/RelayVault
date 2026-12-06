@@ -14,6 +14,10 @@ const serviceErrorResponses = Object.freeze({
     'EMAIL_DELIVERY_FAILED',
     'Unable to send the email right now',
   ],
+  EMAIL_CHANGE_PENDING: [409, 'EMAIL_CHANGE_PENDING', 'An email change is already pending'],
+  EMAIL_CHANGE_CONFLICT: [409, 'EMAIL_CHANGE_CONFLICT', 'That email address is already in use'],
+  EMAIL_CHANGE_SAME: [400, 'EMAIL_CHANGE_SAME', 'This is already your current email address'],
+  EMAIL_CHANGE_ACCOUNT_NOT_FOUND: [404, 'EMAIL_CHANGE_ACCOUNT_NOT_FOUND', 'Account not found'],
   SESSION_CREATION_FAILED: [
     503,
     'SESSION_CREATION_FAILED',

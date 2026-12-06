@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
-import { passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
+import { isValidEmail, passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
 
 type QrState = { purpose: 'setup' | 'replace'; qrCode: string; expiresInSeconds?: number };
@@ -27,6 +27,119 @@ export const AccountPage = () => {
   const [googleLinkBusy, setGoogleLinkBusy] = useState(false);
   const [googleLinkError, setGoogleLinkError] = useState<unknown>(null);
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
+  const [displayName, setDisplayName] = useState(session.user?.name ?? '');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState<unknown>(null);
+  const [profileNotice, setProfileNotice] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [emailFieldError, setEmailFieldError] = useState('');
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [emailStatusLoading, setEmailStatusLoading] = useState(true);
+  const [emailStatusError, setEmailStatusError] = useState<unknown>(null);
+  const [emailChangeBusy, setEmailChangeBusy] = useState(false);
+  const [emailChangeError, setEmailChangeError] = useState<unknown>(null);
+  const [emailChangeNotice, setEmailChangeNotice] = useState('');
+  const [emailNeedsRecentSignIn, setEmailNeedsRecentSignIn] = useState(false);
+
+  const loadPendingEmailChange = useCallback(async () => {
+    setEmailStatusLoading(true);
+    setEmailStatusError(null);
+    try {
+      const response = await apiRequest<{ pendingEmail: string | null }>('/auth/email-change', { auth: true });
+      setPendingEmail(response.pendingEmail);
+    } catch (error) {
+      setEmailStatusError(error);
+    } finally {
+      setEmailStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setDisplayName(session.user?.name ?? '');
+  }, [session.user?.id, session.user?.name]);
+
+  useEffect(() => {
+    void loadPendingEmailChange();
+  }, [loadPendingEmailChange]);
+
+  const saveDisplayName = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProfileError(null);
+    setProfileNotice('');
+    setProfileBusy(true);
+    try {
+      const response = await apiRequest<{ user: NonNullable<typeof session.user> }>('/auth/profile', {
+        method: 'PATCH',
+        auth: true,
+        body: { name: displayName.trim() },
+      });
+      session.updateUser(response.user);
+      setDisplayName(response.user.name ?? '');
+      setProfileNotice('Display name updated.');
+    } catch (error) {
+      setProfileError(error);
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const requestEmailChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setEmailChangeError(null);
+    setEmailChangeNotice('');
+    setEmailNeedsRecentSignIn(false);
+    const normalizedEmail = newEmail.trim().toLowerCase();
+    if (!isValidEmail(normalizedEmail)) {
+      setEmailFieldError('Enter a valid email address.');
+      return;
+    }
+    if (normalizedEmail === session.user?.email.toLowerCase()) {
+      setEmailFieldError('That is already your current email address.');
+      return;
+    }
+    setEmailFieldError('');
+    setEmailChangeBusy(true);
+    try {
+      const response = await apiRequest<{ pendingEmail: string }>('/auth/email-change', {
+        method: 'POST',
+        auth: true,
+        body: { newEmail: normalizedEmail },
+      });
+      setPendingEmail(response.pendingEmail);
+      setNewEmail('');
+      setEmailChangeNotice('');
+    } catch (error) {
+      setEmailNeedsRecentSignIn(error instanceof ApiError && error.code === 'RECENT_AUTH_REQUIRED');
+      if (error instanceof ApiError && error.code === 'EMAIL_CHANGE_PENDING') {
+        setEmailChangeError(null);
+        void loadPendingEmailChange();
+      } else {
+        setEmailChangeError(error);
+      }
+    } finally {
+      setEmailChangeBusy(false);
+    }
+  };
+
+  const cancelEmailChange = async () => {
+    setEmailChangeError(null);
+    setEmailChangeNotice('');
+    setEmailChangeBusy(true);
+    try {
+      await apiRequest('/auth/email-change', { method: 'DELETE', auth: true });
+      setPendingEmail(null);
+      setEmailChangeNotice('The pending email change was canceled.');
+    } catch (error) {
+      setEmailChangeError(error);
+    } finally {
+      setEmailChangeBusy(false);
+    }
+  };
+
+  const signInAgainForEmailChange = async () => {
+    await session.signOut();
+    navigate('/login', true);
+  };
 
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get('googleLinkStatus');
@@ -382,18 +495,49 @@ export const AccountPage = () => {
     <AppShell section="account">
       <PageHeading title="Account and access" description="Manage your sign-in details and multi-factor authentication." />
 
-      <section className="max-w-3xl border-b border-line pb-8" aria-labelledby="account-identity">
-        <h2 id="account-identity" className="text-base font-semibold text-ink">Account</h2>
-        <dl className="mt-4 divide-y divide-line border-y border-line">
-          <div className="grid gap-1 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-            <dt className="text-sm text-muted">Name</dt>
-            <dd className="break-words text-sm text-ink">{session.user?.name || 'Not set'}</dd>
-          </div>
-          <div className="grid gap-1 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-            <dt className="text-sm text-muted">Email</dt>
-            <dd className="break-all text-sm text-ink">{session.user?.email}</dd>
-          </div>
-        </dl>
+      <section className="max-w-3xl border-b border-line pb-8" aria-labelledby="profile-heading">
+        <h2 id="profile-heading" className="text-base font-semibold text-ink">Profile</h2>
+        <form onSubmit={saveDisplayName} className="mt-4 grid max-w-xl gap-4">
+          <Field label="Display name" autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={80} hint="Shown in your RelayVault account." />
+          {profileError !== null && <Notice tone="error" title="Display name could not be saved" requestId={profileError instanceof ApiError ? profileError.requestId : undefined}>{messageForError(profileError, 'Try again shortly.')}</Notice>}
+          {profileNotice && <Notice tone="success">{profileNotice}</Notice>}
+          <Button type="submit" size="small" className="sm:w-fit" disabled={profileBusy || displayName.trim() === (session.user?.name ?? '')}>{profileBusy ? 'Saving…' : 'Save display name'}</Button>
+        </form>
+
+        <div className="mt-7 border-t border-line pt-6">
+          <h3 className="text-sm font-semibold text-ink">Email address</h3>
+          <p className="mt-1.5 break-all text-sm text-ink">Current email: {session.user?.email}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+            Changing your email requires a recent sign-in. Your current address stays active until you confirm a link sent to the new one. We’ll notify your current address after the change; any linked Google account stays connected.
+          </p>
+          {emailStatusError !== null && (
+            <div className="mt-4">
+              <Notice tone="error" title="Email change status could not be loaded" requestId={emailStatusError instanceof ApiError ? emailStatusError.requestId : undefined}>
+                {messageForError(emailStatusError, 'Try again shortly.')}
+                <button type="button" className="ml-2 font-semibold underline" onClick={() => void loadPendingEmailChange()}>Try again</button>
+              </Notice>
+            </div>
+          )}
+          {emailChangeNotice && <div className="mt-4"><Notice tone="success">{emailChangeNotice}</Notice></div>}
+          {emailStatusLoading && <p className="mt-4 text-sm text-muted" role="status">Checking for a pending email change…</p>}
+          {emailChangeError !== null && (
+            <div className="mt-4">
+              <Notice tone="error" title="Email address could not be changed" requestId={emailChangeError instanceof ApiError ? emailChangeError.requestId : undefined}>{messageForError(emailChangeError, 'Try again shortly.')}</Notice>
+              {emailNeedsRecentSignIn && <Button size="small" className="mt-3" onClick={() => void signInAgainForEmailChange()}>Sign in again</Button>}
+            </div>
+          )}
+          {pendingEmail ? (
+            <div className="mt-4 border border-line bg-white p-4">
+              <p className="text-sm leading-6 text-ink">Check <strong className="break-all">{pendingEmail}</strong> for a confirmation link. Your current email remains active until you confirm. The link expires in 30 minutes.</p>
+              <Button tone="secondary" size="small" className="mt-3" onClick={() => void cancelEmailChange()} disabled={emailChangeBusy}>{emailChangeBusy ? 'Canceling…' : 'Cancel email change'}</Button>
+            </div>
+          ) : (
+            <form onSubmit={requestEmailChange} className="mt-4 grid max-w-xl gap-4">
+              <Field label="New email address" type="email" autoComplete="email" value={newEmail} onChange={(event) => { setNewEmail(event.target.value); setEmailFieldError(''); }} maxLength={254} required error={emailFieldError} />
+              <Button type="submit" tone="secondary" size="small" className="sm:w-fit" disabled={emailChangeBusy || emailStatusLoading || emailStatusError !== null}>{emailChangeBusy ? 'Sending…' : 'Send confirmation link'}</Button>
+            </form>
+          )}
+        </div>
       </section>
 
       <section className="mt-8 max-w-3xl border-b border-line pb-8" aria-labelledby="sessions-heading">

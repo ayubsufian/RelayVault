@@ -6,6 +6,11 @@ import {
   refreshAccessToken,
   logoutAllSessions,
   getCurrentUser,
+  updateProfile,
+  getPendingEmailChange,
+  requestEmailChange,
+  cancelEmailChange,
+  confirmEmailChange,
   forgotPassword,
   resetPassword,
   changePassword,
@@ -47,6 +52,11 @@ router.post('/refresh', authLimiter, refreshAccessToken);
 router.post('/logout', logoutUser);
 router.post('/logout-all', requireAuth, logoutAllSessions);
 router.get('/me', requireAuth, getCurrentUser);
+router.patch('/profile', requireAuth, authLimiter, updateProfile);
+router.get('/email-change', requireAuth, getPendingEmailChange);
+router.post('/email-change', requireAuth, requireRecentAuth, authLimiter, requestEmailChange);
+router.delete('/email-change', requireAuth, cancelEmailChange);
+router.post('/email-change/confirm', recoveryLimiter, confirmEmailChange);
 
 // Password and email verification
 router.post('/forgot-password', recoveryLimiter, forgotPassword);
