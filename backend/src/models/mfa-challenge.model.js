@@ -13,6 +13,12 @@ const mfaChallengeSchema = new Schema(
       required: true,
       unique: true,
     },
+    authMethods: {
+      type: [String],
+      enum: ['pwd', 'google'],
+      required: true,
+      default: ['pwd'],
+    },
     expiresAt: {
       type: Date,
       required: true,

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { Button } from '../components/form/Button';
+import { MfaChallengeForm } from '../features/auth/MfaChallengeForm';
 import { apiRequest } from '../lib/api/client';
 import { navigate } from '../lib/navigation';
 import { useSession } from '../app/providers/SessionProvider';
@@ -8,8 +9,10 @@ import type { User } from '../types';
 
 type ExchangeResponse = {
   message: string;
-  accessToken: string;
-  user: User;
+  accessToken?: string;
+  user?: User;
+  mfaRequired?: boolean;
+  challenge?: string;
 };
 
 type GoogleLoginFailure = 'email-conflict' | 'error';
@@ -26,6 +29,7 @@ export const GoogleLoginCallbackPage = ({
   const callbackError = useRef(error).current;
   const started = useRef(false);
   const [failure, setFailure] = useState<GoogleLoginFailure | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState('');
 
   useLayoutEffect(() => {
     // Remove the one-time code from the address bar and current history entry before paint.
@@ -58,11 +62,29 @@ export const GoogleLoginCallbackPage = ({
       refreshOnUnauthorized: false,
       body: { code: callbackCode },
     }).then((result) => {
+      if (result.mfaRequired) {
+        if (!result.challenge) throw new Error('MFA verification could not be started');
+        setMfaChallenge(result.challenge);
+        return;
+      }
       if (!result.accessToken || !result.user) throw new Error('Invalid Google sign-in response');
       session.signIn(result.accessToken, result.user);
       navigate('/app', true);
     }).catch(() => fail('error'));
   }, [callbackCode, callbackError, session.status]);
+
+  if (mfaChallenge) {
+    return (
+      <MfaChallengeForm
+        challenge={mfaChallenge}
+        onVerified={(result) => {
+          session.signIn(result.accessToken, result.user);
+          navigate('/app', true);
+        }}
+        onCancel={() => navigate('/login', true)}
+      />
+    );
+  }
 
   const isConflict = failure === 'email-conflict';
 

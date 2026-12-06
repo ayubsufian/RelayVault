@@ -7,12 +7,11 @@ import { Notice } from '../../components/feedback/Notice';
 import { apiRequest, getApiBaseUrl } from '../../lib/api/client';
 import { ApiError, messageForError, withSafeMessage } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
+import { MfaChallengeForm } from './MfaChallengeForm';
 import {
   passwordProblem,
   isValidEmail,
   validateLogin,
-  validateMfaCode,
-  validateRecoveryCode,
   validateRegistration,
 } from '../../lib/validation/forms';
 import { useSession } from '../../app/providers/SessionProvider';
@@ -45,8 +44,6 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [challenge, setChallenge] = useState('');
   const [verificationNeeded, setVerificationNeeded] = useState(false);
-  const [mfaMode, setMfaMode] = useState<'totp' | 'recovery'>('totp');
-  const [mfaValue, setMfaValue] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (view !== 'login') return;
@@ -84,7 +81,6 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         if (result.mfaRequired && result.challenge) {
           setChallenge(result.challenge);
           setPassword('');
-          setMfaValue('');
           return;
         }
         if (!result.accessToken || !result.user) {
@@ -99,40 +95,6 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           setNotice('Verify your email before signing in. Resend the message if you cannot find it.');
         } else if (requestError instanceof ApiError && requestError.status === 401) {
           setError(withSafeMessage(requestError, 'The email or password was not accepted. Check both and try again.'));
-        } else {
-          setError(requestError);
-        }
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-
-    if (view === 'login' && challenge) {
-      const validation = mfaMode === 'totp' ? validateMfaCode(mfaValue) : validateRecoveryCode(mfaValue);
-      setFieldErrors({ mfa: validation });
-      if (validation) return;
-      setBusy(true);
-      try {
-        const result = await apiRequest<LoginResponse>('/auth/mfa/verify', {
-          method: 'POST',
-          auth: false,
-          refreshOnUnauthorized: false,
-          body:
-            mfaMode === 'totp'
-              ? { challenge, code: mfaValue }
-              : { challenge, recoveryCode: mfaValue.trim() },
-        });
-        if (!result.accessToken || !result.user) throw new Error('Sign-in could not be completed. Try again.');
-        session.signIn(result.accessToken, result.user);
-        setChallenge('');
-        setMfaValue('');
-        navigate('/app', true);
-      } catch (requestError) {
-        if (requestError instanceof ApiError && requestError.status === 429) {
-          setError(withSafeMessage(requestError, 'There have been too many verification attempts. Try again later.'));
-        } else if (requestError instanceof ApiError && requestError.status === 401) {
-          setError(withSafeMessage(requestError, 'The code was not accepted, or this verification challenge has expired. Start sign-in again for a fresh challenge.'));
         } else {
           setError(requestError);
         }
@@ -256,62 +218,17 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 
   if (view === 'login' && challenge) {
     return (
-      <AuthLayout
-        heading="Verify it’s you"
-        introduction="Enter a code from your authenticator app or use one recovery code."
-      >
-        {error !== null && <Notice tone="error" title="Sign-in could not continue" requestId={error instanceof ApiError ? error.requestId : undefined}>{messageForError(error)}</Notice>}
-        <form onSubmit={submit} className="mt-6 grid gap-5">
-          {mfaMode === 'totp' ? (
-            <Field
-              label="6-digit code"
-              value={mfaValue}
-              onChange={(event) => setMfaValue(event.target.value.replace(/\D/g, '').slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              error={fieldErrors.mfa}
-              autoFocus
-            />
-          ) : (
-            <Field
-              label="Recovery code"
-              value={mfaValue}
-              onChange={(event) => setMfaValue(event.target.value)}
-              autoComplete="off"
-              error={fieldErrors.mfa}
-              autoFocus
-            />
-          )}
-          <Button type="submit" disabled={busy}>{busy ? 'Checking code…' : 'Verify and sign in'}</Button>
-        </form>
-        <Button
-          tone="quiet"
-          size="small"
-          className="mt-5 px-0 text-relay-deep underline underline-offset-4"
-          onClick={() => {
-            setMfaMode(mfaMode === 'totp' ? 'recovery' : 'totp');
-            setMfaValue('');
-            setFieldErrors({});
-          }}
-        >
-          {mfaMode === 'totp' ? 'Use a recovery code' : 'Use an authenticator code'}
-        </Button>
-        <p className="mt-7 text-sm text-muted">
-          <Button
-            tone="quiet"
-            size="small"
-            className="px-0 text-relay-deep underline underline-offset-4"
-            onClick={() => {
-              setChallenge('');
-              setMfaValue('');
-              setError(null);
-            }}
-          >
-            Return to sign-in
-          </Button>
-        </p>
-      </AuthLayout>
+      <MfaChallengeForm
+        challenge={challenge}
+        onVerified={(result) => {
+          session.signIn(result.accessToken, result.user);
+          navigate('/app', true);
+        }}
+        onCancel={() => {
+          setChallenge('');
+          setError(null);
+        }}
+      />
     );
   }
 

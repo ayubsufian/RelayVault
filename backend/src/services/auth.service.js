@@ -29,12 +29,40 @@ const sessionDurationMs = (days) => days * 24 * 60 * 60 * 1000;
 const SESSION_ABSOLUTE_MS = sessionDurationMs(env.sessionAbsoluteDays);
 const SESSION_IDLE_MS = sessionDurationMs(env.sessionIdleDays);
 const GOOGLE_LOGIN_GRANT_TTL_MS = 2 * 60 * 1000;
+const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const getAbsoluteExpiry = (session, now) =>
   session.absoluteExpiresAt || new Date(session.createdAt.getTime() + SESSION_ABSOLUTE_MS);
 const getIdleExpiry = (session, now) =>
   session.idleExpiresAt || session.expiresAt;
 const getEffectiveExpiry = (idleExpiresAt, absoluteExpiresAt) =>
   idleExpiresAt <= absoluteExpiresAt ? idleExpiresAt : absoluteExpiresAt;
+
+const createMfaChallenge = async (userId, authMethods) => {
+  const challenge = crypto.randomBytes(32).toString('hex');
+  await MfaChallenge.create({
+    userId,
+    challengeHash: hashToken(challenge),
+    authMethods,
+    expiresAt: new Date(Date.now() + MFA_CHALLENGE_TTL_MS),
+  });
+  return challenge;
+};
+
+const completeLoginForUser = async (user, authMethods) => {
+  const enabledFactor = await MfaFactor.exists({
+    userId: user._id,
+    enabledAt: { $ne: null },
+  });
+
+  if (enabledFactor) {
+    return {
+      mfaRequired: true,
+      mfaChallenge: await createMfaChallenge(user._id, authMethods),
+    };
+  }
+
+  return createApplicationTokens(user, authMethods);
+};
 
 const registerUserService = async (name, email, password) => {
   const exists = await findUserByEmailService(email);
@@ -78,28 +106,7 @@ const loginUserService = async (email, password) => {
     };
   }
 
-  const factor = await MfaFactor.findOne({
-    userId: user._id,
-    enabledAt: { $ne: null },
-  });
-
-  if (factor) {
-    const rawChallenge = crypto.randomBytes(32).toString('hex');
-    const challengeHash = hashToken(rawChallenge);
-
-    await MfaChallenge.create({
-      userId: user._id,
-      challengeHash,
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-    });
-
-    return {
-      mfaRequired: true,
-      mfaChallenge: rawChallenge,
-    };
-  }
-
-  return createApplicationTokens(user, ['pwd']);
+  return completeLoginForUser(user, ['pwd']);
 };
 
 const findUserByEmailService = (email) => {
@@ -496,6 +503,11 @@ const googleLinkClient = new OAuth2Client(
   env.googleClientSecret,
   env.googleLinkRedirectUri,
 );
+const googleMfaReauthClient = new OAuth2Client(
+  env.googleClientId,
+  env.googleClientSecret,
+  env.googleMfaReauthRedirectUri,
+);
 
 const getGoogleAuthorizationUrlService = () => {
   const state = crypto.randomBytes(32).toString('base64url');
@@ -660,7 +672,7 @@ const loginWithGoogleService = async (googleProfile) => {
 
   return {
     emailConflict: false,
-    ...(await createApplicationTokens(result.user, ['google'])),
+    ...(await completeLoginForUser(result.user, ['google'])),
   };
 };
 
@@ -698,7 +710,7 @@ const exchangeGoogleLoginGrantService = async (code, bindingToken) => {
   const user = await User.findOne({ _id: grant.userId, googleId: { $exists: true, $ne: null } });
   if (!user) return null;
 
-  return createApplicationTokens(user, ['google']);
+  return completeLoginForUser(user, ['google']);
 };
 
 const startGoogleLinkService = async (userId) => {
@@ -1031,7 +1043,7 @@ const verifyRecoveryCodeService = async (rawChallenge, recoveryCode) => {
         success: true,
         ...(await createApplicationTokens(
           user,
-          ['pwd', 'recovery'],
+          [...(challenge.authMethods?.length ? challenge.authMethods : ['pwd']), 'recovery'],
           dbSession,
         )),
       };
@@ -1412,7 +1424,11 @@ const verifyMfaService = async (rawChallenge, code) => {
 
       result = {
         success: true,
-        ...(await createApplicationTokens(user, ['pwd', 'totp'], dbSession)),
+        ...(await createApplicationTokens(
+          user,
+          [...(challenge.authMethods?.length ? challenge.authMethods : ['pwd']), 'totp'],
+          dbSession,
+        )),
       };
     });
 
@@ -1682,13 +1698,13 @@ const startGoogleMfaReauthService = async (userId) => {
     expiresAt: new Date(Date.now() + 5 * 60 * 1000),
   });
 
-  const url = googleClient.generateAuthUrl({
+  const url = googleMfaReauthClient.generateAuthUrl({
     access_type: 'online',
     scope: ['openid', 'email', 'profile'],
     state,
     code_challenge: challenge,
     code_challenge_method: 'S256',
-    prompt: 'login',
+    prompt: 'select_account',
   });
 
   return { success: true, url, state };
@@ -1734,7 +1750,7 @@ const completeGoogleMfaReauthService = async ({ code, state, savedState }) => {
     let tokens;
 
     try {
-      ({ tokens } = await googleClient.getToken({
+      ({ tokens } = await googleMfaReauthClient.getToken({
         code,
         codeVerifier: transaction.codeVerifier,
         redirect_uri: env.googleMfaReauthRedirectUri,
@@ -1750,7 +1766,7 @@ const completeGoogleMfaReauthService = async ({ code, state, savedState }) => {
     let payload;
 
     try {
-      const ticket = await googleClient.verifyIdToken({
+      const ticket = await googleMfaReauthClient.verifyIdToken({
         idToken: tokens.id_token,
         audience: env.googleClientId,
       });
@@ -1769,19 +1785,6 @@ const completeGoogleMfaReauthService = async ({ code, state, savedState }) => {
       return { error: MFA_ERROR.INVALID };
     }
 
-    if (
-      typeof payload.auth_time !== 'number' ||
-      !Number.isFinite(payload.auth_time)
-    ) {
-      return { error: MFA_ERROR.INVALID };
-    }
-
-    const googleAuthAge = Math.floor(Date.now() / 1000) - payload.auth_time;
-
-    if (googleAuthAge < 0 || googleAuthAge > 5 * 60) {
-      return { error: MFA_ERROR.EXPIRED };
-    }
-
     const user = await User.findById(transaction.userId);
 
     if (!user || user.googleId !== payload.sub) {
@@ -1795,7 +1798,7 @@ const completeGoogleMfaReauthService = async ({ code, state, savedState }) => {
         sub: user._id.toString(),
         purpose: 'mfa-reauth',
         jti,
-        auth_time: payload.auth_time,
+        auth_time: Math.floor(Date.now() / 1000),
       },
       env.mfaReauthSecret,
       { expiresIn: '5m' },

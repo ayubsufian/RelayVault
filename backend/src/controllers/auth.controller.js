@@ -156,7 +156,7 @@ const loginUser = async (req, res) => {
   }
 
   if (result.mfaRequired) {
-    return res.status(200).json({
+    return res.status(200).set('Cache-Control', 'no-store').json({
       message: 'MFA verification required',
       mfaRequired: true,
       challenge: result.mfaChallenge,
@@ -164,6 +164,7 @@ const loginUser = async (req, res) => {
   }
 
   return res
+    .set('Cache-Control', 'no-store')
     .status(200)
     .cookie('refreshToken', result.refreshToken, refreshCookieOptions)
     .json({
@@ -369,6 +370,21 @@ const exchangeGoogleLogin = async (req, res) => {
 
   if (!result) {
     throw new HttpError('Google sign-in code is invalid or expired', 400);
+  }
+
+  if (result.mfaRequired) {
+    if (!result.mfaChallenge) {
+      throw new HttpError('Google sign-in verification could not be started', 500);
+    }
+    return res.status(200).json({
+      message: 'MFA verification required',
+      mfaRequired: true,
+      challenge: result.mfaChallenge,
+    });
+  }
+
+  if (!result.accessToken || !result.refreshToken || !result.user) {
+    throw new HttpError('Google sign-in could not be completed', 500);
   }
 
   return res
@@ -626,11 +642,19 @@ const startGoogleMfaReauth = async (req, res) => {
 
   return res
     .cookie('googleMfaReauthState', result.state, googleMfaStateCookieOptions)
-    .redirect(result.url);
+    .set('Cache-Control', 'no-store')
+    .json({ url: result.url });
 };
 
 const completeGoogleMfaReauth = async (req, res) => {
   const { code, state } = req.query;
+  const clearStateCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+  };
+  const accountUrl = new URL('/app/account', env.clientUrl);
 
   try {
     const result = await completeGoogleMfaReauthService({
@@ -642,19 +666,22 @@ const completeGoogleMfaReauth = async (req, res) => {
     mapGoogleMfaReauthError(result);
 
     return res
+      .clearCookie('googleMfaReauthState', clearStateCookieOptions)
       .cookie('mfaReauthToken', result.reauthToken, mfaReauthCookieOptions)
-      .status(200)
       .set('Cache-Control', 'no-store')
-      .json({
-        message: 'Fresh Google authentication completed',
-      });
-  } finally {
-    res.clearCookie('googleMfaReauthState', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/api/v1/auth',
-    });
+      .set('Referrer-Policy', 'no-referrer')
+      .set('X-Robots-Tag', 'noindex, nofollow')
+      .redirect(302, `${accountUrl.toString()}?googleMfaSetup=ready`);
+  } catch (error) {
+    res.clearCookie('googleMfaReauthState', clearStateCookieOptions);
+    if (error instanceof HttpError && error.statusCode < 500) {
+      return res
+        .set('Cache-Control', 'no-store')
+        .set('Referrer-Policy', 'no-referrer')
+        .set('X-Robots-Tag', 'noindex, nofollow')
+        .redirect(302, `${accountUrl.toString()}?googleMfaSetup=error`);
+    }
+    throw error;
   }
 };
 

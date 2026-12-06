@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
@@ -126,6 +126,58 @@ export const AccountPage = () => {
       setMfaBusy(false);
     }
   };
+
+  const beginGoogleMfaReauth = async () => {
+    setMfaBusy(true);
+    setMfaError(null);
+    setMfaNotice('');
+    try {
+      const { url } = await apiRequest<{ url: string }>('/auth/google/mfa-reauth', {
+        method: 'POST',
+        auth: true,
+        noStore: true,
+      });
+      window.location.assign(url);
+    } catch (error) {
+      setMfaError(error);
+      setMfaBusy(false);
+    }
+  };
+
+  const beginGoogleSetup = useCallback(async () => {
+    setMfaBusy(true);
+    setMfaError(null);
+    setMfaNotice('');
+    try {
+      const response = await apiRequest<{ qrCode: string }>('/auth/mfa/setup/google', {
+        method: 'POST',
+        auth: true,
+        noStore: true,
+      });
+      setQr({ purpose: 'setup', qrCode: response.qrCode });
+    } catch (error) {
+      setMfaError(error);
+    } finally {
+      setMfaBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('googleMfaSetup');
+    if (!status) return;
+
+    params.delete('googleMfaSetup');
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+    );
+
+    if (status === 'ready') void beginGoogleSetup();
+    else setMfaError(new Error('Google verification could not be completed. Try again.'));
+  }, [beginGoogleSetup]);
 
   const confirmSetup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -304,7 +356,7 @@ export const AccountPage = () => {
       <section className="mt-8 max-w-3xl" aria-labelledby="mfa-heading">
         <h2 id="mfa-heading" className="text-base font-semibold text-ink">Authenticator access</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          An authenticator adds a sign-in code. RelayVault does not return MFA status in the account response, so these actions are available when your account is ready for them.
+          Require a one-time authenticator or recovery code after signing in with your password or Google.
         </p>
         {mfaNotice && <div className="mt-4"><Notice tone="info">{mfaNotice}</Notice></div>}
         {mfaError !== null && (
@@ -333,7 +385,10 @@ export const AccountPage = () => {
                   <Button type="submit" tone="secondary" disabled={mfaBusy}>{mfaBusy ? 'Starting…' : 'Continue with password'}</Button>
                 </form>
                 <div className="grid content-start gap-3 border-l-2 border-seal pl-4">
-                  <p className="text-sm leading-6 text-muted">Google-based MFA setup is unavailable in this version. Its API reauthentication redirect requires the current bearer session, which a browser navigation cannot attach. Use password-based setup if your account has a password.</p>
+                  <p className="text-sm leading-6 text-muted">If Google is connected to this account, reauthenticate with Google to set up an authenticator without a password.</p>
+                  <Button type="button" tone="secondary" onClick={() => void beginGoogleMfaReauth()} disabled={mfaBusy}>
+                    {mfaBusy ? 'Waiting for Google…' : 'Continue with Google'}
+                  </Button>
                 </div>
               </div>
             )}

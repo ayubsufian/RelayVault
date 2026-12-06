@@ -99,7 +99,7 @@ router.post(
 );
 
 // Google MFA reauthentication
-router.get('/google/mfa-reauth', requireAuth, startGoogleMfaReauth);
-router.get('/google/mfa-reauth/callback', completeGoogleMfaReauth);
+router.post('/google/mfa-reauth', authLimiter, requireAuth, requireRecentAuth, startGoogleMfaReauth);
+router.get('/google/mfa-reauth/callback', authLimiter, completeGoogleMfaReauth);
 
 export default router;
