@@ -1644,26 +1644,26 @@ const disableMfaService = async ({
     return { error: MFA_ERROR.INVALID };
   }
 
-  await withMfaTransaction(async (dbSession) => {
+  const result = await withMfaTransaction(async (dbSession) => {
     const claimedFactor = await MfaFactor.findOneAndUpdate(
-    {
-      _id: factor._id,
-      userId,
-      enabledAt: { $ne: null },
-      lastUsedStep: { $ne: currentStep },
-    },
-    {
-      $set: { lastUsedStep: currentStep },
-    },
-    {
-      returnDocument: 'after',
-      runValidators: true,
-      session: dbSession,
-    },
+      {
+        _id: factor._id,
+        userId,
+        enabledAt: { $ne: null },
+        lastUsedStep: { $ne: currentStep },
+      },
+      {
+        $set: { lastUsedStep: currentStep },
+      },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+        session: dbSession,
+      },
     );
 
     if (!claimedFactor) {
-      throw new Error('MFA factor claim failed');
+      return { error: MFA_ERROR.INVALID };
     }
 
     await MfaFactor.deleteOne({ _id: factor._id, userId }, { session: dbSession });
@@ -1672,9 +1672,10 @@ const disableMfaService = async ({
 
     await revokeActiveSessions(userId, dbSession);
     await enqueueMfaChangedNotification(user, 'disabled', dbSession);
+    return { success: true };
   });
 
-  return { success: true };
+  return result;
 };
 
 const startGoogleMfaReauthService = async (userId) => {

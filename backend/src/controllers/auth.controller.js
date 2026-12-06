@@ -449,7 +449,11 @@ const mapMfaLifecycleError = (result) => {
       );
 
     case MFA_ERROR.PASSWORD_REQUIRED:
-      throw new HttpError('Current password is required', 400);
+      throw new HttpError(
+        'Current password is required for password sign-in',
+        400,
+        MFA_ERROR.PASSWORD_REQUIRED,
+      );
 
     case MFA_ERROR.NOT_ENABLED:
       throw new HttpError('MFA is not enabled', 409);
@@ -598,10 +602,8 @@ const confirmMfaReplacement = async (req, res) => {
 };
 
 const disableMfa = async (req, res) => {
-  const body = parseBody(req, schemas.mfaCode);
+  const body = parseBody(req, schemas.disableMfa);
   const { currentPassword, code } = body;
-
-  parseBody({ body: { code } }, schemas.mfaCode);
 
   const serviceResult = await disableMfaService({
     userId: req.userId,

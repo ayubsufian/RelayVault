@@ -12,6 +12,7 @@ const safeMessages: Record<string, string> = {
   MFA_EXPIRED: 'This verification has expired. Restart the current step.',
   MFA_INVALID: 'Your information could not be verified. Check it and try again.',
   RECENT_AUTH_REQUIRED: 'Sign in again to confirm your identity, then try this action again.',
+  MFA_PASSWORD_REQUIRED: 'Enter your current password to continue.',
 };
 
 export class ApiError extends Error {

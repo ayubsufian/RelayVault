@@ -56,6 +56,7 @@ export const AccountPage = () => {
   const [setupCode, setSetupCode] = useState('');
   const [replaceStartCode, setReplaceStartCode] = useState('');
   const [replaceConfirmCode, setReplaceConfirmCode] = useState('');
+  const [disablePassword, setDisablePassword] = useState('');
   const [disableCode, setDisableCode] = useState('');
   const [qr, setQr] = useState<QrState | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -291,9 +292,13 @@ export const AccountPage = () => {
       await apiRequest('/auth/mfa/disable', {
         method: 'POST',
         auth: true,
-        body: { code: disableCode },
+        body: {
+          ...(disablePassword ? { currentPassword: disablePassword } : {}),
+          code: disableCode,
+        },
         noStore: true,
       });
+      setDisablePassword('');
       setDisableCode('');
       setDisableDialog(false);
       await session.signOut();
@@ -545,10 +550,11 @@ export const AccountPage = () => {
               <span className="float-right text-muted group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              Turning off MFA removes the authenticator requirement and signs you out on all devices.
+              Turning off MFA removes the authenticator requirement and signs you out on all devices. Password sign-ins also require your current password; Google sign-ins require only the authenticator code.
             </p>
             <form onSubmit={(event) => { event.preventDefault(); setDisableDialog(true); }} className="mt-4 grid max-w-md gap-3">
-              <Field label="Current 6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={disableCode} onChange={(event) => setDisableCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={codeError} />
+              <Field label="Current password (for password sign-in)" type="password" autoComplete="current-password" value={disablePassword} onChange={(event) => setDisablePassword(event.target.value)} minLength={6} maxLength={72} />
+              <Field label="Current 6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={disableCode} onChange={(event) => setDisableCode(event.target.value.replace(/\D/g, '').slice(0, 6))} hint="If you just used a code to sign in, wait for the next one." error={codeError} />
               <Button type="submit" tone="danger" size="small" className="sm:w-fit">Turn off MFA</Button>
             </form>
           </details>

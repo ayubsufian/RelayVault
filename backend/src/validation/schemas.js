@@ -37,7 +37,7 @@ export const schemas = {
   }).strict().refine((value) => Boolean(value.code) !== Boolean(value.recoveryCode), {
     message: 'Provide either code or recoveryCode',
   }),
-  disableMfa: z.object({ currentPassword: password.optional(), code: mfaCode.optional() }).strict(),
+  disableMfa: z.object({ currentPassword: password.optional(), code: mfaCode }).strict(),
   createHandoff: z.object({
     title: z.string().trim().min(1).max(120),
     instructions: z.string().trim().min(1).max(20_000),
