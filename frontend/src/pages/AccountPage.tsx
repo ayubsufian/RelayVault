@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
-import { consumeEmailChangeDraft, prepareEmailChangeReauth } from '../lib/email-change-reauth';
+import { clearEmailChangeDraft, prepareEmailChangeReauth, readEmailChangeDraft } from '../lib/email-change-reauth';
 import { isValidEmail, passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
 
@@ -32,7 +32,7 @@ export const AccountPage = () => {
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<unknown>(null);
   const [profileNotice, setProfileNotice] = useState('');
-  const [newEmail, setNewEmail] = useState(consumeEmailChangeDraft);
+  const [newEmail, setNewEmail] = useState(readEmailChangeDraft);
   const [emailFieldError, setEmailFieldError] = useState('');
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [emailStatusLoading, setEmailStatusLoading] = useState(true);
@@ -58,6 +58,10 @@ export const AccountPage = () => {
   useEffect(() => {
     setDisplayName(session.user?.name ?? '');
   }, [session.user?.id, session.user?.name]);
+
+  useEffect(() => {
+    clearEmailChangeDraft();
+  }, []);
 
   useEffect(() => {
     void loadPendingEmailChange();

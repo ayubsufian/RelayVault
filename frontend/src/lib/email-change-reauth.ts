@@ -59,12 +59,18 @@ export const continueAfterSignIn = (accountId: string) => {
   navigate(destination, true);
 };
 
-export const consumeEmailChangeDraft = () => {
+export const readEmailChangeDraft = () => {
   try {
-    const email = window.sessionStorage.getItem(EMAIL_DRAFT_KEY) || '';
-    window.sessionStorage.removeItem(EMAIL_DRAFT_KEY);
-    return email;
+    return window.sessionStorage.getItem(EMAIL_DRAFT_KEY) || '';
   } catch {
     return '';
+  }
+};
+
+export const clearEmailChangeDraft = () => {
+  try {
+    window.sessionStorage.removeItem(EMAIL_DRAFT_KEY);
+  } catch {
+    // The draft is temporary and can remain until the tab closes if storage is unavailable.
   }
 };
