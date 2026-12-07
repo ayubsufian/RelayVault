@@ -2,6 +2,7 @@ export interface User {
   id: string;
   email: string;
   name: string | null;
+  profilePictureVersion?: string | null;
 }
 
 export type HandoffStatus = 'draft' | 'active' | 'viewed' | 'expired' | 'revoked';

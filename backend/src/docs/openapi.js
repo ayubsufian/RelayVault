@@ -36,7 +36,7 @@ const openapi = {
       CreateHandoffRequest: { type: 'object', required: ['title', 'instructions', 'recipientEmails', 'expiresAt'], additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, expiresAt: { type: 'string', format: 'date-time' } } },
       UpdateHandoffRequest: { type: 'object', minProperties: 1, additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, expiresAt: { type: 'string', format: 'date-time' } } },
       HandoffResponse: { type: 'object', required: ['message', 'handoff'], properties: { message: { type: 'string' }, handoff: { $ref: '#/components/schemas/Handoff' } } },
-      PublicUser: { type: 'object', required: ['id', 'email', 'name'], properties: { id: { type: 'string' }, email: { type: 'string', format: 'email' }, name: { type: ['string', 'null'], maxLength: 80 } } },
+      PublicUser: { type: 'object', required: ['id', 'email', 'name', 'profilePictureVersion'], properties: { id: { type: 'string' }, email: { type: 'string', format: 'email' }, name: { type: ['string', 'null'], maxLength: 80 }, profilePictureVersion: { type: ['string', 'null'], description: 'Changes when the profile picture is replaced; null when no picture is set.' } } },
       CurrentUserResponse: { type: 'object', required: ['user'], properties: { user: { $ref: '#/components/schemas/PublicUser' } } },
       ProfileUpdateRequest: { type: 'object', required: ['name'], additionalProperties: false, properties: { name: { type: 'string', maxLength: 80, description: 'An empty string clears the display name.' } } },
       ProfileResponse: { type: 'object', required: ['user'], properties: { user: { $ref: '#/components/schemas/PublicUser' } } },
@@ -83,6 +83,21 @@ function authPaths() {
   return {
     '/auth/register': { post: post('Register an account', 'register', 'RegisterRequest', 'UserResponse') }, '/auth/login': { post: post('Authenticate with email and password', 'login', 'LoginRequest', 'LoginResponse') }, '/auth/refresh': { post: { ...post('Refresh the access token from the httpOnly cookie', 'refresh', null, 'TokenResponse'), security: [{ cookieAuth: [] }], description: 'Requires the refreshToken httpOnly cookie scoped to /api/v1/auth. The response rotates the cookie and returns a short-lived access token.' } }, '/auth/logout': { post: { ...post('Log out the current session', 'logout', null, 'MessageResponse', true), security: [{ cookieAuth: [] }], description: 'Requires the refreshToken httpOnly cookie. The response clears it.' } }, '/auth/logout-all': { post: { ...post('Log out all sessions', 'logoutAll', null, 'MessageResponse', true), description: 'Revokes all refresh sessions and invalidates issued access tokens for the account.' } }, '/auth/me': { get: { tags: ['Authentication'], summary: 'Get the current user', operationId: 'getCurrentUser', responses: { '200': response('User returned', 'CurrentUserResponse'), ...errorResponses() } } },
     '/auth/profile': { patch: { ...post('Update the display name', 'updateProfile', 'ProfileUpdateRequest', 'ProfileResponse', true), description: 'Updates the account display name. An empty name clears it.' } },
+    '/auth/profile-picture': {
+      post: {
+        tags: ['Authentication'], summary: 'Upload a profile picture', operationId: 'uploadProfilePicture',
+        requestBody: { required: true, content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } }, 'image/png': { schema: { type: 'string', format: 'binary' } }, 'image/webp': { schema: { type: 'string', format: 'binary' } } } },
+        responses: { '200': response('Profile picture updated', 'ProfileResponse'), ...errorResponses() },
+      },
+      get: {
+        tags: ['Authentication'], summary: 'Get the current user profile picture', operationId: 'getProfilePicture',
+        responses: { '200': { description: 'A normalized WebP profile picture', content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } } }, ...errorResponses() },
+      },
+      delete: {
+        tags: ['Authentication'], summary: 'Remove the profile picture', operationId: 'removeProfilePicture',
+        responses: { '200': response('Profile picture removed', 'ProfileResponse'), ...errorResponses() },
+      },
+    },
     '/auth/email-change': {
       get: { tags: ['Authentication'], summary: 'Get the pending email change', operationId: 'getPendingEmailChange', responses: { '200': response('Pending change returned', 'EmailChangeStatusResponse'), ...errorResponses() } },
       post: { ...post('Request an email address change', 'requestEmailChange', 'EmailChangeRequest', 'EmailChangeRequestResponse', true), description: 'Requires recent authentication. The current email remains active until the new address is explicitly confirmed. Confirmation expires after 30 minutes.' , responses: { '202': response('Confirmation queued', 'EmailChangeRequestResponse'), ...errorResponses() } },

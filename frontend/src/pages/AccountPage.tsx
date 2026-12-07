@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
@@ -11,6 +11,7 @@ import { navigate } from '../lib/navigation';
 import { clearEmailChangeDraft, prepareEmailChangeReauth, readEmailChangeDraft } from '../lib/email-change-reauth';
 import { isValidEmail, passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
+import { ProfilePicture } from '../components/layout/ProfilePicture';
 
 type QrState = { purpose: 'setup' | 'replace'; qrCode: string; expiresInSeconds?: number };
 
@@ -32,6 +33,11 @@ export const AccountPage = () => {
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<unknown>(null);
   const [profileNotice, setProfileNotice] = useState('');
+  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null);
+  const [profilePicturePreview, setProfilePicturePreview] = useState<string | null>(null);
+  const [profilePictureBusy, setProfilePictureBusy] = useState(false);
+  const [profilePictureError, setProfilePictureError] = useState<unknown>(null);
+  const [profilePictureNotice, setProfilePictureNotice] = useState('');
   const [newEmail, setNewEmail] = useState(readEmailChangeDraft);
   const [emailFieldError, setEmailFieldError] = useState('');
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
@@ -64,6 +70,16 @@ export const AccountPage = () => {
   }, []);
 
   useEffect(() => {
+    if (!profilePictureFile) {
+      setProfilePicturePreview(null);
+      return;
+    }
+    const preview = URL.createObjectURL(profilePictureFile);
+    setProfilePicturePreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [profilePictureFile]);
+
+  useEffect(() => {
     void loadPendingEmailChange();
   }, [loadPendingEmailChange]);
 
@@ -85,6 +101,66 @@ export const AccountPage = () => {
       setProfileError(error);
     } finally {
       setProfileBusy(false);
+    }
+  };
+
+  const selectProfilePicture = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = '';
+    setProfilePictureError(null);
+    setProfilePictureNotice('');
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProfilePictureFile(null);
+      setProfilePictureError(new Error('Choose a JPEG, PNG, or WebP image.'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfilePictureFile(null);
+      setProfilePictureError(new Error('Choose an image smaller than 5 MB.'));
+      return;
+    }
+    setProfilePictureFile(file);
+  };
+
+  const saveProfilePicture = async () => {
+    if (!profilePictureFile) return;
+    setProfilePictureError(null);
+    setProfilePictureNotice('');
+    setProfilePictureBusy(true);
+    try {
+      const response = await apiRequest<{ user: NonNullable<typeof session.user> }>('/auth/profile-picture', {
+        method: 'POST',
+        auth: true,
+        headers: { 'Content-Type': profilePictureFile.type },
+        body: profilePictureFile,
+      });
+      session.updateUser(response.user);
+      setProfilePictureFile(null);
+      setProfilePictureNotice('Profile picture updated.');
+    } catch (error) {
+      setProfilePictureError(error);
+    } finally {
+      setProfilePictureBusy(false);
+    }
+  };
+
+  const removeProfilePicture = async () => {
+    setProfilePictureError(null);
+    setProfilePictureNotice('');
+    setProfilePictureBusy(true);
+    try {
+      const response = await apiRequest<{ user: NonNullable<typeof session.user> }>('/auth/profile-picture', {
+        method: 'DELETE',
+        auth: true,
+      });
+      session.updateUser(response.user);
+      setProfilePictureFile(null);
+      setProfilePictureNotice('Profile picture removed.');
+    } catch (error) {
+      setProfilePictureError(error);
+    } finally {
+      setProfilePictureBusy(false);
     }
   };
 
@@ -503,6 +579,29 @@ export const AccountPage = () => {
 
       <section className="max-w-3xl border-b border-line pb-8" aria-labelledby="profile-heading">
         <h2 id="profile-heading" className="text-base font-semibold text-ink">Profile</h2>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <ProfilePicture
+            className="h-20 w-20 text-2xl"
+            name={session.user?.name}
+            version={session.user?.profilePictureVersion}
+            previewUrl={profilePicturePreview}
+          />
+          <div className="grid gap-2">
+            <p className="text-sm font-semibold text-ink">Profile picture</p>
+            <p className="text-sm text-muted">JPEG, PNG, or WebP, up to 5 MB. Images are cropped square.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-control border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay">
+                Choose photo
+                <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile picture" onChange={selectProfilePicture} disabled={profilePictureBusy} />
+              </label>
+              {profilePictureFile && <Button size="small" onClick={() => void saveProfilePicture()} disabled={profilePictureBusy}>{profilePictureBusy ? 'Uploading…' : 'Save photo'}</Button>}
+              {profilePictureFile && <Button tone="quiet" size="small" onClick={() => { setProfilePictureFile(null); setProfilePictureError(null); }} disabled={profilePictureBusy}>Cancel</Button>}
+              {!profilePictureFile && session.user?.profilePictureVersion && <Button tone="secondary" size="small" onClick={() => void removeProfilePicture()} disabled={profilePictureBusy}>{profilePictureBusy ? 'Removing…' : 'Remove photo'}</Button>}
+            </div>
+          </div>
+        </div>
+        {profilePictureError !== null && <div className="mt-4"><Notice tone="error" title="Profile picture could not be changed" requestId={profilePictureError instanceof ApiError ? profilePictureError.requestId : undefined}>{messageForError(profilePictureError, 'Try again shortly.')}</Notice></div>}
+        {profilePictureNotice && <div className="mt-4"><Notice tone="success">{profilePictureNotice}</Notice></div>}
         <form onSubmit={saveDisplayName} className="mt-4 grid max-w-xl gap-4">
           <Field label="Display name" autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={80} hint="Shown in your RelayVault account." />
           {profileError !== null && <Notice tone="error" title="Display name could not be saved" requestId={profileError instanceof ApiError ? profileError.requestId : undefined}>{messageForError(profileError, 'Try again shortly.')}</Notice>}

@@ -13,6 +13,7 @@ type RequestOptions = {
   auth?: boolean;
   noStore?: boolean;
   refreshOnUnauthorized?: boolean;
+  responseType?: 'json' | 'blob';
 };
 
 type ParsedResponse<T> = {
@@ -37,8 +38,9 @@ const fetchResponse = async <T>(
 ): Promise<ParsedResponse<T>> => {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers);
-  headers.set('Accept', 'application/json');
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  headers.set('Accept', options.responseType === 'blob' ? 'image/webp' : 'application/json');
+  const isBinaryBody = options.body instanceof Blob || options.body instanceof ArrayBuffer;
+  if (options.body !== undefined && !isBinaryBody) headers.set('Content-Type', 'application/json');
   if (options.auth === true && token) headers.set('Authorization', 'Bearer ' + token);
   else headers.delete('Authorization');
 
@@ -49,7 +51,11 @@ const fetchResponse = async <T>(
       credentials: 'include',
       cache: options.noStore === false ? 'default' : 'no-store',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.body === undefined
+        ? undefined
+        : isBinaryBody
+          ? options.body as BodyInit
+          : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError(
@@ -59,7 +65,9 @@ const fetchResponse = async <T>(
     );
   }
   const requestId = response.headers.get('x-request-id');
-  const payload = await parseJson(response);
+  const payload = response.ok && options.responseType === 'blob'
+    ? await response.blob()
+    : await parseJson(response);
   if (!response.ok) throw normalizeApiError(response.status, payload, requestId);
   return { data: payload as T, requestId };
 };

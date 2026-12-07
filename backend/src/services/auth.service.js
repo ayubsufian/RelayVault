@@ -298,7 +298,7 @@ const logoutAllSessionsService = async (userId) => {
 };
 
 const getCurrentUserService = (userId) => {
-  return User.findById(userId).select('_id name email createdAt updatedAt');
+  return User.findById(userId).select('_id name email profilePictureVersion createdAt updatedAt');
 };
 
 const updateProfileService = async (userId, name) => {
@@ -309,6 +309,21 @@ const updateProfileService = async (userId, name) => {
   await user.save();
   return user;
 };
+
+const saveProfilePictureService = (userId, image) => User.findByIdAndUpdate(
+  userId,
+  { $set: { profilePictureData: image, profilePictureVersion: crypto.randomUUID() } },
+  { new: true, runValidators: true },
+).select('_id name email profilePictureVersion');
+
+const getProfilePictureService = (userId) => User.findById(userId)
+  .select('+profilePictureData profilePictureVersion');
+
+const removeProfilePictureService = (userId) => User.findByIdAndUpdate(
+  userId,
+  { $unset: { profilePictureData: 1 }, $set: { profilePictureVersion: null } },
+  { new: true },
+).select('_id name email profilePictureVersion');
 
 const getPendingEmailChangeService = async (userId) =>
   EmailChange.findOne({ userId, expiresAt: { $gt: new Date() } })
@@ -1999,6 +2014,9 @@ export {
   logoutAllSessionsService,
   getCurrentUserService,
   updateProfileService,
+  saveProfilePictureService,
+  getProfilePictureService,
+  removeProfilePictureService,
   getPendingEmailChangeService,
   requestEmailChangeService,
   cancelEmailChangeService,

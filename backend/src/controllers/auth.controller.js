@@ -6,6 +6,9 @@ import {
   logoutAllSessionsService,
   getCurrentUserService,
   updateProfileService,
+  saveProfilePictureService,
+  getProfilePictureService,
+  removeProfilePictureService,
   getPendingEmailChangeService,
   requestEmailChangeService,
   cancelEmailChangeService,
@@ -37,11 +40,13 @@ import HttpError from '../utils/http-error.js';
 import { MFA_ERROR } from '../utils/mfa-errors.js';
 import { schemas, parseBody } from '../validation/schemas.js';
 import { env } from '../config/env.js';
+import sharp from 'sharp';
 
 const toPublicUser = (user) => ({
   id: user._id,
   email: user.email,
   name: user.name ?? null,
+  profilePictureVersion: user.profilePictureVersion ?? null,
 });
 
 
@@ -253,6 +258,67 @@ const updateProfile = async (req, res) => {
   return res.status(200).set('Cache-Control', 'no-store').json({
     user: toPublicUser(user),
   });
+};
+
+const uploadProfilePicture = async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    throw new HttpError('Choose a JPEG, PNG, or WebP image to upload', 400);
+  }
+
+  let normalizedImage;
+  try {
+    const image = sharp(req.body, {
+      failOn: 'warning',
+      limitInputPixels: 20_000_000,
+      pages: 1,
+    });
+    const metadata = await image.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(metadata.format)) {
+      throw new Error('Unsupported image format');
+    }
+    if (!metadata.width || !metadata.height || metadata.width * metadata.height > 20_000_000) {
+      throw new HttpError('Choose an image with dimensions under 20 megapixels', 413);
+    }
+    normalizedImage = await image
+      .rotate()
+      .resize(512, 512, { fit: 'cover', position: 'centre' })
+      .webp({ quality: 82, effort: 4 })
+      .toBuffer();
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError('Upload a valid JPEG, PNG, or WebP image', 400);
+  }
+
+  if (normalizedImage.length > 256 * 1024) {
+    throw new HttpError('This image could not be compressed enough. Choose a simpler image.', 413);
+  }
+
+  const user = await saveProfilePictureService(req.userId, normalizedImage);
+  if (!user) throw new HttpError('User not found', 404);
+  return res.status(200).set('Cache-Control', 'no-store').json({ user: toPublicUser(user) });
+};
+
+const getProfilePicture = async (req, res) => {
+  const user = await getProfilePictureService(req.userId);
+  if (!user) throw new HttpError('User not found', 404);
+  if (!user.profilePictureData) throw new HttpError('Profile picture not found', 404, 'PROFILE_PICTURE_NOT_FOUND');
+
+  return res
+    .status(200)
+    .set({
+      'Content-Type': 'image/webp',
+      'Content-Length': user.profilePictureData.length,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+    .send(user.profilePictureData);
+};
+
+const removeProfilePicture = async (req, res) => {
+  const user = await removeProfilePictureService(req.userId);
+  if (!user) throw new HttpError('User not found', 404);
+  return res.status(200).set('Cache-Control', 'no-store').json({ user: toPublicUser(user) });
 };
 
 const getPendingEmailChange = async (req, res) => {
@@ -736,6 +802,9 @@ export {
   logoutAllSessions,
   getCurrentUser,
   updateProfile,
+  uploadProfilePicture,
+  getProfilePicture,
+  removeProfilePicture,
   getPendingEmailChange,
   requestEmailChange,
   cancelEmailChange,

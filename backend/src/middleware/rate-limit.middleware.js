@@ -52,6 +52,13 @@ const authLimiter = createRateLimiter({
   message: 'Too many authentication attempts. Try again later.',
 });
 
+const profilePictureLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: 'Too many profile picture changes. Try again later.',
+  includeUser: true,
+});
+
 const mfaLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -82,6 +89,7 @@ const initializeRateLimiters = () => {
 export {
   globalApiLimiter,
   authLimiter,
+  profilePictureLimiter,
   mfaLimiter,
   recoveryLimiter,
   handoffLimiter,

@@ -10,6 +10,16 @@ type EmailChangeContinuation = {
   expiresAt: number;
 };
 
+const isValidContinuation = (value: unknown): value is EmailChangeContinuation => {
+  if (!value || typeof value !== 'object') return false;
+  const continuation = value as Partial<EmailChangeContinuation>;
+  return typeof continuation.accountId === 'string'
+    && typeof continuation.email === 'string'
+    && continuation.email.length <= 254
+    && typeof continuation.expiresAt === 'number'
+    && continuation.expiresAt > Date.now();
+};
+
 export const prepareEmailChangeReauth = (accountId: string, email: string) => {
   try {
     const continuation: EmailChangeContinuation = {
@@ -33,15 +43,8 @@ export const continueAfterSignIn = (accountId: string) => {
       return;
     }
 
-    const continuation = JSON.parse(rawContinuation) as Partial<EmailChangeContinuation>;
-    const isValid =
-      typeof continuation.accountId === 'string' &&
-      typeof continuation.email === 'string' &&
-      continuation.email.length <= 254 &&
-      typeof continuation.expiresAt === 'number' &&
-      continuation.expiresAt > Date.now();
-
-    if (!isValid) {
+    const continuation: unknown = JSON.parse(rawContinuation);
+    if (!isValidContinuation(continuation)) {
       window.sessionStorage.removeItem(CONTINUATION_KEY);
     } else if (continuation.accountId === accountId) {
       window.sessionStorage.setItem(EMAIL_DRAFT_KEY, continuation.email);

@@ -36,6 +36,14 @@ const userSchema = new Schema(
       unique: true,
       sparse: true,
     },
+    profilePictureData: {
+      type: Buffer,
+      select: false,
+    },
+    profilePictureVersion: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,

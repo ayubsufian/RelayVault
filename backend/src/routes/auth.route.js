@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import {
   loginUser,
   registerUser,
@@ -7,6 +7,9 @@ import {
   logoutAllSessions,
   getCurrentUser,
   updateProfile,
+  uploadProfilePicture,
+  getProfilePicture,
+  removeProfilePicture,
   getPendingEmailChange,
   requestEmailChange,
   cancelEmailChange,
@@ -37,6 +40,7 @@ import requireRecentAuth from '../middleware/recent-auth.middleware.js';
 import requireMfaReauth from '../middleware/mfa-reauth.middleware.js';
 import {
   authLimiter,
+  profilePictureLimiter,
   mfaLimiter,
   recoveryLimiter,
 } from '../middleware/rate-limit.middleware.js';
@@ -53,6 +57,15 @@ router.post('/logout', logoutUser);
 router.post('/logout-all', requireAuth, logoutAllSessions);
 router.get('/me', requireAuth, getCurrentUser);
 router.patch('/profile', requireAuth, authLimiter, updateProfile);
+router.post(
+  '/profile-picture',
+  requireAuth,
+  profilePictureLimiter,
+  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }),
+  uploadProfilePicture,
+);
+router.get('/profile-picture', requireAuth, getProfilePicture);
+router.delete('/profile-picture', requireAuth, profilePictureLimiter, removeProfilePicture);
 router.get('/email-change', requireAuth, getPendingEmailChange);
 router.post('/email-change', requireAuth, requireRecentAuth, authLimiter, requestEmailChange);
 router.delete('/email-change', requireAuth, cancelEmailChange);

@@ -3,6 +3,7 @@ import { Brand } from './Brand';
 import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
 import { Button } from '../form/Button';
+import { ProfilePicture } from './ProfilePicture';
 
 const navItem = (active: boolean) =>
   [
@@ -74,8 +75,13 @@ export const AppShell = ({
             {navigation}
           </nav>
           <div className="mt-auto border-t border-line pt-5">
-            <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
-            <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <ProfilePicture className="h-10 w-10 text-sm" name={user?.name} version={user?.profilePictureVersion} />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
+                <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
+              </div>
+            </div>
             <Button
               tone="quiet"
               size="small"
