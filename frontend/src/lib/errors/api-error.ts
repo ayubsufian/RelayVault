@@ -2,6 +2,11 @@ import type { ApiErrorBody } from '../../types';
 
 const safeMessages: Record<string, string> = {
   RATE_LIMITED: 'There have been too many attempts. Wait a little, then try again.',
+  PAYLOAD_TOO_LARGE: 'This request is too large. Reduce its size and try again.',
+  PROFILE_PICTURE_REQUIRED: 'Choose a photo before uploading.',
+  PROFILE_PICTURE_INVALID: 'We couldn’t read this image. Choose a valid JPEG, PNG, or WebP file and try again.',
+  PROFILE_PICTURE_DIMENSIONS: 'This image has too many pixels to process. Choose a lower-resolution image.',
+  PROFILE_PICTURE_SIZE: 'This image is still too large after compression. Choose a smaller or simpler image.',
   HANDOFF_EDIT_CONFLICT: 'This handoff changed and can no longer be edited. Reload it to see its current state.',
   HANDOFF_SHARE_CONFLICT: 'This handoff changed and can no longer be shared. Reload it to see its current state.',
   HANDOFF_EXPIRED: 'This handoff has expired.',

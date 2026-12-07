@@ -37,6 +37,7 @@ export const AccountPage = () => {
   const [profilePicturePreview, setProfilePicturePreview] = useState<string | null>(null);
   const [profilePictureBusy, setProfilePictureBusy] = useState(false);
   const [profilePictureError, setProfilePictureError] = useState<unknown>(null);
+  const [profilePictureErrorAction, setProfilePictureErrorAction] = useState<'choose' | 'upload' | 'remove'>('upload');
   const [profilePictureNotice, setProfilePictureNotice] = useState('');
   const [newEmail, setNewEmail] = useState(readEmailChangeDraft);
   const [emailFieldError, setEmailFieldError] = useState('');
@@ -112,12 +113,14 @@ export const AccountPage = () => {
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setProfilePictureFile(null);
+      setProfilePictureErrorAction('choose');
       setProfilePictureError(new Error('Choose a JPEG, PNG, or WebP image.'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       setProfilePictureFile(null);
-      setProfilePictureError(new Error('Choose an image smaller than 5 MB.'));
+      setProfilePictureErrorAction('choose');
+      setProfilePictureError(new Error('Choose an image that is 5 MB or smaller.'));
       return;
     }
     setProfilePictureFile(file);
@@ -139,6 +142,7 @@ export const AccountPage = () => {
       setProfilePictureFile(null);
       setProfilePictureNotice('Profile picture updated.');
     } catch (error) {
+      setProfilePictureErrorAction('upload');
       setProfilePictureError(error);
     } finally {
       setProfilePictureBusy(false);
@@ -158,6 +162,7 @@ export const AccountPage = () => {
       setProfilePictureFile(null);
       setProfilePictureNotice('Profile picture removed.');
     } catch (error) {
+      setProfilePictureErrorAction('remove');
       setProfilePictureError(error);
     } finally {
       setProfilePictureBusy(false);
@@ -600,7 +605,23 @@ export const AccountPage = () => {
             </div>
           </div>
         </div>
-        {profilePictureError !== null && <div className="mt-4"><Notice tone="error" title="Profile picture could not be changed" requestId={profilePictureError instanceof ApiError ? profilePictureError.requestId : undefined}>{messageForError(profilePictureError, 'Try again shortly.')}</Notice></div>}
+        {profilePictureError !== null && (
+          <div className="mt-4">
+            <Notice
+              tone="error"
+              title={profilePictureErrorAction === 'remove' ? 'Could not remove photo' : profilePictureErrorAction === 'choose' ? 'Photo not accepted' : 'Could not upload photo'}
+              requestId={profilePictureError instanceof ApiError ? profilePictureError.requestId : undefined}
+            >
+              {profilePictureError instanceof ApiError && profilePictureError.code === 'PAYLOAD_TOO_LARGE' && profilePictureErrorAction === 'upload'
+                ? 'This photo exceeds the 5 MB limit. Choose a smaller image and try again.'
+                : profilePictureError instanceof ApiError && profilePictureError.code === 'REQUEST_FAILED'
+                  ? profilePictureErrorAction === 'remove'
+                    ? 'RelayVault could not remove the photo. Try again shortly.'
+                    : 'RelayVault could not process this photo. Choose a JPEG, PNG, or WebP image that is 5 MB or smaller and try again.'
+                  : messageForError(profilePictureError, 'Try again shortly.')}
+            </Notice>
+          </div>
+        )}
         {profilePictureNotice && <div className="mt-4"><Notice tone="success">{profilePictureNotice}</Notice></div>}
         <form onSubmit={saveDisplayName} className="mt-4 grid max-w-xl gap-4">
           <Field label="Display name" autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={80} hint="Shown in your RelayVault account." />

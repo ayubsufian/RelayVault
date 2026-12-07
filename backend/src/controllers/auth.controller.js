@@ -262,7 +262,7 @@ const updateProfile = async (req, res) => {
 
 const uploadProfilePicture = async (req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-    throw new HttpError('Choose a JPEG, PNG, or WebP image to upload', 400);
+    throw new HttpError('Choose an image to upload', 400, 'PROFILE_PICTURE_REQUIRED');
   }
 
   let normalizedImage;
@@ -274,10 +274,10 @@ const uploadProfilePicture = async (req, res) => {
     });
     const metadata = await image.metadata();
     if (!['jpeg', 'png', 'webp'].includes(metadata.format)) {
-      throw new Error('Unsupported image format');
+      throw new HttpError('Upload a JPEG, PNG, or WebP image', 400, 'PROFILE_PICTURE_INVALID');
     }
     if (!metadata.width || !metadata.height || metadata.width * metadata.height > 20_000_000) {
-      throw new HttpError('Choose an image with dimensions under 20 megapixels', 413);
+      throw new HttpError('Choose an image with a smaller resolution', 413, 'PROFILE_PICTURE_DIMENSIONS');
     }
     normalizedImage = await image
       .rotate()
@@ -286,11 +286,11 @@ const uploadProfilePicture = async (req, res) => {
       .toBuffer();
   } catch (error) {
     if (error instanceof HttpError) throw error;
-    throw new HttpError('Upload a valid JPEG, PNG, or WebP image', 400);
+    throw new HttpError('Upload a valid JPEG, PNG, or WebP image', 400, 'PROFILE_PICTURE_INVALID');
   }
 
   if (normalizedImage.length > 256 * 1024) {
-    throw new HttpError('This image could not be compressed enough. Choose a simpler image.', 413);
+    throw new HttpError('Choose a smaller or simpler image', 413, 'PROFILE_PICTURE_SIZE');
   }
 
   const user = await saveProfilePictureService(req.userId, normalizedImage);
