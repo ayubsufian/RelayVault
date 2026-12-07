@@ -514,7 +514,7 @@ export const AccountPage = () => {
           <h3 className="text-sm font-semibold text-ink">Email address</h3>
           <p className="mt-1.5 break-all text-sm text-ink">Current email: {session.user?.email}</p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            Changing your email requires a recent sign-in. Your current address stays active until you confirm a link sent to the new one. We’ll notify your current address after the change; any linked Google account stays connected.
+            Changing your email requires a recent sign-in. Your new address becomes your RelayVault sign-in email after you confirm it. We’ll notify your current address after the change; linked Google sign-in stays connected.
           </p>
           {emailStatusError !== null && (
             <div className="mt-4">
@@ -539,9 +539,10 @@ export const AccountPage = () => {
             </div>
           )}
           {pendingEmail ? (
-            <div className="mt-4 border border-line bg-white p-4">
-              <p className="text-sm leading-6 text-ink">Check <strong className="break-all">{pendingEmail}</strong> for a confirmation link. Your current email remains active until you confirm. The link expires in 30 minutes.</p>
-              <Button tone="secondary" size="small" className="mt-3" onClick={() => void cancelEmailChange()} disabled={emailChangeBusy}>{emailChangeBusy ? 'Canceling…' : 'Cancel email change'}</Button>
+            <div className="mt-4 border border-line bg-white p-4" role="status" aria-live="polite">
+              <h4 className="text-sm font-semibold text-ink">Confirmation pending</h4>
+              <p className="mt-1 text-sm leading-6 text-muted">Check <strong className="break-all text-ink">{pendingEmail}</strong> for the confirmation link. It expires in 30 minutes.</p>
+              <Button tone="secondary" size="small" className="mt-3" onClick={() => void cancelEmailChange()} disabled={emailChangeBusy}>{emailChangeBusy ? 'Canceling…' : 'Cancel request'}</Button>
             </div>
           ) : (
             <form onSubmit={requestEmailChange} className="mt-4 grid max-w-xl gap-4">
