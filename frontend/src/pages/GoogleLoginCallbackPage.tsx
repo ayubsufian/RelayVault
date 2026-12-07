@@ -4,6 +4,7 @@ import { Button } from '../components/form/Button';
 import { MfaChallengeForm } from '../features/auth/MfaChallengeForm';
 import { apiRequest } from '../lib/api/client';
 import { navigate } from '../lib/navigation';
+import { continueAfterSignIn } from '../lib/email-change-reauth';
 import { useSession } from '../app/providers/SessionProvider';
 import type { User } from '../types';
 
@@ -69,7 +70,7 @@ export const GoogleLoginCallbackPage = ({
       }
       if (!result.accessToken || !result.user) throw new Error('Invalid Google sign-in response');
       session.signIn(result.accessToken, result.user);
-      navigate('/app', true);
+      continueAfterSignIn(result.user.id);
     }).catch(() => fail('error'));
   }, [callbackCode, callbackError, session.status]);
 
@@ -79,7 +80,7 @@ export const GoogleLoginCallbackPage = ({
         challenge={mfaChallenge}
         onVerified={(result) => {
           session.signIn(result.accessToken, result.user);
-          navigate('/app', true);
+          continueAfterSignIn(result.user.id);
         }}
         onCancel={() => navigate('/login', true)}
       />

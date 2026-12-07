@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
+import { consumeEmailChangeDraft, prepareEmailChangeReauth } from '../lib/email-change-reauth';
 import { isValidEmail, passwordProblem, validateMfaCode, validateRecoveryCode } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
 
@@ -31,7 +32,7 @@ export const AccountPage = () => {
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<unknown>(null);
   const [profileNotice, setProfileNotice] = useState('');
-  const [newEmail, setNewEmail] = useState('');
+  const [newEmail, setNewEmail] = useState(consumeEmailChangeDraft);
   const [emailFieldError, setEmailFieldError] = useState('');
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [emailStatusLoading, setEmailStatusLoading] = useState(true);
@@ -137,6 +138,7 @@ export const AccountPage = () => {
   };
 
   const signInAgainForEmailChange = async () => {
+    if (session.user?.id) prepareEmailChangeReauth(session.user.id, newEmail);
     await session.signOut();
     navigate('/login', true);
   };
@@ -522,7 +524,13 @@ export const AccountPage = () => {
           {emailStatusLoading && <p className="mt-4 text-sm text-muted" role="status">Checking for a pending email change…</p>}
           {emailChangeError !== null && (
             <div className="mt-4">
-              <Notice tone="error" title="Email address could not be changed" requestId={emailChangeError instanceof ApiError ? emailChangeError.requestId : undefined}>{messageForError(emailChangeError, 'Try again shortly.')}</Notice>
+              {emailNeedsRecentSignIn ? (
+                <Notice tone="warning" title="Recent sign-in required">
+                  Sign in to this same RelayVault account. We’ll return here with the address filled in; select “Send confirmation link” to continue.
+                </Notice>
+              ) : (
+                <Notice tone="error" title="Email address could not be changed" requestId={emailChangeError instanceof ApiError ? emailChangeError.requestId : undefined}>{messageForError(emailChangeError, 'Try again shortly.')}</Notice>
+              )}
               {emailNeedsRecentSignIn && <Button size="small" className="mt-3" onClick={() => void signInAgainForEmailChange()}>Sign in again</Button>}
             </div>
           )}

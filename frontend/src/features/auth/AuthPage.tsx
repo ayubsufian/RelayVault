@@ -7,6 +7,7 @@ import { Notice } from '../../components/feedback/Notice';
 import { apiRequest, getApiBaseUrl } from '../../lib/api/client';
 import { ApiError, messageForError, withSafeMessage } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
+import { continueAfterSignIn } from '../../lib/email-change-reauth';
 import { MfaChallengeForm } from './MfaChallengeForm';
 import {
   passwordProblem,
@@ -88,7 +89,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           return;
         }
         session.signIn(result.accessToken, result.user);
-        navigate('/app', true);
+        continueAfterSignIn(result.user.id);
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 403) {
           setVerificationNeeded(true);
@@ -222,7 +223,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         challenge={challenge}
         onVerified={(result) => {
           session.signIn(result.accessToken, result.user);
-          navigate('/app', true);
+          continueAfterSignIn(result.user.id);
         }}
         onCancel={() => {
           setChallenge('');
