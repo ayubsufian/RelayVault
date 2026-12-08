@@ -137,7 +137,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
 
           <p className="mb-6 max-w-3xl text-sm leading-6 text-muted">
             {status === 'draft'
-              ? 'This is a private draft. No email has been sent.'
+              ? 'This draft is private until you share it.'
               : status === 'active'
                 ? 'This handoff is available to redeem until ' + formatDateTime(handoff.expiresAt) + '.'
                 : status === 'viewed'
@@ -174,22 +174,36 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               <dl className="mt-4 divide-y divide-line border-y border-line">
                 <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                   <dt className="text-sm text-muted">Recipients</dt>
-                  <dd className="break-all text-sm leading-6 text-ink">{handoff.recipientEmails.join(', ')}</dd>
+                  <dd className="min-w-0">
+                    <ul className="flex min-w-0 flex-wrap gap-2">
+                      {handoff.recipientEmails.map((email) => (
+                        <li key={email} className="max-w-full">
+                          <span className="inline-flex max-w-full break-all rounded-full border border-line bg-white px-2.5 py-1 text-sm leading-5 text-ink">
+                            {email}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
                 </div>
                 <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                   <dt className="text-sm text-muted">Expires</dt>
                   <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.expiresAt)}</dd>
                 </div>
-                <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                  <dt className="text-sm text-muted">Shared</dt>
-                  <dd className="text-sm leading-6 text-ink">{handoff.sharedAt ? formatDateTime(handoff.sharedAt) : 'Not shared yet'}</dd>
-                </div>
-                <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                  <dt className="text-sm text-muted">Opened</dt>
-                  <dd className="text-sm leading-6 text-ink">
-                    {handoff.viewedAt ? 'Opened once · ' + formatDateTime(handoff.viewedAt) : 'Not opened'}
-                  </dd>
-                </div>
+                {status !== 'draft' && (
+                  <>
+                    <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                      <dt className="text-sm text-muted">Shared</dt>
+                      <dd className="text-sm leading-6 text-ink">{handoff.sharedAt ? formatDateTime(handoff.sharedAt) : 'Not shared yet'}</dd>
+                    </div>
+                    <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                      <dt className="text-sm text-muted">Opened</dt>
+                      <dd className="text-sm leading-6 text-ink">
+                        {handoff.viewedAt ? 'Opened once · ' + formatDateTime(handoff.viewedAt) : 'Not opened'}
+                      </dd>
+                    </div>
+                  </>
+                )}
                 {handoff.revokedAt && (
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Revoked</dt>
@@ -217,7 +231,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
               <h2 className="text-base font-semibold text-ink">Delivery by recipient</h2>
               <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
-                A sent email contains an opening link, not the instructions.
+                Each recipient email contains an opening link, not the instructions.
               </p>
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
