@@ -234,11 +234,10 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             action={<HandoffStatus status={status} />}
           />
 
-          <p className="mb-6 max-w-3xl text-sm leading-6 text-muted">
-            {status === 'draft'
-              ? 'This draft is private until you share it.'
-              : status === 'active'
-                ? 'This handoff is available to redeem until ' + formatDateTime(handoff.expiresAt) + '.'
+          {status !== 'active' && (
+            <p className="mb-6 max-w-3xl text-sm leading-6 text-muted">
+              {status === 'draft'
+                ? 'This draft is private until you share it.'
                 : status === 'viewed'
                   ? 'This handoff was opened once on ' + formatDateTime(handoff.viewedAt || handoff.updatedAt) + '. Its link cannot be used again.'
                   : status === 'expired'
@@ -246,7 +245,8 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     : handoff.sharedAt
                       ? 'This handoff was revoked. Its opening link no longer works.'
                       : 'This draft was revoked and can no longer be shared.'}
-          </p>
+            </p>
+          )}
 
           {actionNotice && status !== 'revoked' && <div className="mb-6"><Notice tone="success">{actionNotice}</Notice></div>}
           {actionError && (
