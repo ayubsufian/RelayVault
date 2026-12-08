@@ -77,9 +77,8 @@ export const DashboardPage = () => {
       )}
       {state === 'ready' && handoffs.length > 0 && (
         <>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <div className="mb-3 text-xs text-muted">
             <p>{handoffs.length} {handoffs.length === 1 ? 'handoff' : 'handoffs'}</p>
-            <p>Instructions stay sealed on this screen.</p>
           </div>
           <HandoffList handoffs={handoffs} />
         </>

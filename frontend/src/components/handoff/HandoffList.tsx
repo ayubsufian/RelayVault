@@ -19,10 +19,28 @@ export const formatDateTime = (value: string) => {
   }).format(date);
 };
 
+const activityLabel = (handoff: Handoff, status: Handoff['status']) => {
+  if (handoff.viewedAt) return 'Opened ' + formatDateTime(handoff.viewedAt);
+  if (handoff.sharedAt) return 'Shared ' + formatDateTime(handoff.sharedAt);
+  if (status === 'revoked') return 'Never shared';
+  return null;
+};
+
+const statusDateLabel = (handoff: Handoff, status: Handoff['status']) => {
+  if (status === 'revoked') {
+    return handoff.revokedAt ? 'Revoked ' + formatDateTime(handoff.revokedAt) : null;
+  }
+  if (status === 'expired') return 'Expired ' + formatDateTime(handoff.expiresAt);
+  if (status === 'viewed') return null;
+  return 'Expires ' + formatDateTime(handoff.expiresAt);
+};
+
 export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
   <ul className="divide-y divide-line border-y border-line" aria-label="Your handoffs">
     {handoffs.map((handoff) => {
       const status = displayStatus(handoff);
+      const activity = activityLabel(handoff, status);
+      const statusDate = statusDateLabel(handoff, status);
       return (
         <li key={handoff.id}>
           <a
@@ -47,21 +65,15 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
                 <h2 className="break-words font-display text-xl leading-6 text-ink group-hover:text-relay-deep">
                   {handoff.title}
                 </h2>
-                <p className="mt-1.5 break-all text-sm leading-5 text-muted">
-                  {handoff.recipientEmails.join(', ')}
+                <p className="mt-1.5 text-sm leading-5 text-muted">
+                  {handoff.recipientEmails.length} {handoff.recipientEmails.length === 1 ? 'recipient' : 'recipients'}
                 </p>
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  {handoff.viewedAt
-                    ? 'Opened ' + formatDateTime(handoff.viewedAt)
-                    : handoff.sharedAt
-                      ? 'Shared ' + formatDateTime(handoff.sharedAt)
-                      : 'Not shared'}
-                </p>
+                {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 pl-[3.375rem] sm:justify-end sm:pl-0">
               <HandoffStatus status={status} />
-              <span className="text-sm text-muted">Expires {formatDateTime(handoff.expiresAt)}</span>
+              {statusDate && <span className="text-sm text-muted">{statusDate}</span>}
             </div>
           </a>
         </li>

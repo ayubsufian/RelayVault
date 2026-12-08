@@ -96,9 +96,6 @@ export const AppShell = ({
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-7 sm:px-7 sm:pt-10 md:px-10 md:pb-12">
             {children}
           </main>
-          <footer className="hidden border-t border-line px-10 py-4 text-xs text-muted md:block">
-            Instructions stay sealed until a recipient opens them once.
-          </footer>
         </div>
       </div>
       <nav
