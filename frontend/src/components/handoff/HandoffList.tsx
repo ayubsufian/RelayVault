@@ -179,7 +179,7 @@ export const HandoffList = ({
                     event.preventDefault();
                     navigate('/app/handoffs/' + handoff.id);
                   }}
-                  className="rounded-sm font-display text-xl leading-6 text-ink underline-offset-4 hover:text-relay-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                  className="rounded-sm text-sm leading-5 text-ink underline-offset-4 hover:text-relay-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
                 >
                   {handoff.title}
                 </a>
