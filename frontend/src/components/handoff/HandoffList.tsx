@@ -25,32 +25,24 @@ const activityLabel = (handoff: Handoff, status: Handoff['status']) => {
   return null;
 };
 
-const statusDateLabel = (handoff: Handoff, status: Handoff['status']) => {
-  if (status === 'revoked') {
-    return handoff.revokedAt ? 'Revoked ' + formatDateTime(handoff.revokedAt) : null;
-  }
-  if (status === 'expired') return 'Expired ' + formatDateTime(handoff.expiresAt);
-  if (status === 'viewed') return handoff.viewedAt ? 'Opened ' + formatDateTime(handoff.viewedAt) : null;
-  return 'Expires ' + formatDateTime(handoff.expiresAt);
-};
-
 export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
   <div role="region" aria-label="Handoff list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-    <table className="w-full min-w-[38rem] border-collapse text-left">
+    <table className="w-full min-w-[58rem] border-collapse text-left">
       <caption className="sr-only">Your handoffs</caption>
       <thead className="bg-white text-xs font-semibold text-muted">
         <tr className="border-b border-line">
           <th scope="col" className="px-4 py-3">Title</th>
           <th scope="col" className="px-4 py-3">Recipients</th>
           <th scope="col" className="px-4 py-3">Status</th>
-          <th scope="col" className="px-4 py-3">Date</th>
+          <th scope="col" className="px-4 py-3">Created</th>
+          <th scope="col" className="px-4 py-3">Updated</th>
+          <th scope="col" className="px-4 py-3">Expires</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
         {handoffs.map((handoff) => {
           const status = displayStatus(handoff);
           const activity = activityLabel(handoff, status);
-          const statusDate = statusDateLabel(handoff, status);
           return (
             <tr key={handoff.id} className="bg-paper">
               <th scope="row" className="min-w-[15rem] px-4 py-4 text-left font-normal">
@@ -76,7 +68,9 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
               </th>
               <td className="whitespace-nowrap px-4 py-4 text-sm text-ink">{handoff.recipientEmails.length}</td>
               <td className="whitespace-nowrap px-4 py-4"><HandoffStatus status={status} /></td>
-              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{statusDate || '—'}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.createdAt)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.updatedAt)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.expiresAt)}</td>
             </tr>
           );
         })}
