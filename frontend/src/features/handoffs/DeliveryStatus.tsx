@@ -18,7 +18,7 @@ export const DeliveryStatus = ({
   if (notShared) {
     return (
       <p className="border-l-2 border-line pl-4 text-sm leading-6 text-muted">
-        This handoff has not been shared, so no recipient emails have been sent.
+        No recipient emails have been sent.
       </p>
     );
   }

@@ -229,10 +229,16 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <h2 className="text-base font-semibold text-ink">Delivery by recipient</h2>
-              <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
-                Each recipient email contains an opening link, not the instructions.
-              </p>
+              <h2 className="text-base font-semibold text-ink">Email delivery</h2>
+              {status === 'draft' && availableToShare ? (
+                <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
+                  When shared, each recipient gets an opening link; the instructions stay sealed.
+                </p>
+              ) : status !== 'draft' ? (
+                <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
+                  Each email contains an opening link, not the instructions.
+                </p>
+              ) : null}
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
