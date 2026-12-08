@@ -3,7 +3,7 @@ import type { Handoff } from '../../types';
 import { HandoffStatus } from './HandoffStatus';
 import { navigate } from '../../lib/navigation';
 
-export type HandoffSortOption = 'created' | 'updated' | 'expiry' | 'title';
+export type HandoffSortOption = 'created' | 'updated' | 'expiry' | 'title' | 'recipients';
 export type HandoffSortOrder = 'ascending' | 'descending';
 
 const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
@@ -33,7 +33,6 @@ export const formatDateTime = (value: string) => {
 const activityLabel = (handoff: Handoff, status: Handoff['status']) => {
   if (handoff.viewedAt && status !== 'viewed') return 'Opened ' + formatDateTime(handoff.viewedAt);
   if (handoff.sharedAt) return 'Shared ' + formatDateTime(handoff.sharedAt);
-  if (status === 'revoked') return 'Never shared';
   return null;
 };
 
@@ -106,12 +105,12 @@ export const HandoffList = ({
 
   return (
   <div role="region" aria-label="Handoff list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-    <table className="w-full min-w-[58rem] border-collapse text-left">
+    <table className="w-full min-w-[62rem] border-collapse text-left">
       <caption className="sr-only">Your handoffs</caption>
       <thead className="bg-white text-xs font-semibold text-muted">
         <tr className="border-b border-line">
           <SortableHeader label="Title" sortKey="title" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
-          <th scope="col" className="px-4 py-3">Recipients</th>
+          <SortableHeader label="Recipients" sortKey="recipients" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
           <th scope="col" aria-sort="none" className="px-4 py-2.5 text-left">
             <button
               type="button"

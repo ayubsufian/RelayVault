@@ -64,6 +64,10 @@ export const DashboardPage = () => {
     });
 
     return matching.sort((left, right) => {
+      if (sortBy === 'recipients') {
+        const countOrder = left.recipientEmails.length - right.recipientEmails.length;
+        return sortOrder === 'ascending' ? countOrder : -countOrder;
+      }
       if (sortBy === 'title') {
         const titleOrder = left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true });
         return sortOrder === 'ascending' ? titleOrder : -titleOrder;
