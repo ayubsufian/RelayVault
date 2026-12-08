@@ -17,6 +17,7 @@ type StatusFilter = 'all' | Handoff['status'];
 type SortOption = 'newest' | 'oldest' | 'expiry' | 'title';
 
 const PAGE_SIZE = 10;
+const selectClassName = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
 const compareDates = (left: string, right: string, descending = false) => {
   const leftValue = Date.parse(left);
@@ -79,12 +80,10 @@ export const DashboardPage = () => {
   const pageHandoffs = matchingHandoffs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasFilters = Boolean(query) || statusFilter !== 'all';
   const summary = matchingHandoffs.length === 0
-    ? 'No handoffs match these filters.'
-    : hasFilters
-      ? matchingHandoffs.length + ' matching ' + (matchingHandoffs.length === 1 ? 'handoff' : 'handoffs')
-      : matchingHandoffs.length > PAGE_SIZE
-        ? 'Showing ' + ((currentPage - 1) * PAGE_SIZE + 1) + '–' + Math.min(currentPage * PAGE_SIZE, matchingHandoffs.length) + ' of ' + matchingHandoffs.length + ' handoffs'
-        : matchingHandoffs.length + ' ' + (matchingHandoffs.length === 1 ? 'handoff' : 'handoffs');
+    ? 'No handoffs match your search and filters.'
+    : matchingHandoffs.length > PAGE_SIZE || hasFilters
+      ? 'Showing ' + ((currentPage - 1) * PAGE_SIZE + 1) + '–' + Math.min(currentPage * PAGE_SIZE, matchingHandoffs.length) + ' of ' + matchingHandoffs.length + ' ' + (matchingHandoffs.length === 1 ? 'handoff' : 'handoffs')
+      : handoffs.length + ' ' + (handoffs.length === 1 ? 'handoff' : 'handoffs');
 
   const clearFilters = () => {
     setSearch('');
@@ -137,11 +136,11 @@ export const DashboardPage = () => {
       )}
       {state === 'ready' && handoffs.length > 0 && (
         <>
-          <section aria-label="Search and filter handoffs" className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_14rem]">
+          <section aria-label="Search, filter, and sort handoffs" className="mb-4 grid gap-3 rounded-panel border border-line bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem_14rem] sm:items-end sm:p-4">
             <Field
-              label="Search"
+              label="Search handoffs"
               type="search"
-              hint="Search by title or recipient email."
+              placeholder="Title or recipient email"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -156,7 +155,7 @@ export const DashboardPage = () => {
                   setStatusFilter(event.target.value as StatusFilter);
                   setPage(1);
                 }}
-                className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                className={selectClassName}
               >
                 <option value="all">All statuses</option>
                 <option value="draft">Draft</option>
@@ -174,7 +173,7 @@ export const DashboardPage = () => {
                   setSortBy(event.target.value as SortOption);
                   setPage(1);
                 }}
-                className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                className={selectClassName}
               >
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
@@ -183,11 +182,17 @@ export const DashboardPage = () => {
               </select>
             </label>
           </section>
-          <p className="mb-3 text-sm text-muted" role="status" aria-live="polite">{summary}</p>
+          <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted" role="status" aria-live="polite">{summary}</p>
+            {hasFilters && (
+              <Button tone="quiet" size="small" onClick={clearFilters} className="text-muted underline underline-offset-4 hover:text-ink">
+                Clear search and filters
+              </Button>
+            )}
+          </div>
           {matchingHandoffs.length === 0 ? (
-            <div className="grid justify-items-start gap-3 border border-dashed border-line bg-white px-5 py-6">
-              <p className="text-sm text-muted">Try a different title, email address, or status.</p>
-              <Button tone="secondary" size="small" onClick={clearFilters}>Clear search and filters</Button>
+            <div className="border-y border-line bg-white px-5 py-10 text-center">
+              <p className="text-sm text-muted">Try another title, recipient email, or status.</p>
             </div>
           ) : (
             <>
