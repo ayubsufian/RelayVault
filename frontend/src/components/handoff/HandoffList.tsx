@@ -1,6 +1,5 @@
 import type { Handoff } from '../../types';
 import { HandoffStatus } from './HandoffStatus';
-import { SealMark } from './SealMark';
 import { navigate } from '../../lib/navigation';
 
 export const displayStatus = (handoff: Handoff) => {
@@ -59,19 +58,16 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
             }}
             className="group grid min-w-0 gap-4 py-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
           >
-            <div className="flex min-w-0 items-start gap-3.5">
-              <SealMark status={status} />
-              <div className="min-w-0">
-                <h2 className="break-words font-display text-xl leading-6 text-ink group-hover:text-relay-deep">
-                  {handoff.title}
-                </h2>
-                <p className="mt-1.5 text-sm leading-5 text-muted">
-                  {handoff.recipientEmails.length} {handoff.recipientEmails.length === 1 ? 'recipient' : 'recipients'}
-                </p>
-                {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
-              </div>
+            <div className="min-w-0">
+              <h2 className="break-words font-display text-xl leading-6 text-ink group-hover:text-relay-deep">
+                {handoff.title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-5 text-muted">
+                {handoff.recipientEmails.length} {handoff.recipientEmails.length === 1 ? 'recipient' : 'recipients'}
+              </p>
+              {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
             </div>
-            <div className="flex flex-wrap items-center gap-3 pl-[3.375rem] sm:justify-end sm:pl-0">
+            <div className="flex flex-wrap items-center gap-3 sm:justify-end">
               <HandoffStatus status={status} />
               {statusDate && <span className="text-sm text-muted">{statusDate}</span>}
             </div>
