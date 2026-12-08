@@ -122,7 +122,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       setHandoff(result.handoff);
       setActionNotice(
         action === 'share'
-          ? 'Handoff shared. RelayVault has queued one email per recipient.'
+          ? 'Handoff shared.'
           : action === 'resend'
             ? 'A new opening link has been queued for each recipient.'
             : 'Handoff revoked. Its opening link no longer works.',
@@ -146,7 +146,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           setActionError(null);
           setFailedAction(null);
           setActionErrorGuidance(null);
-          setActionNotice('Handoff shared. Check email delivery below.');
+          setActionNotice('Handoff shared.');
         } else if (action === 'revoke' && currentState.handoff?.status === 'revoked') {
           setActionError(null);
           setFailedAction(null);
@@ -194,7 +194,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         setActionError(null);
         setFailedAction(null);
         setActionErrorGuidance(null);
-        setActionNotice('Handoff shared. Check email delivery below.');
+        setActionNotice('Handoff shared.');
       } else if (failedAction === 'share' && currentState.handoff.status === 'draft' && currentState.delivery.status === 'not-shared') {
         setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
       } else if (failedAction === 'revoke' && currentState.handoff.status === 'revoked') {
@@ -230,7 +230,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         <>
           <PageHeading
             title={handoff.title}
-            description="Instructions are shared only through one-time opening links."
+            description="Instructions are shared through one-time opening links."
             action={<HandoffStatus status={status} />}
           />
 
@@ -314,20 +314,6 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               <h2 id="handoff-summary" className="text-base font-semibold text-ink">Handoff details</h2>
               <dl className="mt-4 divide-y divide-line border-y border-line">
                 <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                  <dt className="text-sm text-muted">Recipients</dt>
-                  <dd className="min-w-0">
-                    <ul className="flex min-w-0 flex-wrap gap-2">
-                      {handoff.recipientEmails.map((email) => (
-                        <li key={email} className="max-w-full">
-                          <span className="inline-flex max-w-full break-all rounded-full border border-line bg-white px-2.5 py-1 text-sm leading-5 text-ink">
-                            {email}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                   <dt className="text-sm text-muted">Expires</dt>
                   <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.expiresAt)}</dd>
                 </div>
@@ -381,21 +367,18 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
               <h2 className="text-base font-semibold text-ink">Email delivery</h2>
-              {handoff.sharedAt && (
-                <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
-                  Each email contains an opening link, not the instructions.
-                </p>
-              )}
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
                   {messageForError(deliveryError, 'Try again shortly.')}
                 </Notice>
               )}
-              {delivery && !deliveryLoading && (
+              {!deliveryLoading && (
                 <DeliveryStatus
-                  recipients={delivery.recipients || []}
-                  notShared={delivery.status === 'not-shared'}
+                  recipientEmails={handoff.recipientEmails}
+                  recipients={delivery?.recipients || []}
+                  notShared={delivery?.status === 'not-shared'}
+                  unavailable={deliveryError !== null || delivery === null}
                 />
               )}
             </aside>

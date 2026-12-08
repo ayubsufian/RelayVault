@@ -9,36 +9,62 @@ const labels: Record<RecipientDelivery['status'], string> = {
 };
 
 export const DeliveryStatus = ({
+  recipientEmails,
   recipients,
   notShared,
+  unavailable,
 }: {
+  recipientEmails: string[];
   recipients: RecipientDelivery[];
   notShared: boolean;
+  unavailable: boolean;
 }) => {
-  if (notShared) {
-    return (
-      <p className="mt-3 border-l-2 border-line pl-4 text-sm leading-6 text-muted">
-        No recipient emails have been sent.
-      </p>
-    );
-  }
+  const deliveryByEmail = new Map(
+    recipients.map((recipient) => [recipient.recipientEmail.toLowerCase(), recipient]),
+  );
+
   return (
-    <ul className="mt-3 divide-y divide-line border-y border-line">
-      {recipients.map((recipient) => (
-        <li key={recipient.recipientIndex + ':' + recipient.recipientEmail} className="flex flex-wrap items-start justify-between gap-2 py-3.5">
-          <span className="min-w-0 break-all text-sm text-ink">{recipient.recipientEmail}</span>
-          <span
-            className={[
-              'text-sm font-semibold',
-              recipient.status === 'failed' ? 'text-berry-deep' : 'text-muted',
-            ].join(' ')}
-          >
-            {labels[recipient.status]}
-            {recipient.status === 'sent' && recipient.sentAt ? ' · ' + formatDateTime(recipient.sentAt) : ''}
-            {recipient.status === 'processing' && recipient.nextAttemptAt ? ' · next attempt ' + formatDateTime(recipient.nextAttemptAt) : ''}
-          </span>
-        </li>
-      ))}
+    <ul className="mt-4 divide-y divide-line border-y border-line">
+      {recipientEmails.map((email) => {
+        const recipient = deliveryByEmail.get(email.toLowerCase());
+        const label = unavailable
+          ? 'Unavailable'
+          : notShared
+            ? 'Not sent'
+            : recipient
+              ? labels[recipient.status]
+              : 'Status unavailable';
+        const detail =
+          recipient?.status === 'sent' && recipient.sentAt
+            ? 'Sent ' + formatDateTime(recipient.sentAt)
+            : recipient?.status === 'processing' && recipient.nextAttemptAt
+              ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
+              : null;
+        const statusClass = unavailable || notShared
+          ? 'border-line bg-white text-muted'
+          : recipient?.status === 'failed'
+            ? 'border-berry/30 bg-berry-pale text-berry-deep'
+            : recipient?.status === 'sent'
+              ? 'border-relay/35 bg-relay-pale text-relay-deep'
+              : 'border-line bg-white text-muted';
+
+        return (
+          <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
+            <span className="min-w-0 flex-1 break-all text-sm leading-6 text-ink">{email}</span>
+            <span className="inline-flex shrink-0 items-center gap-2">
+              <span
+                className={[
+                  'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5',
+                  statusClass,
+                ].join(' ')}
+              >
+                {label}
+              </span>
+              {detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 };
