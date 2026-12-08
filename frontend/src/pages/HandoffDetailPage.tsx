@@ -126,7 +126,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         <>
           <PageHeading
             title={handoff.title}
-            description="Instructions are sealed and are not shown in the handoff list or details."
+            description="Each recipient gets a one-time opening link to the sealed instructions."
             action={
               <div className="flex flex-wrap items-center gap-3">
                 <SealMark status={status} />
@@ -236,15 +236,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
               <h2 className="text-base font-semibold text-ink">Email delivery</h2>
-              {status === 'draft' && availableToShare ? (
-                <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
-                  When shared, each recipient gets an opening link; the instructions stay sealed.
-                </p>
-              ) : status !== 'draft' ? (
+              {status !== 'draft' && (
                 <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
                   Each email contains an opening link, not the instructions.
                 </p>
-              ) : null}
+              )}
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
