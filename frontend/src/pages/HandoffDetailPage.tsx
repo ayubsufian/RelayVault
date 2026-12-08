@@ -6,7 +6,6 @@ import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { HandoffStatus } from '../components/handoff/HandoffStatus';
-import { SealMark } from '../components/handoff/SealMark';
 import { DeliveryStatus } from '../features/handoffs/DeliveryStatus';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
@@ -136,12 +135,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           <PageHeading
             title={handoff.title}
             description="Instructions are shared only through one-time opening links."
-            action={
-              <div className="flex flex-wrap items-center gap-3">
-                <SealMark status={status} />
-                <HandoffStatus status={status} />
-              </div>
-            }
+            action={<HandoffStatus status={status} />}
           />
 
           <p className="mb-6 max-w-3xl text-sm leading-6 text-muted">
