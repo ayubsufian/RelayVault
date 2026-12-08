@@ -30,12 +30,6 @@ export const formatDateTime = (value: string) => {
   }).format(date);
 };
 
-const activityLabel = (handoff: Handoff, status: Handoff['status']) => {
-  if (handoff.viewedAt && status !== 'viewed') return 'Opened ' + formatDateTime(handoff.viewedAt);
-  if (handoff.sharedAt) return 'Shared ' + formatDateTime(handoff.sharedAt);
-  return null;
-};
-
 type SortableHeaderProps = {
   label: string;
   sortKey: HandoffSortOption;
@@ -168,7 +162,6 @@ export const HandoffList = ({
       <tbody className="divide-y divide-line">
         {handoffs.map((handoff) => {
           const status = displayStatus(handoff);
-          const activity = activityLabel(handoff, status);
           return (
             <tr key={handoff.id} className="bg-paper">
               <th scope="row" className="min-w-[15rem] px-4 py-4 text-left font-normal">
@@ -190,7 +183,6 @@ export const HandoffList = ({
                 >
                   {handoff.title}
                 </a>
-                {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
               </th>
               <td className="whitespace-nowrap px-4 py-4 text-center text-sm leading-5 tabular-nums text-ink">{handoff.recipientEmails.length}</td>
               <td className="whitespace-nowrap px-4 py-4 text-center"><HandoffStatus status={status} /></td>
