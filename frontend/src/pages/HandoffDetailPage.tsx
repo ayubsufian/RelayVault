@@ -26,9 +26,12 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
   const [error, setError] = useState<unknown>(null);
   const [deliveryError, setDeliveryError] = useState<unknown>(null);
   const [actionError, setActionError] = useState<unknown>(null);
+  const [failedAction, setFailedAction] = useState<DialogAction>(null);
+  const [actionErrorGuidance, setActionErrorGuidance] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState('');
   const [action, setAction] = useState<DialogAction>(null);
   const [busy, setBusy] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
   const [reauthBusy, setReauthBusy] = useState(false);
 
   const signInAgain = async () => {
@@ -63,6 +66,30 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     }
   }, [id]);
 
+  const refreshAfterActionError = async () => {
+    const [handoffResult, deliveryResult] = await Promise.allSettled([
+      apiRequest<{ handoff: Handoff }>('/handoffs/' + id, { auth: true }),
+      apiRequest<{ delivery: Delivery }>('/handoffs/' + id + '/delivery', { auth: true }),
+    ]);
+
+    const refreshedHandoff = handoffResult.status === 'fulfilled' ? handoffResult.value.handoff : null;
+    const refreshedDelivery = deliveryResult.status === 'fulfilled' ? deliveryResult.value.delivery : null;
+
+    if (refreshedHandoff) {
+      setHandoff(refreshedHandoff);
+      setError(null);
+    }
+    if (refreshedDelivery) {
+      setDelivery(refreshedDelivery);
+      setDeliveryError(null);
+    } else if (deliveryResult.status === 'rejected') {
+      setDelivery(null);
+      setDeliveryError(deliveryResult.reason);
+    }
+
+    return { handoff: refreshedHandoff, delivery: refreshedDelivery };
+  };
+
   useEffect(() => {
     void load();
     void loadDelivery();
@@ -78,6 +105,8 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     if (!handoff || !action) return;
     setBusy(true);
     setActionError(null);
+    setFailedAction(null);
+    setActionErrorGuidance(null);
     setActionNotice('');
     const endpoint =
       action === 'share'
@@ -99,20 +128,87 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             : 'Handoff revoked. Its opening link no longer works.',
       );
       setAction(null);
+      setFailedAction(null);
       await loadDelivery();
     } catch (requestError) {
       setActionError(requestError);
+      setFailedAction(action);
       setAction(null);
-      if (
-        requestError instanceof ApiError &&
-        (requestError.code === 'HANDOFF_SHARE_CONFLICT' ||
-          requestError.code === 'HANDOFF_EXPIRED' ||
-          requestError.code === 'HANDOFF_EDIT_CONFLICT')
-      ) {
-        await Promise.all([load(), loadDelivery()]);
+      const canReconcile =
+        !(requestError instanceof ApiError) ||
+        (requestError.status !== 401 && requestError.status !== 429 && requestError.code !== 'RATE_LIMITED');
+      if (canReconcile && (action === 'share' || action === 'resend' || action === 'revoke')) {
+        const hasSpecificGuidance =
+          requestError instanceof ApiError &&
+          ['RECENT_AUTH_REQUIRED', 'HANDOFF_SHARE_CONFLICT', 'HANDOFF_SHARE_FAILED', 'HANDOFF_EXPIRED', 'RATE_LIMITED'].includes(requestError.code);
+        const currentState = await refreshAfterActionError();
+        if (action === 'share' && currentState.handoff?.status === 'active' && currentState.handoff.sharedAt) {
+          setActionError(null);
+          setFailedAction(null);
+          setActionErrorGuidance(null);
+          setActionNotice('Handoff shared. Check email delivery below.');
+        } else if (action === 'revoke' && currentState.handoff?.status === 'revoked') {
+          setActionError(null);
+          setFailedAction(null);
+          setActionErrorGuidance(null);
+          setActionNotice('Handoff revoked. Its opening link no longer works.');
+        } else if (!hasSpecificGuidance &&
+          action === 'share' &&
+          currentState.handoff?.status === 'draft' &&
+          currentState.delivery?.status === 'not-shared'
+        ) {
+          setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
+        } else if (!hasSpecificGuidance && action === 'revoke' && currentState.handoff) {
+          setActionErrorGuidance('The handoff is still available. You can try revoking it again.');
+        } else if (!hasSpecificGuidance) {
+          setActionErrorGuidance(
+            action === 'share'
+              ? 'We could not confirm whether the handoff was shared. Refresh this page and check its status before trying again.'
+              : action === 'resend'
+                ? 'We could not confirm whether new links were sent. Refresh this page and check email delivery before trying again.'
+                : 'We could not confirm whether the handoff was revoked. Refresh this page and check its status before trying again.',
+          );
+        }
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const beginAction = (nextAction: Exclude<DialogAction, null>) => {
+    setActionError(null);
+    setFailedAction(null);
+    setActionErrorGuidance(null);
+    setActionNotice('');
+    setAction(nextAction);
+  };
+
+  const refreshFailedActionStatus = async () => {
+    if (!failedAction) return;
+    setReconciling(true);
+    try {
+      const currentState = await refreshAfterActionError();
+      if (!currentState.handoff || !currentState.delivery) {
+        setActionErrorGuidance('The status could not be refreshed. Try again before retrying this action.');
+      } else if (failedAction === 'share' && currentState.handoff.status === 'active' && currentState.handoff.sharedAt) {
+        setActionError(null);
+        setFailedAction(null);
+        setActionErrorGuidance(null);
+        setActionNotice('Handoff shared. Check email delivery below.');
+      } else if (failedAction === 'share' && currentState.handoff.status === 'draft' && currentState.delivery.status === 'not-shared') {
+        setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
+      } else if (failedAction === 'revoke' && currentState.handoff.status === 'revoked') {
+        setActionError(null);
+        setFailedAction(null);
+        setActionErrorGuidance(null);
+        setActionNotice('Handoff revoked. Its opening link no longer works.');
+      } else if (failedAction === 'revoke') {
+        setActionErrorGuidance('The handoff is still available. You can try revoking it again.');
+      } else {
+        setActionErrorGuidance('Status refreshed. Check the handoff and email delivery details before trying again.');
+      }
+    } finally {
+      setReconciling(false);
     }
   };
 
@@ -164,7 +260,13 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       ? 'Sign-in required'
                       : actionError instanceof ApiError && actionError.status === 429
                         ? 'Please wait before trying again'
-                        : 'The action could not be completed'
+                        : failedAction === 'share'
+                          ? 'Handoff could not be shared'
+                          : failedAction === 'resend'
+                            ? 'New opening links could not be sent'
+                            : failedAction === 'revoke'
+                              ? 'Handoff could not be revoked'
+                              : 'The action could not be completed'
                 }
                 requestId={actionError instanceof ApiError ? actionError.requestId : undefined}
               >
@@ -186,7 +288,23 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
                     </Button>
                   </>
-                ) : messageForError(actionError, 'Try again shortly.')}
+                ) : (
+                  <>
+                    <p>{actionErrorGuidance || messageForError(actionError, 'Try again shortly.')}</p>
+                    {failedAction && (
+                      <Button
+                        type="button"
+                        tone="secondary"
+                        size="small"
+                        className="mt-3"
+                        disabled={reconciling}
+                        onClick={() => void refreshFailedActionStatus()}
+                      >
+                        {reconciling ? 'Refreshing status…' : 'Refresh status'}
+                      </Button>
+                    )}
+                  </>
+                )}
               </Notice>
             </div>
           )}
@@ -239,10 +357,10 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap gap-3">
                     {availableToShare && status === 'draft' && (
-                      <Button onClick={() => setAction('share')}>Share handoff</Button>
+                      <Button onClick={() => beginAction('share')}>Share handoff</Button>
                     )}
                     {availableToShare && status === 'active' && (
-                      <Button onClick={() => setAction('resend')}>Resend handoff</Button>
+                      <Button onClick={() => beginAction('resend')}>Resend handoff</Button>
                     )}
                     {status === 'draft' && (
                       <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
@@ -252,7 +370,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <Button
                       tone="secondary"
                       className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
-                      onClick={() => setAction('revoke')}
+                      onClick={() => beginAction('revoke')}
                     >
                       {status === 'draft' ? 'Revoke draft' : 'Revoke handoff'}
                     </Button>
