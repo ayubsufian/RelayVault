@@ -43,19 +43,22 @@ type SortableHeaderProps = {
   sortOrder: HandoffSortOrder;
   onSort: (sortKey: HandoffSortOption) => void;
   alignRight?: boolean;
+  alignCenter?: boolean;
 };
 
-const SortableHeader = ({ label, sortKey, sortBy, sortOrder, onSort, alignRight = false }: SortableHeaderProps) => {
+const SortableHeader = ({ label, sortKey, sortBy, sortOrder, onSort, alignRight = false, alignCenter = false }: SortableHeaderProps) => {
   const isActive = sortBy === sortKey;
   const currentOrder = isActive ? sortOrder : null;
+  const headerAlignment = alignCenter ? 'text-center' : alignRight ? 'text-right' : 'text-left';
+  const buttonAlignment = alignCenter ? 'w-full justify-center text-center' : alignRight ? 'w-full justify-end text-right' : 'text-left';
 
   return (
-    <th scope="col" aria-sort={currentOrder || 'none'} className={'whitespace-nowrap px-4 py-2.5 ' + (alignRight ? 'text-right' : 'text-left')}>
+    <th scope="col" aria-sort={currentOrder || 'none'} className={'whitespace-nowrap px-4 py-2.5 ' + headerAlignment}>
       <button
         type="button"
         onClick={() => onSort(sortKey)}
         aria-label={'Sort by ' + label + (currentOrder ? ', currently ' + currentOrder : '')}
-        className={'inline-flex min-h-10 items-center gap-2 rounded-control px-2 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (alignRight ? 'w-full justify-end text-right' : 'text-left')}
+        className={'inline-flex min-h-10 items-center gap-2 rounded-control px-2 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + buttonAlignment}
       >
         <span>{label}</span>
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-relay-deep">
@@ -111,14 +114,14 @@ export const HandoffList = ({
       <thead className="bg-white text-xs font-semibold text-muted">
         <tr className="border-b border-line">
           <SortableHeader label="Title" sortKey="title" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
-          <SortableHeader label="Recipients" sortKey="recipients" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} alignRight />
-          <th scope="col" aria-sort="none" className="px-4 py-2.5 text-left">
+          <SortableHeader label="Recipients" sortKey="recipients" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} alignCenter />
+          <th scope="col" aria-sort="none" className="px-4 py-2.5 text-center">
             <button
               type="button"
               aria-expanded={statusFilterOpen}
               aria-label={'Filter by status, ' + statusFilterLabel}
               onClick={() => setStatusFilterOpen((open) => !open)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-control px-2 text-left text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control px-2 text-center text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
             >
               <span>Status</span>
               <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-xs font-normal text-muted">{statusFilterLabel}</span>
@@ -189,8 +192,8 @@ export const HandoffList = ({
                 </a>
                 {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
               </th>
-              <td className="whitespace-nowrap px-4 py-4 text-right text-sm tabular-nums text-ink">{handoff.recipientEmails.length}</td>
-              <td className="whitespace-nowrap px-4 py-4"><HandoffStatus status={status} /></td>
+              <td className="whitespace-nowrap px-4 py-4 text-center text-sm tabular-nums text-ink">{handoff.recipientEmails.length}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-center"><HandoffStatus status={status} /></td>
               <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.createdAt)}</td>
               <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.updatedAt)}</td>
               <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.expiresAt)}</td>
