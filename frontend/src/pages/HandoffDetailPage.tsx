@@ -212,20 +212,26 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 )}
               </dl>
 
-              <div className="mt-7 flex flex-wrap gap-3">
-                {availableToShare && status === 'draft' && (
-                  <Button onClick={() => setAction('share')}>Share handoff</Button>
-                )}
-                {availableToShare && status === 'active' && (
-                  <Button onClick={() => setAction('resend')}>Resend handoff</Button>
-                )}
-                {status === 'draft' && (
-                  <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
-                )}
-                {status !== 'revoked' && (
-                  <Button tone="quiet" className="text-berry-deep" onClick={() => setAction('revoke')}>Revoke handoff</Button>
-                )}
-              </div>
+              {status !== 'revoked' && (
+                <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap gap-3">
+                    {availableToShare && status === 'draft' && (
+                      <Button onClick={() => setAction('share')}>Share handoff</Button>
+                    )}
+                    {availableToShare && status === 'active' && (
+                      <Button onClick={() => setAction('resend')}>Resend handoff</Button>
+                    )}
+                    {status === 'draft' && (
+                      <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
+                    )}
+                  </div>
+                  <div className="border-t border-line pt-3 sm:ml-auto sm:border-t-0 sm:pt-0">
+                    <Button tone="quiet" className="text-berry-deep" onClick={() => setAction('revoke')}>
+                      Revoke handoff
+                    </Button>
+                  </div>
+                </div>
+              )}
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
