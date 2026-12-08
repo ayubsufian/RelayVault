@@ -40,7 +40,7 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
       <caption className="sr-only">Your handoffs</caption>
       <thead className="bg-white text-xs font-semibold text-muted">
         <tr className="border-b border-line">
-          <th scope="col" className="px-4 py-3">Handoff</th>
+          <th scope="col" className="px-4 py-3">Title</th>
           <th scope="col" className="px-4 py-3">Recipients</th>
           <th scope="col" className="px-4 py-3">Status</th>
           <th scope="col" className="px-4 py-3">Date</th>
