@@ -1,6 +1,18 @@
+import { useState } from 'react';
 import type { Handoff } from '../../types';
 import { HandoffStatus } from './HandoffStatus';
 import { navigate } from '../../lib/navigation';
+
+export type HandoffSortOption = 'created' | 'updated' | 'expiry' | 'title';
+export type HandoffSortOrder = 'ascending' | 'descending';
+
+const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'active', label: 'Active' },
+  { value: 'viewed', label: 'Viewed' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'revoked', label: 'Revoked' },
+];
 
 export const displayStatus = (handoff: Handoff) => {
   if (handoff.status === 'active' && new Date(handoff.expiresAt).getTime() <= Date.now()) {
@@ -25,19 +37,130 @@ const activityLabel = (handoff: Handoff, status: Handoff['status']) => {
   return null;
 };
 
-export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
+type SortableHeaderProps = {
+  label: string;
+  sortKey: HandoffSortOption;
+  sortBy: HandoffSortOption;
+  sortOrder: HandoffSortOrder;
+  onSort: (sortKey: HandoffSortOption) => void;
+};
+
+const SortableHeader = ({ label, sortKey, sortBy, sortOrder, onSort }: SortableHeaderProps) => {
+  const isActive = sortBy === sortKey;
+  const currentOrder = isActive ? sortOrder : null;
+
+  return (
+    <th scope="col" aria-sort={currentOrder || 'none'} className="whitespace-nowrap px-4 py-2.5 text-left">
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        aria-label={'Sort by ' + label + (currentOrder ? ', currently ' + currentOrder : '')}
+        className="inline-flex min-h-10 items-center gap-2 rounded-control px-2 text-left hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+      >
+        <span>{label}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-relay-deep">
+          {currentOrder ? (
+            <path
+              d={currentOrder === 'ascending' ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : (
+            <path d="M5 6h6l-2-2m2 6H5l2 2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          )}
+        </svg>
+      </button>
+    </th>
+  );
+};
+
+type HandoffListProps = {
+  handoffs: Handoff[];
+  sortBy: HandoffSortOption;
+  sortOrder: HandoffSortOrder;
+  statusFilters: Handoff['status'][];
+  onSort: (sortKey: HandoffSortOption) => void;
+  onToggleStatus: (status: Handoff['status']) => void;
+  onClearStatuses: () => void;
+};
+
+export const HandoffList = ({
+  handoffs,
+  sortBy,
+  sortOrder,
+  statusFilters,
+  onSort,
+  onToggleStatus,
+  onClearStatuses,
+}: HandoffListProps) => {
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
+  const allStatusesSelected = statusFilters.length === 0 || statusFilters.length === statusOptions.length;
+  const statusFilterLabel = allStatusesSelected
+    ? 'All'
+    : statusFilters.length === 1
+      ? statusOptions.find((option) => option.value === statusFilters[0])?.label || '1 selected'
+      : statusFilters.length + ' selected';
+
+  return (
   <div role="region" aria-label="Handoff list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
     <table className="w-full min-w-[58rem] border-collapse text-left">
       <caption className="sr-only">Your handoffs</caption>
       <thead className="bg-white text-xs font-semibold text-muted">
         <tr className="border-b border-line">
-          <th scope="col" className="px-4 py-3">Title</th>
+          <SortableHeader label="Title" sortKey="title" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
           <th scope="col" className="px-4 py-3">Recipients</th>
-          <th scope="col" className="px-4 py-3">Status</th>
-          <th scope="col" className="px-4 py-3">Created</th>
-          <th scope="col" className="px-4 py-3">Updated</th>
-          <th scope="col" className="px-4 py-3">Expires</th>
+          <th scope="col" aria-sort="none" className="px-4 py-2.5 text-left">
+            <button
+              type="button"
+              aria-expanded={statusFilterOpen}
+              aria-label={'Filter by status, ' + statusFilterLabel}
+              onClick={() => setStatusFilterOpen((open) => !open)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-control px-2 text-left text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+            >
+              <span>Status</span>
+              <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-xs font-normal text-muted">{statusFilterLabel}</span>
+              <svg aria-hidden="true" viewBox="0 0 16 16" className={'h-4 w-4 shrink-0 transition-transform ' + (statusFilterOpen ? 'rotate-180' : '')}>
+                <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </th>
+          <SortableHeader label="Created" sortKey="created" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
+          <SortableHeader label="Updated" sortKey="updated" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
+          <SortableHeader label="Expires" sortKey="expiry" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
         </tr>
+        {statusFilterOpen && (
+          <tr id="handoff-status-filter" className="border-b border-line bg-paper">
+            <td colSpan={6} className="px-4 py-3">
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold text-muted">Filter by status</legend>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={allStatusesSelected}
+                    onClick={onClearStatuses}
+                    className={'inline-flex min-h-9 items-center rounded-control border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (statusFilters.length === 0 ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-ink hover:bg-paper')}
+                  >
+                    All
+                  </button>
+                  {statusOptions.map((option) => (
+                    <label key={option.value} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-white px-3 text-sm text-ink hover:bg-paper">
+                      <input
+                        type="checkbox"
+                        checked={statusFilters.includes(option.value)}
+                        onChange={() => onToggleStatus(option.value)}
+                        className="h-4 w-4 shrink-0 accent-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </td>
+          </tr>
+        )}
       </thead>
       <tbody className="divide-y divide-line">
         {handoffs.map((handoff) => {
@@ -77,4 +200,5 @@ export const HandoffList = ({ handoffs }: { handoffs: Handoff[] }) => (
       </tbody>
     </table>
   </div>
-);
+  );
+};

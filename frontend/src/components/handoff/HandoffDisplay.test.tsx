@@ -33,6 +33,12 @@ describe('handoff display', () => {
   it('shows handoff states and recipient counts in the listing', () => {
     render(
       <HandoffList
+        sortBy="created"
+        sortOrder="descending"
+        statusFilters={[]}
+        onSort={() => undefined}
+        onToggleStatus={() => undefined}
+        onClearStatuses={() => undefined}
         handoffs={[
           makeHandoff('viewed'),
           makeHandoff('revoked', { id: '1123456789abcdef01234567', title: 'A revoked handoff' }),
