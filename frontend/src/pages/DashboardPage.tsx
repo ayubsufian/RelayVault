@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
+import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
-import { HandoffList } from '../components/handoff/HandoffList';
+import { displayStatus, HandoffList } from '../components/handoff/HandoffList';
 import { SealMark } from '../components/handoff/SealMark';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
@@ -12,6 +13,23 @@ import { navigate } from '../lib/navigation';
 import type { Handoff } from '../types';
 
 type LoadState = 'loading' | 'ready' | 'error';
+type StatusFilter = 'all' | Handoff['status'];
+type SortOption = 'newest' | 'oldest' | 'expiry' | 'title';
+
+const PAGE_SIZE = 10;
+
+const compareDates = (left: string, right: string, descending = false) => {
+  const leftValue = Date.parse(left);
+  const rightValue = Date.parse(right);
+  const leftInvalid = !Number.isFinite(leftValue);
+  const rightInvalid = !Number.isFinite(rightValue);
+  if (leftInvalid || rightInvalid) {
+    if (leftInvalid === rightInvalid) return 0;
+    return leftInvalid ? 1 : -1;
+  }
+  const difference = leftValue - rightValue;
+  return descending ? -difference : difference;
+};
 
 export const EmptyDashboardState = () => (
   <section className="grid min-h-[360px] place-items-center border border-dashed border-line bg-white px-5 py-12 text-center">
@@ -32,6 +50,47 @@ export const DashboardPage = () => {
   const [handoffs, setHandoffs] = useState<Handoff[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<unknown>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [page, setPage] = useState(1);
+
+  const query = search.trim().toLocaleLowerCase();
+  const matchingHandoffs = useMemo(() => {
+    const matching = handoffs.filter((handoff) => {
+      const matchesStatus = statusFilter === 'all' || displayStatus(handoff) === statusFilter;
+      const matchesQuery = !query ||
+        handoff.title.toLocaleLowerCase().includes(query) ||
+        handoff.recipientEmails.some((email) => email.toLocaleLowerCase().includes(query));
+      return matchesStatus && matchesQuery;
+    });
+
+    return matching.sort((left, right) => {
+      if (sortBy === 'title') {
+        return left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true });
+      }
+      if (sortBy === 'expiry') return compareDates(left.expiresAt, right.expiresAt);
+      return compareDates(left.createdAt, right.createdAt, sortBy === 'newest');
+    });
+  }, [handoffs, query, sortBy, statusFilter]);
+
+  const pageCount = Math.ceil(matchingHandoffs.length / PAGE_SIZE);
+  const currentPage = Math.min(page, Math.max(pageCount, 1));
+  const pageHandoffs = matchingHandoffs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const hasFilters = Boolean(query) || statusFilter !== 'all';
+  const summary = matchingHandoffs.length === 0
+    ? 'No handoffs match these filters.'
+    : hasFilters
+      ? matchingHandoffs.length + ' matching ' + (matchingHandoffs.length === 1 ? 'handoff' : 'handoffs')
+      : matchingHandoffs.length > PAGE_SIZE
+        ? 'Showing ' + ((currentPage - 1) * PAGE_SIZE + 1) + '–' + Math.min(currentPage * PAGE_SIZE, matchingHandoffs.length) + ' of ' + matchingHandoffs.length + ' handoffs'
+        : matchingHandoffs.length + ' ' + (matchingHandoffs.length === 1 ? 'handoff' : 'handoffs');
+
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setPage(1);
+  };
 
   const load = useCallback(async () => {
     setState('loading');
@@ -39,6 +98,7 @@ export const DashboardPage = () => {
     try {
       const response = await apiRequest<{ handoffs: Handoff[] }>('/handoffs', { auth: true });
       setHandoffs(response.handoffs);
+      setPage(1);
       setState('ready');
     } catch (requestError) {
       setError(requestError);
@@ -77,10 +137,86 @@ export const DashboardPage = () => {
       )}
       {state === 'ready' && handoffs.length > 0 && (
         <>
-          <div className="mb-3 text-xs text-muted">
-            <p>{handoffs.length} {handoffs.length === 1 ? 'handoff' : 'handoffs'}</p>
-          </div>
-          <HandoffList handoffs={handoffs} />
+          <section aria-label="Search and filter handoffs" className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_14rem]">
+            <Field
+              label="Search"
+              type="search"
+              hint="Search by title or recipient email."
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+            />
+            <label className="grid gap-1.5 text-sm font-semibold text-ink">
+              Status
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value as StatusFilter);
+                  setPage(1);
+                }}
+                className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+              >
+                <option value="all">All statuses</option>
+                <option value="draft">Draft</option>
+                <option value="active">Active</option>
+                <option value="viewed">Viewed once</option>
+                <option value="expired">Expired</option>
+                <option value="revoked">Revoked</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold text-ink">
+              Sort by
+              <select
+                value={sortBy}
+                onChange={(event) => {
+                  setSortBy(event.target.value as SortOption);
+                  setPage(1);
+                }}
+                className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="expiry">Expiry date (soonest first)</option>
+                <option value="title">Title: A to Z</option>
+              </select>
+            </label>
+          </section>
+          <p className="mb-3 text-sm text-muted" role="status" aria-live="polite">{summary}</p>
+          {matchingHandoffs.length === 0 ? (
+            <div className="grid justify-items-start gap-3 border border-dashed border-line bg-white px-5 py-6">
+              <p className="text-sm text-muted">Try a different title, email address, or status.</p>
+              <Button tone="secondary" size="small" onClick={clearFilters}>Clear search and filters</Button>
+            </div>
+          ) : (
+            <>
+              <HandoffList handoffs={pageHandoffs} />
+              {pageCount > 1 && (
+                <nav aria-label="Handoff pages" className="mt-5 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <p>Page {currentPage} of {pageCount}</p>
+                  <div className="flex gap-2">
+                    <Button
+                      tone="secondary"
+                      size="small"
+                      disabled={currentPage === 1}
+                      onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      tone="secondary"
+                      size="small"
+                      disabled={currentPage === pageCount}
+                      onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </nav>
+              )}
+            </>
+          )}
         </>
       )}
     </AppShell>
