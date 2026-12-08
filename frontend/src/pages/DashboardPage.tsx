@@ -13,7 +13,8 @@ import { navigate } from '../lib/navigation';
 import type { Handoff } from '../types';
 
 type LoadState = 'loading' | 'ready' | 'error';
-type SortOption = 'newest' | 'oldest' | 'expiry' | 'title';
+type SortOption = 'created' | 'updated' | 'expiry' | 'title';
+type SortOrder = 'ascending' | 'descending';
 
 const PAGE_SIZE = 10;
 const selectClassName = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
@@ -24,6 +25,24 @@ const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
   { value: 'expired', label: 'Expired' },
   { value: 'revoked', label: 'Revoked' },
 ];
+const orderOptions: Record<SortOption, Array<{ value: SortOrder; label: string }>> = {
+  created: [
+    { value: 'ascending', label: 'Oldest first' },
+    { value: 'descending', label: 'Newest first' },
+  ],
+  updated: [
+    { value: 'ascending', label: 'Least recently updated' },
+    { value: 'descending', label: 'Most recently updated' },
+  ],
+  expiry: [
+    { value: 'ascending', label: 'Soonest first' },
+    { value: 'descending', label: 'Latest expiry first' },
+  ],
+  title: [
+    { value: 'ascending', label: 'A to Z' },
+    { value: 'descending', label: 'Z to A' },
+  ],
+};
 
 const compareDates = (left: string, right: string, descending = false) => {
   const leftValue = Date.parse(left);
@@ -59,7 +78,8 @@ export const DashboardPage = () => {
   const [error, setError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
   const [statusFilters, setStatusFilters] = useState<Handoff['status'][]>([]);
-  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [sortBy, setSortBy] = useState<SortOption>('created');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('descending');
   const [page, setPage] = useState(1);
 
   const query = search.trim().toLocaleLowerCase();
@@ -74,12 +94,14 @@ export const DashboardPage = () => {
 
     return matching.sort((left, right) => {
       if (sortBy === 'title') {
-        return left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true });
+        const titleOrder = left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true });
+        return sortOrder === 'ascending' ? titleOrder : -titleOrder;
       }
-      if (sortBy === 'expiry') return compareDates(left.expiresAt, right.expiresAt);
-      return compareDates(left.createdAt, right.createdAt, sortBy === 'newest');
+      const leftDate = sortBy === 'expiry' ? left.expiresAt : sortBy === 'updated' ? left.updatedAt : left.createdAt;
+      const rightDate = sortBy === 'expiry' ? right.expiresAt : sortBy === 'updated' ? right.updatedAt : right.createdAt;
+      return compareDates(leftDate, rightDate, sortOrder === 'descending');
     });
-  }, [handoffs, query, sortBy, statusFilters]);
+  }, [handoffs, query, sortBy, sortOrder, statusFilters]);
 
   const pageCount = Math.ceil(matchingHandoffs.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(pageCount, 1));
@@ -155,17 +177,19 @@ export const DashboardPage = () => {
       )}
       {state === 'ready' && handoffs.length > 0 && (
         <>
-          <section aria-label="Search, filter, and sort handoffs" className="mb-4 grid gap-3 rounded-panel border border-line bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem_14rem] sm:items-end sm:p-4">
-            <Field
-              label="Search handoffs"
-              type="search"
-              placeholder="Title or recipient email"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-            />
+          <section aria-label="Search, filter, and sort handoffs" className="mb-4 grid gap-3 rounded-panel border border-line bg-white p-3 md:grid-cols-3 md:items-end sm:p-4 xl:grid-cols-[minmax(16rem,1fr)_12rem_12rem_12rem]">
+            <div className="md:col-span-3 xl:col-span-1">
+              <Field
+                label="Search handoffs"
+                type="search"
+                placeholder="Title or recipient email"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
             <details className="group relative min-w-0">
               <summary className="grid cursor-pointer list-none gap-1.5 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay [&::-webkit-details-marker]:hidden">
                 <span>Status</span>
@@ -214,15 +238,32 @@ export const DashboardPage = () => {
               <select
                 value={sortBy}
                 onChange={(event) => {
-                  setSortBy(event.target.value as SortOption);
+                  const nextSortBy = event.target.value as SortOption;
+                  setSortBy(nextSortBy);
+                  setSortOrder(nextSortBy === 'created' || nextSortBy === 'updated' ? 'descending' : 'ascending');
                   setPage(1);
                 }}
                 className={selectClassName}
               >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="expiry">Expiry date (soonest first)</option>
-                <option value="title">Title: A to Z</option>
+                <option value="created">Created on</option>
+                <option value="updated">Last updated</option>
+                <option value="expiry">Expiry date</option>
+                <option value="title">Title</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold text-ink">
+              Order
+              <select
+                value={sortOrder}
+                onChange={(event) => {
+                  setSortOrder(event.target.value as SortOrder);
+                  setPage(1);
+                }}
+                className={selectClassName}
+              >
+                {orderOptions[sortBy].map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </label>
           </section>
