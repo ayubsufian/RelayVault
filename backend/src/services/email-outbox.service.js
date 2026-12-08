@@ -20,6 +20,7 @@ const enqueueEmail = async ({
   aggregateType,
   aggregateId,
   recipientEmail,
+  recipientIndex = 0,
   payload,
   idempotencyKey,
   dbSession,
@@ -28,6 +29,7 @@ const enqueueEmail = async ({
     type,
     aggregateType,
     aggregateId,
+    recipientIndex,
     idempotencyKey,
     providerIdempotencyKey: crypto.randomUUID(),
     recipientEmail,
@@ -44,9 +46,10 @@ const enqueueEmail = async ({
   return created;
 };
 
-const enqueueHandoffEmail = (options) =>
+const enqueueHandoffEmail = ({ handoffId, ...options }) =>
   enqueueEmail({
     ...options,
+    aggregateId: handoffId,
     type: 'handoff-shared',
     aggregateType: 'handoff',
     payload: {
