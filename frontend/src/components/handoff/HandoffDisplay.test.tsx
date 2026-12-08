@@ -30,7 +30,7 @@ describe('handoff display', () => {
     expect(screen.getByText(label)).toBeTruthy();
   });
 
-  it('shows viewed, revoked, and date-expired handoffs with their recipients', () => {
+  it('shows handoff states and recipient counts in the listing', () => {
     render(
       <HandoffList
         handoffs={[
@@ -49,6 +49,7 @@ describe('handoff display', () => {
     expect(screen.getByText('Viewed')).toBeTruthy();
     expect(screen.getByText('Revoked')).toBeTruthy();
     expect(screen.getByText('Expired')).toBeTruthy();
-    expect(screen.getAllByText(/first@example.test, second@example.test/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('columnheader', { name: 'Recipients' })).toBeTruthy();
+    expect(screen.getAllByRole('cell', { name: '2' })).toHaveLength(3);
   });
 });
