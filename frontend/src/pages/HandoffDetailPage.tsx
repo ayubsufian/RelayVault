@@ -135,7 +135,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         <>
           <PageHeading
             title={handoff.title}
-            description="Each recipient gets a one-time opening link to the sealed instructions."
+            description="Instructions are shared only through one-time opening links."
             action={
               <div className="flex flex-wrap items-center gap-3">
                 <SealMark status={status} />
@@ -153,10 +153,12 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   ? 'This handoff was opened once on ' + formatDateTime(handoff.viewedAt || handoff.updatedAt) + '. Its link cannot be used again.'
                   : status === 'expired'
                     ? 'This handoff has expired. Its opening link no longer works.'
-                    : 'This handoff was revoked. Its opening link no longer works.'}
+                    : handoff.sharedAt
+                      ? 'This handoff was revoked. Its opening link no longer works.'
+                      : 'This draft was revoked and can no longer be shared.'}
           </p>
 
-          {actionNotice && <div className="mb-6"><Notice tone="success">{actionNotice}</Notice></div>}
+          {actionNotice && status !== 'revoked' && <div className="mb-6"><Notice tone="success">{actionNotice}</Notice></div>}
           {actionError && (
             <div className="mb-6">
               <Notice
@@ -217,11 +219,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <dt className="text-sm text-muted">Expires</dt>
                   <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.expiresAt)}</dd>
                 </div>
-                {status !== 'draft' && (
+                {handoff.sharedAt && (
                   <>
                     <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                       <dt className="text-sm text-muted">Shared</dt>
-                      <dd className="text-sm leading-6 text-ink">{handoff.sharedAt ? formatDateTime(handoff.sharedAt) : 'Not shared yet'}</dd>
+                      <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.sharedAt)}</dd>
                     </div>
                     <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                       <dt className="text-sm text-muted">Opened</dt>
@@ -267,7 +269,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
               <h2 className="text-base font-semibold text-ink">Email delivery</h2>
-              {status !== 'draft' && (
+              {handoff.sharedAt && (
                 <p className="mt-1.5 mb-4 text-sm leading-6 text-muted">
                   Each email contains an opening link, not the instructions.
                 </p>
