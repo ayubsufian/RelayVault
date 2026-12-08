@@ -34,12 +34,10 @@ export const DeliveryStatus = ({
             : recipient
               ? labels[recipient.status]
               : 'Status unavailable';
-        const detail =
-          recipient?.status === 'sent' && recipient.sentAt
-            ? 'Sent ' + formatDateTime(recipient.sentAt)
-            : recipient?.status === 'processing' && recipient.nextAttemptAt
-              ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
-              : null;
+        const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
+        const detail = recipient?.status === 'processing' && recipient.nextAttemptAt
+          ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
+          : null;
         const statusClass = unavailable || notShared
           ? 'border-line bg-white text-muted'
           : recipient?.status === 'failed'
@@ -60,7 +58,8 @@ export const DeliveryStatus = ({
               >
                 {label}
               </span>
-              {detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
+              {sentAt && <time dateTime={sentAt} className="text-xs leading-5 text-muted">{formatDateTime(sentAt)}</time>}
+              {!sentAt && detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
             </span>
           </li>
         );
