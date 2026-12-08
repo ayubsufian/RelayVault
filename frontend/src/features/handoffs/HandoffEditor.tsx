@@ -6,6 +6,7 @@ import { LoadingState } from '../../components/feedback/LoadingState';
 import { apiRequest } from '../../lib/api/client';
 import { ApiError, messageForError } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
+import { useSession } from '../../app/providers/SessionProvider';
 import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
 import { RecipientEmailField } from './RecipientEmailField';
 import type { Handoff } from '../../types';
@@ -31,6 +32,7 @@ export const HandoffEditor = ({
   mode: 'create' | 'edit';
   handoff?: Handoff;
 }) => {
+  const session = useSession();
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -39,6 +41,7 @@ export const HandoffEditor = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestError, setRequestError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [reauthBusy, setReauthBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formReady, setFormReady] = useState(mode === 'create' || Boolean(handoff));
 
@@ -56,6 +59,12 @@ export const HandoffEditor = ({
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
     [title, instructions, recipientText, expiresAt, mode],
   );
+
+  const signInAgain = async () => {
+    setReauthBusy(true);
+    await session.signOut();
+    navigate('/login', true);
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,10 +131,28 @@ export const HandoffEditor = ({
         <div className="grid justify-items-start gap-3">
           <Notice
             tone="error"
-            title={requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' ? 'This draft can no longer be edited' : 'Your changes could not be saved'}
+            title={requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT'
+              ? 'This draft can no longer be edited'
+              : requestError instanceof ApiError && requestError.code === 'RECENT_AUTH_REQUIRED'
+                ? 'Sign in again to save changes'
+                : 'Your changes could not be saved'}
             requestId={requestError instanceof ApiError ? requestError.requestId : undefined}
           >
-            {messageForError(requestError, 'Check your connection and try again.')}
+            {requestError instanceof ApiError && requestError.code === 'RECENT_AUTH_REQUIRED' ? (
+              <>
+                <p>Unsaved edits in this form will be lost when you sign out.</p>
+                <Button
+                  type="button"
+                  tone="secondary"
+                  size="small"
+                  className="mt-3"
+                  disabled={reauthBusy}
+                  onClick={() => void signInAgain()}
+                >
+                  {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+                </Button>
+              </>
+            ) : messageForError(requestError, 'Check your connection and try again.')}
           </Notice>
           {requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' && handoff && (
             <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + handoff.id)}>
