@@ -13,11 +13,17 @@ import { navigate } from '../lib/navigation';
 import type { Handoff } from '../types';
 
 type LoadState = 'loading' | 'ready' | 'error';
-type StatusFilter = 'all' | Handoff['status'];
 type SortOption = 'newest' | 'oldest' | 'expiry' | 'title';
 
 const PAGE_SIZE = 10;
 const selectClassName = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
+const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'active', label: 'Active' },
+  { value: 'viewed', label: 'Viewed once' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'revoked', label: 'Revoked' },
+];
 
 const compareDates = (left: string, right: string, descending = false) => {
   const leftValue = Date.parse(left);
@@ -52,14 +58,14 @@ export const DashboardPage = () => {
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilters, setStatusFilters] = useState<Handoff['status'][]>([]);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [page, setPage] = useState(1);
 
   const query = search.trim().toLocaleLowerCase();
   const matchingHandoffs = useMemo(() => {
     const matching = handoffs.filter((handoff) => {
-      const matchesStatus = statusFilter === 'all' || displayStatus(handoff) === statusFilter;
+      const matchesStatus = statusFilters.length === 0 || statusFilters.includes(displayStatus(handoff));
       const matchesQuery = !query ||
         handoff.title.toLocaleLowerCase().includes(query) ||
         handoff.recipientEmails.some((email) => email.toLocaleLowerCase().includes(query));
@@ -73,12 +79,12 @@ export const DashboardPage = () => {
       if (sortBy === 'expiry') return compareDates(left.expiresAt, right.expiresAt);
       return compareDates(left.createdAt, right.createdAt, sortBy === 'newest');
     });
-  }, [handoffs, query, sortBy, statusFilter]);
+  }, [handoffs, query, sortBy, statusFilters]);
 
   const pageCount = Math.ceil(matchingHandoffs.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(pageCount, 1));
   const pageHandoffs = matchingHandoffs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const hasFilters = Boolean(query) || statusFilter !== 'all';
+  const hasFilters = Boolean(query) || statusFilters.length > 0;
   const summary = matchingHandoffs.length === 0
     ? 'No handoffs match your search and filters.'
     : matchingHandoffs.length > PAGE_SIZE || hasFilters
@@ -87,9 +93,22 @@ export const DashboardPage = () => {
 
   const clearFilters = () => {
     setSearch('');
-    setStatusFilter('all');
+    setStatusFilters([]);
     setPage(1);
   };
+
+  const toggleStatus = (status: Handoff['status']) => {
+    setStatusFilters((current) => current.includes(status)
+      ? current.filter((selected) => selected !== status)
+      : [...current, status]);
+    setPage(1);
+  };
+
+  const statusFilterLabel = statusFilters.length === 0
+    ? 'All statuses'
+    : statusFilters.length === 1
+      ? statusOptions.find((option) => option.value === statusFilters[0])?.label || '1 status'
+      : statusFilters.length + ' statuses';
 
   const load = useCallback(async () => {
     setState('loading');
@@ -147,24 +166,49 @@ export const DashboardPage = () => {
                 setPage(1);
               }}
             />
-            <label className="grid gap-1.5 text-sm font-semibold text-ink">
-              Status
-              <select
-                value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value as StatusFilter);
-                  setPage(1);
-                }}
-                className={selectClassName}
-              >
-                <option value="all">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="active">Active</option>
-                <option value="viewed">Viewed once</option>
-                <option value="expired">Expired</option>
-                <option value="revoked">Revoked</option>
-              </select>
-            </label>
+            <details className="group relative min-w-0">
+              <summary className="grid cursor-pointer list-none gap-1.5 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay [&::-webkit-details-marker]:hidden">
+                <span>Status</span>
+                <span className={selectClassName + ' flex items-center justify-between gap-2'}>
+                  {statusFilterLabel}
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180">
+                    <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </summary>
+              <div className="absolute left-0 right-0 z-30 mt-2 max-h-72 overflow-y-auto rounded-panel border border-line bg-white p-2 shadow-dialog sm:right-auto sm:min-w-56">
+                <button
+                  type="button"
+                  aria-pressed={statusFilters.length === 0}
+                  onClick={() => {
+                    setStatusFilters([]);
+                    setPage(1);
+                  }}
+                  className="flex min-h-10 w-full items-center gap-3 rounded-control px-2.5 text-left text-sm text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                >
+                  <span className={'grid h-4 w-4 shrink-0 place-items-center rounded-sm border ' + (statusFilters.length === 0 ? 'border-relay bg-relay text-white' : 'border-line bg-white')}>
+                    {statusFilters.length === 0 && (
+                      <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3 w-3">
+                        <path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </span>
+                  All statuses
+                </button>
+                <div className="my-2 border-t border-line" />
+                {statusOptions.map((option) => (
+                  <label key={option.value} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2.5 text-sm text-ink hover:bg-paper">
+                    <input
+                      type="checkbox"
+                      checked={statusFilters.includes(option.value)}
+                      onChange={() => toggleStatus(option.value)}
+                      className="h-4 w-4 shrink-0 accent-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </details>
             <label className="grid gap-1.5 text-sm font-semibold text-ink">
               Sort by
               <select
@@ -192,7 +236,7 @@ export const DashboardPage = () => {
           </div>
           {matchingHandoffs.length === 0 ? (
             <div className="border-y border-line bg-white px-5 py-10 text-center">
-              <p className="text-sm text-muted">Try another title, recipient email, or status.</p>
+              <p className="text-sm text-muted">Try a different search or choose other statuses.</p>
             </div>
           ) : (
             <>
