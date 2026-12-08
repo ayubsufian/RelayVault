@@ -226,7 +226,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     )}
                   </div>
                   <div className="border-t border-line pt-3 sm:ml-auto sm:border-t-0 sm:pt-0">
-                    <Button tone="quiet" className="text-berry-deep" onClick={() => setAction('revoke')}>
+                    <Button
+                      tone="secondary"
+                      className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
+                      onClick={() => setAction('revoke')}
+                    >
                       Revoke handoff
                     </Button>
                   </div>
