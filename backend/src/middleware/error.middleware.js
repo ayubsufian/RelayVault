@@ -78,6 +78,13 @@ const normalizeStatus = (error) => {
     ? status
     : 500;
 };
+const getValidationDetails = (error) =>
+  error?.name === 'ValidationError'
+    ? Object.entries(error.errors || {}).map(([path, detail]) => ({
+        path,
+        rule: detail?.kind || detail?.name || 'validation',
+      }))
+    : null;
 const normalizeError = (error) => {
   if (error?.type === 'entity.too.large' || error?.status === 413)
     return [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large'];
@@ -115,8 +122,15 @@ const errorHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
   const requestId = getRequestId(req);
   const path = safeRequestPath(req);
-  const [statusCode, code, message] = normalizeError(error);
-  const operational = error?.isOperational === true || statusCode < 500;
+  const isShareValidationFailure =
+    req.method === 'POST' &&
+    /\/handoffs\/[^/]+\/share$/.test(path) &&
+    error?.name === 'ValidationError';
+  const [statusCode, code, message] = isShareValidationFailure
+    ? [500, 'INTERNAL_SERVER_ERROR', 'Internal server error']
+    : normalizeError(error);
+  const operational = !isShareValidationFailure && (error?.isOperational === true || statusCode < 500);
+  const validationErrors = getValidationDetails(error);
   res.set('X-Request-Id', requestId);
   logger.error('HTTP request failed', {
     requestId,
@@ -125,7 +139,7 @@ const errorHandler = (error, req, res, next) => {
     statusCode,
     code,
     operational,
-    ...(operational ? {} : { error }),
+    ...(validationErrors ? { validationErrors } : operational ? {} : { error }),
   });
   return res.status(statusCode).json({
     error: {
