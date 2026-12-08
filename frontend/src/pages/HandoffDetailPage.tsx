@@ -231,7 +231,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
                       onClick={() => setAction('revoke')}
                     >
-                      Revoke handoff
+                      {status === 'draft' ? 'Revoke draft' : 'Revoke handoff'}
                     </Button>
                   </div>
                 </div>
@@ -268,14 +268,18 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             ? 'Share this handoff?'
             : action === 'resend'
               ? 'Resend the handoff?'
-              : 'Revoke this handoff?'
+              : status === 'draft'
+                ? 'Revoke this draft?'
+                : 'Revoke this handoff?'
         }
         confirmLabel={
           action === 'share'
             ? 'Share handoff'
             : action === 'resend'
               ? 'Resend handoff'
-              : 'Revoke handoff'
+              : status === 'draft'
+                ? 'Revoke draft'
+                : 'Revoke handoff'
         }
         danger={action === 'revoke'}
         busy={busy}
@@ -290,10 +294,14 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           <p>
             RelayVault will create a new opening link and email each recipient again. The previous link stops working. The instructions remain sealed until someone opens the new link.
           </p>
+        ) : status === 'draft' ? (
+          <p>This draft will no longer be shareable. You can’t undo this.</p>
+        ) : status === 'active' ? (
+          <p>Recipients will no longer be able to open the link. You can’t undo this.</p>
+        ) : status === 'viewed' ? (
+          <p>This handoff has already been opened. Revoking it can’t undo access to the instructions.</p>
         ) : (
-          <p>
-            Recipients will no longer be able to open this handoff. This action cannot be undone.
-          </p>
+          <p>The opening link has expired. Revoking marks the handoff as revoked. You can’t undo this.</p>
         )}
       </ConfirmDialog>
     </AppShell>
