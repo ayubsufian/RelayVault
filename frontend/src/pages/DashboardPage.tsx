@@ -55,7 +55,9 @@ export const DashboardPage = () => {
       <PageHeading
         title="Your handoffs"
         description="A sealed note goes to chosen people and opens once, before its expiry."
-        action={<Button onClick={() => navigate('/app/handoffs/new')}>Create handoff</Button>}
+        action={state === 'ready' && handoffs.length > 0 ? (
+          <Button onClick={() => navigate('/app/handoffs/new')}>Create handoff</Button>
+        ) : undefined}
       />
       {state === 'loading' && <LoadingState label="Loading your handoffs" />}
       {state === 'error' && (
