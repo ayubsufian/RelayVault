@@ -11,6 +11,7 @@ import { DeliveryStatus } from '../features/handoffs/DeliveryStatus';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
+import { useSession } from '../app/providers/SessionProvider';
 import type { Handoff, RecipientDelivery } from '../types';
 import { displayStatus, formatDateTime } from '../components/handoff/HandoffList';
 
@@ -18,6 +19,7 @@ type Delivery = { status?: 'not-shared'; recipients?: RecipientDelivery[] };
 type DialogAction = 'share' | 'resend' | 'revoke' | null;
 
 export const HandoffDetailPage = ({ id }: { id: string }) => {
+  const session = useSession();
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,6 +30,13 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
   const [actionNotice, setActionNotice] = useState('');
   const [action, setAction] = useState<DialogAction>(null);
   const [busy, setBusy] = useState(false);
+  const [reauthBusy, setReauthBusy] = useState(false);
+
+  const signInAgain = async () => {
+    setReauthBusy(true);
+    await session.signOut();
+    navigate('/login', true);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -153,17 +162,35 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               <Notice
                 tone="error"
                 title={
-                  actionError instanceof ApiError && actionError.status === 401
-                    ? 'Sign in again to confirm this action'
-                    : actionError instanceof ApiError && actionError.status === 429
-                      ? 'Please wait before trying again'
-                      : 'The action could not be completed'
+                  actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED'
+                    ? 'Recent sign-in required'
+                    : actionError instanceof ApiError && actionError.status === 401
+                      ? 'Sign-in required'
+                      : actionError instanceof ApiError && actionError.status === 429
+                        ? 'Please wait before trying again'
+                        : 'The action could not be completed'
                 }
                 requestId={actionError instanceof ApiError ? actionError.requestId : undefined}
               >
-                {actionError instanceof ApiError && actionError.status === 401
-                  ? 'This action needs a recent sign-in. Sign out and sign in again, then retry.'
-                  : messageForError(actionError, 'Try again shortly.')}
+                {actionError instanceof ApiError && actionError.status === 401 ? (
+                  <>
+                    <p>
+                      {actionError.code === 'RECENT_AUTH_REQUIRED'
+                        ? 'No changes were made. Return to this handoff after signing in to retry.'
+                        : 'Your session has ended. Return to this handoff after signing in to continue.'}
+                    </p>
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      size="small"
+                      className="mt-3"
+                      disabled={reauthBusy}
+                      onClick={() => void signInAgain()}
+                    >
+                      {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+                    </Button>
+                  </>
+                ) : messageForError(actionError, 'Try again shortly.')}
               </Notice>
             </div>
           )}
