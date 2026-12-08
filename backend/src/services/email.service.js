@@ -184,7 +184,16 @@ const sendHandoffEmail = async (
   email,
   { title, redemptionUrl, expiresAt, idempotencyKey },
 ) => {
-  const expiryText = new Date(expiresAt).toISOString();
+  const expiryDate = new Date(expiresAt);
+  const expiryDateText = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(expiryDate);
+  const expiryTimeText = new Intl.DateTimeFormat('en-US', {
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(expiryDate);
+  const expiryText = `${expiryDateText} at ${expiryTimeText} UTC`;
   const safeTitle = escapeHtml(title);
   const safeRedemptionUrl = escapeHtml(redemptionUrl);
   const safeExpiryText = escapeHtml(expiryText);
@@ -198,14 +207,14 @@ const sendHandoffEmail = async (
       `Title: ${title}`,
       `Open it once here: ${redemptionUrl}`,
       '',
-      `This link expires at ${expiryText}.`,
+      `This link expires ${expiryText}.`,
       'Do not forward this link. RelayVault will never ask for your password through this email.',
     ].join('\n'),
     htmlContent: `
       <p>Someone shared a secure RelayVault handoff with you.</p>
       <p><strong>Title:</strong> ${safeTitle}</p>
       <p><a href="${safeRedemptionUrl}">Open the handoff</a></p>
-      <p>This link can be used once and expires at ${safeExpiryText}.</p>
+      <p>This link can be used once and expires ${safeExpiryText}.</p>
       <p>Do not forward this link. RelayVault will never ask for your password through this email.</p>
     `,
     idempotencyKey,
