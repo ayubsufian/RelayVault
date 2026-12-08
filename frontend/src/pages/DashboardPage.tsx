@@ -20,7 +20,7 @@ const selectClassName = 'min-h-11 w-full rounded-control border border-line bg-w
 const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
   { value: 'draft', label: 'Draft' },
   { value: 'active', label: 'Active' },
-  { value: 'viewed', label: 'Viewed once' },
+  { value: 'viewed', label: 'Viewed' },
   { value: 'expired', label: 'Expired' },
   { value: 'revoked', label: 'Revoked' },
 ];
@@ -105,7 +105,7 @@ export const DashboardPage = () => {
   };
 
   const statusFilterLabel = statusFilters.length === 0
-    ? 'All statuses'
+    ? 'All'
     : statusFilters.length === 1
       ? statusOptions.find((option) => option.value === statusFilters[0])?.label || '1 status'
       : statusFilters.length + ' statuses';
@@ -193,7 +193,7 @@ export const DashboardPage = () => {
                       </svg>
                     )}
                   </span>
-                  All statuses
+                  All
                 </button>
                 <div className="my-2 border-t border-line" />
                 {statusOptions.map((option) => (

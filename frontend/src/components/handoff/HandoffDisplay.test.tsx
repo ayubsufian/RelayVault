@@ -22,7 +22,7 @@ describe('handoff display', () => {
   it.each([
     ['draft', 'Draft'],
     ['active', 'Active'],
-    ['viewed', 'Viewed once'],
+    ['viewed', 'Viewed'],
     ['expired', 'Expired'],
     ['revoked', 'Revoked'],
   ] as const)('renders the %s lifecycle state in the shared status component', (status, label) => {
@@ -46,7 +46,7 @@ describe('handoff display', () => {
     );
 
     expect(screen.getByRole('link', { name: /A long title for a careful handoff/ })).toBeTruthy();
-    expect(screen.getByText('Viewed once')).toBeTruthy();
+    expect(screen.getByText('Viewed')).toBeTruthy();
     expect(screen.getByText('Revoked')).toBeTruthy();
     expect(screen.getByText('Expired')).toBeTruthy();
     expect(screen.getAllByText(/first@example.test, second@example.test/).length).toBeGreaterThan(0);
