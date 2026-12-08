@@ -11,7 +11,7 @@ const statusDetails: Record<HandoffState, { label: string; className: string }> 
 export const HandoffStatus = ({ status }: { status: HandoffState }) => {
   const detail = statusDetails[status];
   return (
-    <span className={'inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-semibold ' + detail.className}>
+    <span className={'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5 ' + detail.className}>
       {detail.label}
     </span>
   );

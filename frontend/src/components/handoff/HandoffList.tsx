@@ -53,7 +53,7 @@ const SortableHeader = ({ label, sortKey, sortBy, sortOrder, onSort, alignRight 
   const buttonAlignment = alignCenter ? 'w-full justify-center text-center' : alignRight ? 'w-full justify-end text-right' : 'text-left';
 
   return (
-    <th scope="col" aria-sort={currentOrder || 'none'} className={'whitespace-nowrap px-4 py-2.5 ' + headerAlignment}>
+    <th scope="col" aria-sort={currentOrder || 'none'} className={'whitespace-nowrap px-4 py-2.5 font-semibold ' + headerAlignment}>
       <button
         type="button"
         onClick={() => onSort(sortKey)}
@@ -111,17 +111,17 @@ export const HandoffList = ({
   <div role="region" aria-label="Handoff list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
     <table className="w-full min-w-[62rem] border-collapse text-left">
       <caption className="sr-only">Your handoffs</caption>
-      <thead className="bg-white text-xs font-semibold text-muted">
+      <thead className="bg-white text-sm leading-5 text-ink">
         <tr className="border-b border-line">
           <SortableHeader label="Title" sortKey="title" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
           <SortableHeader label="Recipients" sortKey="recipients" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} alignCenter />
-          <th scope="col" aria-sort="none" className="px-4 py-2.5 text-center">
+          <th scope="col" aria-sort="none" className="px-4 py-2.5 text-center text-sm font-semibold leading-5 text-ink">
             <button
               type="button"
               aria-expanded={statusFilterOpen}
               aria-label={'Filter by status, ' + statusFilterLabel}
               onClick={() => setStatusFilterOpen((open) => !open)}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control px-2 text-center text-xs font-semibold text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control px-2 text-center hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
             >
               <span>Status</span>
               <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-xs font-normal text-muted">{statusFilterLabel}</span>
@@ -138,18 +138,18 @@ export const HandoffList = ({
           <tr id="handoff-status-filter" className="border-b border-line bg-paper">
             <td colSpan={6} className="px-4 py-3">
               <fieldset>
-                <legend className="mb-2 text-xs font-semibold text-muted">Filter by status</legend>
+                <legend className="mb-2 text-sm font-semibold leading-5 text-muted">Filter by status</legend>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     aria-pressed={allStatusesSelected}
                     onClick={onClearStatuses}
-                    className={'inline-flex min-h-9 items-center rounded-control border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (statusFilters.length === 0 ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-ink hover:bg-paper')}
+                    className={'inline-flex min-h-9 items-center rounded-control border px-3 text-sm font-medium leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (allStatusesSelected ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-ink hover:bg-paper')}
                   >
                     All
                   </button>
                   {statusOptions.map((option) => (
-                    <label key={option.value} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-white px-3 text-sm text-ink hover:bg-paper">
+                    <label key={option.value} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-white px-3 text-sm font-medium leading-5 text-ink hover:bg-paper">
                       <input
                         type="checkbox"
                         checked={statusFilters.includes(option.value)}
@@ -192,11 +192,11 @@ export const HandoffList = ({
                 </a>
                 {activity && <p className="mt-1 text-xs leading-5 text-muted">{activity}</p>}
               </th>
-              <td className="whitespace-nowrap px-4 py-4 text-center text-sm tabular-nums text-ink">{handoff.recipientEmails.length}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-center text-sm leading-5 tabular-nums text-ink">{handoff.recipientEmails.length}</td>
               <td className="whitespace-nowrap px-4 py-4 text-center"><HandoffStatus status={status} /></td>
-              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.createdAt)}</td>
-              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.updatedAt)}</td>
-              <td className="whitespace-nowrap px-4 py-4 text-sm text-muted">{formatDateTime(handoff.expiresAt)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{formatDateTime(handoff.createdAt)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{formatDateTime(handoff.updatedAt)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{formatDateTime(handoff.expiresAt)}</td>
             </tr>
           );
         })}
