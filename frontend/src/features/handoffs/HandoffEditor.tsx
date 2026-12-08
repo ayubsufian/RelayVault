@@ -154,12 +154,13 @@ export const HandoffEditor = ({
         error={errors.instructions}
       />
       <TextareaField
-        label="Recipient emails"
+        label="Recipient email addresses"
         value={recipients}
         onChange={(event) => setRecipients(event.target.value)}
+        placeholder="name@example.com, another@example.com"
         required
         rows={Math.min(8, Math.max(3, recipients.split('\n').length))}
-        hint="Separate addresses with a comma or a new line. You can choose up to 50 people."
+        hint="Required. Enter up to 50 email addresses, separated by commas, semicolons, or line breaks. Duplicate addresses are included once."
         error={errors.recipients}
       />
       <Field
