@@ -7,6 +7,7 @@ import { apiRequest } from '../../lib/api/client';
 import { ApiError, messageForError } from '../../lib/errors/api-error';
 import { navigate } from '../../lib/navigation';
 import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
+import { RecipientEmailField } from './RecipientEmailField';
 import type { Handoff } from '../../types';
 
 const localDateTimeValue = (value: string) => {
@@ -32,7 +33,8 @@ export const HandoffEditor = ({
 }) => {
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [recipients, setRecipients] = useState('');
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [recipientInput, setRecipientInput] = useState('');
   const [expiresAt, setExpiresAt] = useState(initialExpiry());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestError, setRequestError] = useState<unknown>(null);
@@ -43,14 +45,16 @@ export const HandoffEditor = ({
   useEffect(() => {
     if (mode !== 'edit' || !handoff) return;
     setTitle(handoff.title);
-    setRecipients(handoff.recipientEmails.join('\n'));
+    setRecipients(handoff.recipientEmails);
+    setRecipientInput('');
     setExpiresAt(localDateTimeValue(handoff.expiresAt));
     setFormReady(true);
   }, [mode, handoff]);
 
+  const recipientText = [...recipients, recipientInput].join('\n');
   const validation = useMemo(
-    () => validateHandoff(title, instructions, recipients, expiresAt, mode === 'create'),
-    [title, instructions, recipients, expiresAt, mode],
+    () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
+    [title, instructions, recipientText, expiresAt, mode],
   );
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -59,7 +63,7 @@ export const HandoffEditor = ({
     setSaved(false);
     setErrors(validation);
     if (Object.values(validation).some(Boolean)) return;
-    const parsedRecipients = normalizeRecipients(recipients);
+    const parsedRecipients = normalizeRecipients(recipientText);
     const expiryIso = new Date(expiresAt).toISOString();
     setBusy(true);
     try {
@@ -153,14 +157,17 @@ export const HandoffEditor = ({
         }
         error={errors.instructions}
       />
-      <TextareaField
-        label="Recipient email addresses"
-        value={recipients}
-        onChange={(event) => setRecipients(event.target.value)}
-        placeholder="name@example.com, another@example.com"
-        required
-        rows={Math.min(8, Math.max(3, recipients.split('\n').length))}
-        hint="Required. Enter up to 50 email addresses, separated by commas, semicolons, or line breaks. Duplicate addresses are included once."
+      <RecipientEmailField
+        emails={recipients}
+        inputValue={recipientInput}
+        onEmailsChange={(emails) => {
+          setRecipients(emails);
+          setErrors((current) => ({ ...current, recipients: '' }));
+        }}
+        onInputValueChange={(value) => {
+          setRecipientInput(value);
+          setErrors((current) => ({ ...current, recipients: '' }));
+        }}
         error={errors.recipients}
       />
       <Field
