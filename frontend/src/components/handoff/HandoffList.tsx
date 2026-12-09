@@ -9,7 +9,7 @@ export type HandoffSortOrder = 'ascending' | 'descending';
 const statusOptions: Array<{ value: Handoff['status']; label: string }> = [
   { value: 'draft', label: 'Draft' },
   { value: 'active', label: 'Active' },
-  { value: 'viewed', label: 'Viewed' },
+  { value: 'viewed', label: 'Opened' },
   { value: 'expired', label: 'Expired' },
   { value: 'revoked', label: 'Revoked' },
 ];

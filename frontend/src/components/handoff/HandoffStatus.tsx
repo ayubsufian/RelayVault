@@ -3,7 +3,7 @@ import type { HandoffStatus as HandoffState } from '../../types';
 const statusDetails: Record<HandoffState, { label: string; className: string }> = {
   draft: { label: 'Draft', className: 'border-line bg-paper text-muted' },
   active: { label: 'Active', className: 'border-relay/35 bg-relay-pale text-relay-deep' },
-  viewed: { label: 'Viewed', className: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep' },
+  viewed: { label: 'Opened', className: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep' },
   expired: { label: 'Expired', className: 'border-seal/50 bg-seal-pale text-ink' },
   revoked: { label: 'Revoked', className: 'border-berry/30 bg-berry-pale text-berry-deep' },
 };

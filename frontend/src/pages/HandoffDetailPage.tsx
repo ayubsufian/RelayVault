@@ -239,7 +239,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {status === 'draft'
                 ? 'This draft is private until you share it.'
                 : status === 'viewed'
-                  ? 'This opening link has been used and cannot be opened again.'
+                  ? 'The shared link has been opened. RelayVault does not track which recipient opened it, and the link can no longer be used.'
                   : status === 'expired'
                     ? 'This handoff has expired. Its opening link no longer works.'
                     : handoff.sharedAt
