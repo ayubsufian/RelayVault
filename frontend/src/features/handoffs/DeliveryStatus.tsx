@@ -1,12 +1,44 @@
 import { formatDateTime } from '../../components/handoff/HandoffList';
 import type { RecipientDelivery } from '../../types';
 
-const labels: Record<RecipientDelivery['status'], string> = {
-  pending: 'Email queued',
-  processing: 'Sending email',
-  sent: 'Email sent',
-  failed: 'Email could not be sent',
+const deliveryStatuses: Record<
+  RecipientDelivery['status'],
+  { label: string; className: string }
+> = {
+  pending: {
+    label: 'Queued',
+    className: 'border-line bg-paper text-muted',
+  },
+  processing: {
+    label: 'Sending',
+    className: 'border-seal/50 bg-seal-pale text-ink',
+  },
+  sent: {
+    label: 'Sent',
+    className: 'border-relay/35 bg-relay-pale text-relay-deep',
+  },
+  failed: {
+    label: 'Could not be sent',
+    className: 'border-berry/30 bg-berry-pale text-berry-deep',
+  },
 };
+
+type StatusPresentation = { label: string; className: string };
+
+const openedStatus = {
+  label: 'Opened',
+  className: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep',
+};
+
+const unattributedOpenedStatus = {
+  ...openedStatus,
+  label: 'Opened (recipient unknown)',
+};
+
+const neutralStatus = (label: string) => ({
+  label,
+  className: 'border-line bg-white text-muted',
+});
 
 export const DeliveryStatus = ({
   recipientEmails,
@@ -38,55 +70,43 @@ export const DeliveryStatus = ({
     <ul className="mt-4 divide-y divide-line border-y border-line">
       {recipientEmails.map((email, recipientIndex) => {
         const recipient = deliveryByIndex.get(recipientIndex);
-        const linkStatus = !trackingEnabled
-          ? null
-          : handoffViewed && !hasTrackedRecipient
-            ? 'Link not tracked'
-            : viewedRecipientIndex === recipientIndex
-              ? 'Link opened'
-              : 'Link not opened';
-        const label = unavailable
-          ? 'Email status unavailable'
-          : notShared
-            ? 'Email not sent'
-            : recipient
-              ? labels[recipient.status]
-              : 'Email status unavailable';
+        let deliveryStatus: StatusPresentation;
+        if (unavailable || (!notShared && !recipient)) {
+          deliveryStatus = neutralStatus('Unavailable');
+        } else if (notShared) {
+          deliveryStatus = neutralStatus('Not shared');
+        } else if (recipient) {
+          deliveryStatus = deliveryStatuses[recipient.status];
+        } else {
+          deliveryStatus = neutralStatus('Unavailable');
+        }
+        const openedByRecipient = trackingEnabled && hasTrackedRecipient &&
+          viewedRecipientIndex === recipientIndex;
+        const openedRecipientUnknown = handoffViewed &&
+          (!trackingEnabled || !hasTrackedRecipient);
+        let status = deliveryStatus;
+        if (openedByRecipient) {
+          status = openedStatus;
+        } else if (openedRecipientUnknown) {
+          status = unattributedOpenedStatus;
+        }
         const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
         const detail = recipient?.status === 'processing' && recipient.nextAttemptAt
           ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
           : null;
-        const statusClass = unavailable || notShared
-          ? 'border-line bg-white text-muted'
-          : recipient?.status === 'failed'
-            ? 'border-berry/30 bg-berry-pale text-berry-deep'
-            : recipient?.status === 'sent'
-              ? 'border-relay/35 bg-relay-pale text-relay-deep'
-              : 'border-line bg-white text-muted';
-        const linkStatusClass = linkStatus === 'Link opened'
-          ? 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep'
-          : 'border-line bg-paper text-muted';
         return (
           <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0 flex-1">
               <span className="break-all text-sm leading-6 text-ink">{email}</span>
-              {linkStatus && (
-                <span className={[
-                  'mt-1 inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-medium leading-5',
-                  linkStatusClass,
-                ].join(' ')}>
-                  {linkStatus}
-                </span>
-              )}
             </div>
             <span className="inline-flex shrink-0 flex-wrap items-center justify-end gap-2">
               <span
                 className={[
                   'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5',
-                  statusClass,
+                  status.className,
                 ].join(' ')}
               >
-                {label}
+                {status.label}
               </span>
               {sentAt && <time dateTime={sentAt} className="text-xs leading-5 text-muted">{formatDateTime(sentAt)}</time>}
               {!sentAt && detail && <span className="text-xs leading-5 text-muted">{detail}</span>}

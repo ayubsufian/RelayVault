@@ -379,7 +379,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <h2 className="text-base font-semibold text-ink">Recipient status</h2>
+              <h2 className="text-base font-semibold text-ink">Email and link status</h2>
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
