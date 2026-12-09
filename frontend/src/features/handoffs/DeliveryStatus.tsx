@@ -72,11 +72,9 @@ export const DeliveryStatus = ({
           ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
           : null;
         return (
-          <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
-            <div className="min-w-0 flex-1">
-              <span className="break-all text-sm leading-6 text-ink">{email}</span>
-            </div>
-            <span className="inline-flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <li key={email} className="grid min-w-0 gap-2 py-4">
+            <span className="break-all text-sm leading-6 text-ink">{email}</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span
                 className={[
                   'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5',
@@ -85,10 +83,18 @@ export const DeliveryStatus = ({
               >
                 {status.label}
               </span>
-              {sentAt && <time dateTime={sentAt} className="text-xs leading-5 text-muted">{formatDateTime(sentAt)}</time>}
-              {openedAt && <time dateTime={openedAt} className="text-xs leading-5 text-muted">Opened {formatDateTime(openedAt)}</time>}
+              {sentAt && (
+                <time dateTime={sentAt} className="text-xs leading-5 text-muted">
+                  {openedAt ? `Sent ${formatDateTime(sentAt)}` : formatDateTime(sentAt)}
+                </time>
+              )}
+              {openedAt && (
+                <time dateTime={openedAt} className="text-xs leading-5 text-muted">
+                  Opened {formatDateTime(openedAt)}
+                </time>
+              )}
               {!sentAt && detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
-            </span>
+            </div>
           </li>
         );
       })}
