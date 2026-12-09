@@ -348,7 +348,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Opening limit</dt>
                     <dd className="text-sm leading-6 text-ink">
-                      {maxOpenCount} of {handoff.recipientEmails.length} recipient links
+                      {maxOpenCount} of {handoff.recipientEmails.length} links
                     </dd>
                   </div>
                 )}
@@ -356,7 +356,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Opened</dt>
                     <dd className="text-sm leading-6 text-ink">
-                      {openedRecipients.length} of {maxOpenCount} {maxOpenCount === 1 ? 'link' : 'links'} used
+                      {openedRecipients.length} of {maxOpenCount} {maxOpenCount === 1 ? 'link' : 'links'}
                       {openedRecipients.some((opened) => !Number.isInteger(opened.recipientIndex)) && (
                         <span className="text-muted"> · first opened {formatDateTime(handoff.viewedAt)}</span>
                       )}
