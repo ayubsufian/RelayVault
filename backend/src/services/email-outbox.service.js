@@ -56,6 +56,8 @@ const enqueueHandoffEmail = ({ handoffId, ...options }) =>
       title: options.title,
       redemptionUrl: options.redemptionUrl,
       expiresAt: options.expiresAt,
+      maxOpenCount: options.maxOpenCount,
+      recipientCount: options.recipientCount,
     },
   });
 
@@ -71,6 +73,8 @@ const enqueueHandoffEmails = async ({ recipientEmails, redemptionUrls, ...option
       recipientEmail,
       recipientIndex,
       redemptionUrl: redemptionUrls[recipientIndex],
+      maxOpenCount: options.maxOpenCount,
+      recipientCount: recipientEmails.length,
       idempotencyKey: `${options.idempotencyKey}:${recipientIndex}`,
     }));
   }

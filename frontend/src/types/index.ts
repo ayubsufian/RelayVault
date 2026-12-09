@@ -11,6 +11,8 @@ export interface Handoff {
   id: string;
   title: string;
   recipientEmails: string[];
+  maxOpenCount?: number;
+  openedRecipients?: OpenedRecipient[];
   expiresAt: string;
   status: HandoffStatus;
   viewedAt: string | null;
@@ -20,6 +22,11 @@ export interface Handoff {
   revokedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OpenedRecipient {
+  recipientIndex: number | null;
+  openedAt: string;
 }
 
 export type DeliveryStatus = 'pending' | 'processing' | 'sent' | 'failed';

@@ -46,6 +46,7 @@ export const schemas = {
     instructions: z.string().trim().min(1).max(20_000),
     recipientEmails: z.array(email).min(1).max(50).optional(),
     recipientEmail: email.optional(),
+    maxOpenCount: z.number().int().min(1).max(50).optional(),
     expiresAt: z.coerce.date(),
   }).strict().refine((value) => Boolean(value.recipientEmails || value.recipientEmail), {
     message: 'At least one recipient email is required', path: ['recipientEmails'],
@@ -57,6 +58,7 @@ export const schemas = {
     instructions: z.string().trim().min(1).max(20_000).optional(),
     recipientEmails: z.array(email).min(1).max(50).optional(),
     recipientEmail: email.optional(),
+    maxOpenCount: z.number().int().min(1).max(50).optional(),
     expiresAt: z.coerce.date().optional(),
   }).strict()
     .refine((value) => Object.keys(value).length > 0, { message: 'No editable fields were provided' })

@@ -96,7 +96,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
           <div className="flex items-center gap-3 border-b border-line pb-5">
             <p className="text-sm font-semibold text-relay">RelayVault</p>
             <span className="h-4 w-px bg-line" aria-hidden="true" />
-            <p className="text-sm text-muted">Opened once</p>
+            <p className="text-sm text-muted">Link opened</p>
           </div>
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
           <section aria-labelledby="instructions-heading" className="mt-7 border-l-4 border-seal bg-seal-pale px-4 py-5 sm:px-6">
@@ -150,7 +150,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       {state === 'ready' && (
         <>
           <Notice tone="warning" title="Before you open it">
-            Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires at the time set by the sender.
+            Opening this link reveals the instructions. Each recipient link can be used once, and the sender has set a limit on how many links can be opened. This link expires at the time set by the sender.
           </Notice>
           <Button className="mt-6 w-full" onClick={() => void openHandoff()}>Open handoff</Button>
         </>

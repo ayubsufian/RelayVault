@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../components/handoff/HandoffList';
-import type { RecipientDelivery } from '../../types';
+import type { OpenedRecipient, RecipientDelivery } from '../../types';
 
 const deliveryStatuses: Record<
   RecipientDelivery['status'],
@@ -30,11 +30,6 @@ const openedStatus = {
   className: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep',
 };
 
-const unattributedOpenedStatus = {
-  ...openedStatus,
-  label: 'Opened (recipient unknown)',
-};
-
 const neutralStatus = (label: string) => ({
   label,
   className: 'border-line bg-white text-muted',
@@ -46,28 +41,26 @@ export const DeliveryStatus = ({
   notShared,
   unavailable,
   trackingEnabled,
-  handoffViewed,
-  viewedRecipientIndex,
+  openedRecipients,
 }: {
   recipientEmails: string[];
   recipients: RecipientDelivery[];
   notShared: boolean;
   unavailable: boolean;
   trackingEnabled: boolean;
-  handoffViewed: boolean;
-  viewedRecipientIndex: number | null;
+  openedRecipients: OpenedRecipient[];
 }) => {
   const deliveryByIndex = new Map(
     recipients.map((recipient) => [recipient.recipientIndex, recipient]),
   );
-  const hasTrackedRecipient =
-    Number.isInteger(viewedRecipientIndex) &&
-    viewedRecipientIndex !== null &&
-    viewedRecipientIndex >= 0 &&
-    viewedRecipientIndex < recipientEmails.length;
+  const openedByIndex = new Map(
+    openedRecipients
+      .filter((opened) => Number.isInteger(opened.recipientIndex) && opened.recipientIndex !== null)
+      .map((opened) => [opened.recipientIndex as number, opened]),
+  );
 
   return (
-    <ul className="mt-4 divide-y divide-line border-y border-line">
+    <ul className="divide-y divide-line border-y border-line">
       {recipientEmails.map((email, recipientIndex) => {
         const recipient = deliveryByIndex.get(recipientIndex);
         let deliveryStatus: StatusPresentation;
@@ -80,22 +73,18 @@ export const DeliveryStatus = ({
         } else {
           deliveryStatus = neutralStatus('Unavailable');
         }
-        const openedByRecipient = trackingEnabled && hasTrackedRecipient &&
-          viewedRecipientIndex === recipientIndex;
-        const openedRecipientUnknown = handoffViewed &&
-          (!trackingEnabled || !hasTrackedRecipient);
+        const openedRecipient = trackingEnabled ? openedByIndex.get(recipientIndex) : undefined;
         let status = deliveryStatus;
-        if (openedByRecipient) {
+        if (openedRecipient) {
           status = openedStatus;
-        } else if (openedRecipientUnknown) {
-          status = unattributedOpenedStatus;
         }
         const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
+        const openedAt = openedRecipient?.openedAt;
         const detail = recipient?.status === 'processing' && recipient.nextAttemptAt
           ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
           : null;
         return (
-          <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
+          <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
             <div className="min-w-0 flex-1">
               <span className="break-all text-sm leading-6 text-ink">{email}</span>
             </div>
@@ -109,6 +98,7 @@ export const DeliveryStatus = ({
                 {status.label}
               </span>
               {sentAt && <time dateTime={sentAt} className="text-xs leading-5 text-muted">{formatDateTime(sentAt)}</time>}
+              {openedAt && <time dateTime={openedAt} className="text-xs leading-5 text-muted">Opened {formatDateTime(openedAt)}</time>}
               {!sentAt && detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
             </span>
           </li>

@@ -22,7 +22,7 @@ export const AuthLayout = ({
             A note, held for the right moment.
           </h1>
           <p className="mt-6 max-w-sm text-base leading-7 text-muted">
-            RelayVault sends the opening link to people you trust. Your instructions stay sealed until one person opens them.
+            RelayVault sends unique opening links to people you trust. You choose how many links can reveal your instructions.
           </p>
           <div className="mt-12 border-y border-line py-5">
             <div className="flex items-center gap-3 text-sm text-ink">

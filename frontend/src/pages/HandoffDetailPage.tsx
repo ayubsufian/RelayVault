@@ -7,6 +7,7 @@ import { LoadingState } from '../components/feedback/LoadingState';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { HandoffStatus } from '../components/handoff/HandoffStatus';
 import { DeliveryStatus } from '../features/handoffs/DeliveryStatus';
+import { openingPolicyDescription } from '../features/handoffs/opening-policy';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
@@ -102,13 +103,16 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
   }, [load, loadDelivery]);
 
   const status = useMemo(() => (handoff ? displayStatus(handoff) : null), [handoff]);
-  const viewedRecipientEmail =
-    handoff?.recipientTrackingEnabled && handoff.viewedRecipientIndex !== null
-      ? handoff.recipientEmails[handoff.viewedRecipientIndex] || null
-      : null;
+  const openedRecipients = handoff?.openedRecipients?.length
+    ? handoff.openedRecipients
+    : handoff?.viewedAt
+      ? [{ recipientIndex: handoff.viewedRecipientIndex, openedAt: handoff.viewedAt }]
+      : [];
+  const maxOpenCount = handoff?.maxOpenCount ?? 1;
   const availableToShare =
     Boolean(handoff) &&
     (status === 'draft' || status === 'active') &&
+    openedRecipients.length === 0 &&
     new Date(handoff?.expiresAt || 0).getTime() > Date.now();
 
   const doAction = async () => {
@@ -241,7 +245,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           <PageHeading
             title={handoff.title}
             description={handoff.recipientTrackingEnabled
-              ? 'Each recipient gets a unique link. The first link opened reveals the instructions and disables the others.'
+              ? openingPolicyDescription(maxOpenCount, handoff.recipientEmails.length)
               : status === 'active'
                 ? 'This handoff uses a shared link. Resend it to issue unique links and track which one is opened.'
                 : 'Instructions are shared through one-time opening links.'}
@@ -253,9 +257,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {status === 'draft'
                 ? 'This draft is private until you share it.'
                 : status === 'viewed'
-                  ? viewedRecipientEmail
-                    ? `The link sent to ${viewedRecipientEmail} was used. Links can be forwarded, so this identifies the link, not necessarily who opened it. Other links can no longer be used.`
-                    : 'This handoff was opened, but RelayVault could not identify which recipient link was used. The links can no longer be used.'
+                  ? openedRecipients.some((opened) => opened.recipientIndex === null)
+                    ? 'The opening limit was reached, but RelayVault could not identify which recipient link was used.'
+                    : `The opening limit was reached after ${openedRecipients.length} recipient ${openedRecipients.length === 1 ? 'link was' : 'links were'} used. Links can be forwarded, so this identifies the links used, not who opened them.`
                   : status === 'expired'
                     ? 'This handoff has expired. Its opening link no longer works.'
                     : handoff.sharedAt
@@ -338,10 +342,21 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.sharedAt)}</dd>
                   </div>
                 )}
+                <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                  <dt className="text-sm text-muted">Opening limit</dt>
+                  <dd className="text-sm leading-6 text-ink">
+                    {handoff.recipientTrackingEnabled
+                      ? `${maxOpenCount} of ${handoff.recipientEmails.length} links can reveal the instructions`
+                      : 'One opening link'}
+                  </dd>
+                </div>
                 {handoff.viewedAt && (
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Opened</dt>
-                    <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.viewedAt)}</dd>
+                    <dd className="text-sm leading-6 text-ink">
+                      {openedRecipients.length} of {maxOpenCount} {maxOpenCount === 1 ? 'link' : 'links'} used
+                      <span className="text-muted"> · first opened {formatDateTime(handoff.viewedAt)}</span>
+                    </dd>
                   </div>
                 )}
                 {handoff.revokedAt && (
@@ -379,24 +394,25 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <h2 className="text-base font-semibold text-ink">Email and link status</h2>
-              {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
-              {deliveryError !== null && (
-                <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
-                  {messageForError(deliveryError, 'Try again shortly.')}
-                </Notice>
-              )}
-              {!deliveryLoading && (
-                <DeliveryStatus
-                  recipientEmails={handoff.recipientEmails}
-                  recipients={delivery?.recipients || []}
-                  notShared={delivery?.status === 'not-shared'}
-                  unavailable={deliveryError !== null || delivery === null}
-                  trackingEnabled={handoff.recipientTrackingEnabled}
-                  handoffViewed={Boolean(handoff.viewedAt)}
-                  viewedRecipientIndex={handoff.viewedRecipientIndex}
-                />
-              )}
+              <h2 className="text-base font-semibold text-ink">Recipient status</h2>
+              <div className="mt-4 grid gap-4">
+                {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
+                {deliveryError !== null && (
+                  <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
+                    {messageForError(deliveryError, 'Try again shortly.')}
+                  </Notice>
+                )}
+                {!deliveryLoading && (
+                  <DeliveryStatus
+                    recipientEmails={handoff.recipientEmails}
+                    recipients={delivery?.recipients || []}
+                    notShared={delivery?.status === 'not-shared'}
+                    unavailable={deliveryError !== null || delivery === null}
+                    trackingEnabled={handoff.recipientTrackingEnabled}
+                    openedRecipients={openedRecipients}
+                  />
+                )}
+              </div>
             </aside>
           </div>
         </>
@@ -428,16 +444,20 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       >
         {action === 'share' ? (
           <p>
-            A unique link will be emailed to each of the {handoff?.recipientEmails.length || 0} recipients. The first link opened reveals the instructions; other links then stop working. This handoff expires {handoff ? formatDateTime(handoff.expiresAt) : ''}.
+            RelayVault will email each recipient a unique link. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} This handoff expires {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
         ) : action === 'resend' ? (
           <p>
-            RelayVault will email each recipient a new unique link. Previous links will stop working; the first new link opened reveals the instructions and disables the others.
+            RelayVault will email each recipient a new unique link. Previous links will stop working. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''}
           </p>
         ) : status === 'draft' ? (
           <p>This draft will no longer be shareable. You can’t undo this.</p>
         ) : status === 'active' ? (
-          <p>Recipients will no longer be able to open the link. You can’t undo this.</p>
+          <p>
+            {openedRecipients.length > 0
+              ? 'Unused links will stop working. Recipients who already opened a link may still have the instructions.'
+              : 'All recipient links will stop working. You can’t undo this.'}
+          </p>
         ) : status === 'viewed' ? (
           <p>This handoff has already been opened. Revoking it can’t undo access to the instructions.</p>
         ) : (

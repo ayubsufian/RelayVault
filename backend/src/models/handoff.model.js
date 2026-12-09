@@ -26,6 +26,13 @@ const handoffSchema = new Schema(
       trim: true,
       maxlength: 254,
     },
+    maxOpenCount: {
+      type: Number,
+      min: 1,
+      max: 50,
+      default: 1,
+      validate: Number.isInteger,
+    },
     expiresAt: {
       type: Date,
       required: true,
@@ -47,6 +54,20 @@ const handoffSchema = new Schema(
       max: 49,
       default: null,
       validate: (value) => value === null || Number.isInteger(value),
+    },
+    openedRecipients: {
+      type: [{
+        _id: false,
+        recipientIndex: {
+          type: Number,
+          min: 0,
+          max: 49,
+          default: null,
+          validate: (value) => value === null || Number.isInteger(value),
+        },
+        openedAt: { type: Date, required: true },
+      }],
+      default: [],
     },
     recipientTrackingEnabled: {
       type: Boolean,

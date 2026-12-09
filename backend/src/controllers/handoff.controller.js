@@ -19,6 +19,7 @@ const createHandoff = async (req, res) => {
     title: body.title,
     instructions: body.instructions,
     recipientEmails: body.recipientEmails ?? body.recipientEmail,
+    maxOpenCount: body.maxOpenCount,
     expiresAt: body.expiresAt,
   });
 

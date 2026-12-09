@@ -9,6 +9,7 @@ import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
 import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
 import { RecipientEmailField } from './RecipientEmailField';
+import { openingPolicyDescription } from './opening-policy';
 import type { Handoff } from '../../types';
 
 const localDateTimeValue = (value: string) => {
@@ -37,6 +38,7 @@ export const HandoffEditor = ({
   const [instructions, setInstructions] = useState('');
   const [recipients, setRecipients] = useState<string[]>([]);
   const [recipientInput, setRecipientInput] = useState('');
+  const [maxOpenCount, setMaxOpenCount] = useState(1);
   const [expiresAt, setExpiresAt] = useState(initialExpiry());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestError, setRequestError] = useState<unknown>(null);
@@ -49,12 +51,14 @@ export const HandoffEditor = ({
     if (mode !== 'edit' || !handoff) return;
     setTitle(handoff.title);
     setRecipients(handoff.recipientEmails);
+    setMaxOpenCount(handoff.maxOpenCount ?? 1);
     setRecipientInput('');
     setExpiresAt(localDateTimeValue(handoff.expiresAt));
     setFormReady(true);
   }, [mode, handoff]);
 
   const recipientText = [...recipients, recipientInput].join('\n');
+  const parsedRecipients = normalizeRecipients(recipientText);
   const validation = useMemo(
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
     [title, instructions, recipientText, expiresAt, mode],
@@ -72,7 +76,6 @@ export const HandoffEditor = ({
     setSaved(false);
     setErrors(validation);
     if (Object.values(validation).some(Boolean)) return;
-    const parsedRecipients = normalizeRecipients(recipientText);
     const expiryIso = new Date(expiresAt).toISOString();
     setBusy(true);
     try {
@@ -84,6 +87,7 @@ export const HandoffEditor = ({
             title: title.trim(),
             instructions: instructions.trim(),
             recipientEmails: parsedRecipients.emails,
+            maxOpenCount,
             expiresAt: expiryIso,
           },
         });
@@ -98,6 +102,7 @@ export const HandoffEditor = ({
       if (parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n')) {
         updates.recipientEmails = parsedRecipients.emails;
       }
+      if (maxOpenCount !== (handoff.maxOpenCount ?? 1)) updates.maxOpenCount = maxOpenCount;
       if (new Date(expiryIso).getTime() !== new Date(handoff.expiresAt).getTime()) {
         updates.expiresAt = expiryIso;
       }
@@ -189,6 +194,7 @@ export const HandoffEditor = ({
         inputValue={recipientInput}
         onEmailsChange={(emails) => {
           setRecipients(emails);
+          setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
           setErrors((current) => ({ ...current, recipients: '' }));
         }}
         onInputValueChange={(value) => {
@@ -197,6 +203,28 @@ export const HandoffEditor = ({
         }}
         error={errors.recipients}
       />
+      <div className="grid max-w-xl gap-1.5">
+        <label htmlFor="handoff-open-limit" className="text-sm font-semibold text-ink">
+          How many recipient links can reveal the instructions?
+        </label>
+        <select
+          id="handoff-open-limit"
+          value={maxOpenCount}
+          disabled={recipients.length === 0}
+          onChange={(event) => setMaxOpenCount(Number(event.target.value))}
+          aria-describedby="handoff-open-limit-hint"
+          className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
+        >
+          {Array.from({ length: Math.max(1, recipients.length) }, (_, index) => index + 1).map((count) => (
+            <option key={count} value={count}>
+              {count} {count === 1 ? 'link' : 'links'}
+            </option>
+          ))}
+        </select>
+        <p id="handoff-open-limit-hint" className="text-sm leading-5 text-muted">
+          {openingPolicyDescription(maxOpenCount, recipients.length)}
+        </p>
+      </div>
       <Field
         label="Expires on"
         type="datetime-local"

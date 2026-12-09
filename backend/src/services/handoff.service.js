@@ -28,6 +28,29 @@ const validateEmails = (emails) => {
   }
 };
 const getRecipientEmails = (handoff) => handoff.recipientEmails?.length ? handoff.recipientEmails : [handoff.recipientEmail];
+const getOpeningLimit = (handoff) => Number.isInteger(handoff.maxOpenCount) ? handoff.maxOpenCount : 1;
+const getOpenedRecipients = (handoff) => {
+  if (Array.isArray(handoff.openedRecipients) && handoff.openedRecipients.length) {
+    return handoff.openedRecipients;
+  }
+  if (handoff.viewedAt) {
+    return [{
+      recipientIndex: Number.isInteger(handoff.viewedRecipientIndex)
+        ? handoff.viewedRecipientIndex
+        : null,
+      openedAt: handoff.viewedAt,
+    }];
+  }
+  return [];
+};
+const validateOpeningLimit = (maxOpenCount, recipientCount) => {
+  if (!Number.isInteger(maxOpenCount) || maxOpenCount < 1 || maxOpenCount > recipientCount) {
+    throw new ServiceError(
+      'The opening limit must be between 1 and the number of recipients',
+      'HANDOFF_VALIDATION_FAILED',
+    );
+  }
+};
 
 const assertOwnerId = (ownerId) => {
   if (!isValidId(ownerId))
@@ -59,7 +82,7 @@ const parseFutureExpiry = (value) => {
 
 const getEffectiveStatus = (handoff) => {
   if (handoff.status === 'revoked') return 'revoked';
-  if (handoff.viewedAt) return 'viewed';
+  if (handoff.status === 'viewed' || getOpenedRecipients(handoff).length >= getOpeningLimit(handoff)) return 'viewed';
   if (handoff.expiresAt <= new Date()) return 'expired';
   return handoff.status;
 };
@@ -68,6 +91,11 @@ const toOwnerResponse = (handoff) => ({
   id: handoff._id,
   title: handoff.title,
   recipientEmails: getRecipientEmails(handoff),
+  maxOpenCount: getOpeningLimit(handoff),
+  openedRecipients: getOpenedRecipients(handoff).map(({ recipientIndex, openedAt }) => ({
+    recipientIndex: Number.isInteger(recipientIndex) ? recipientIndex : null,
+    openedAt,
+  })),
   expiresAt: handoff.expiresAt,
   status: getEffectiveStatus(handoff),
   viewedAt: handoff.viewedAt,
@@ -107,6 +135,7 @@ const createHandoffService = async ({
   title,
   instructions,
   recipientEmails,
+  maxOpenCount = 1,
   expiresAt,
 }) => {
   assertOwnerId(ownerId);
@@ -130,6 +159,7 @@ const createHandoffService = async ({
     );
   }
   validateEmails(normalizedEmails);
+  validateOpeningLimit(maxOpenCount, normalizedEmails.length);
 
   const dbSession = await mongoose.startSession();
   let handoff;
@@ -142,6 +172,7 @@ const createHandoffService = async ({
           title: normalizedTitle,
           instructionsEncrypted: encryptHandoff(normalizedInstructions),
           recipientEmails: normalizedEmails,
+          maxOpenCount,
           expiresAt: parseFutureExpiry(expiresAt),
           status: 'draft',
         }],
@@ -243,6 +274,16 @@ const updateHandoffService = async (ownerId, handoffId, updates) => {
   }
   if (updates.expiresAt !== undefined)
     updateData.expiresAt = parseFutureExpiry(updates.expiresAt);
+  const nextRecipientCount = updates.recipientEmails === undefined
+    ? getRecipientEmails(handoff).length
+    : updateData.recipientEmails.length;
+  const nextOpeningLimit = updates.maxOpenCount === undefined
+    ? getOpeningLimit(handoff)
+    : updates.maxOpenCount;
+  if (updates.recipientEmails !== undefined || updates.maxOpenCount !== undefined) {
+    validateOpeningLimit(nextOpeningLimit, nextRecipientCount);
+  }
+  if (updates.maxOpenCount !== undefined) updateData.maxOpenCount = nextOpeningLimit;
   if (Object.keys(updateData).length === 0) {
     throw new ServiceError(
       'No editable fields were provided',
@@ -271,7 +312,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
 
   if (!handoff)
     throw new ServiceError('Handoff not found', 'HANDOFF_NOT_FOUND');
-  if (!['draft', 'active'].includes(handoff.status) || handoff.viewedAt) {
+  if (!['draft', 'active'].includes(handoff.status) || handoff.viewedAt || getOpenedRecipients(handoff).length >= getOpeningLimit(handoff)) {
     throw new ServiceError(
       'This handoff cannot be shared',
       'HANDOFF_SHARE_CONFLICT',
@@ -286,6 +327,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
   }
 
   const recipientEmails = getRecipientEmails(handoff);
+  const maxOpenCount = getOpeningLimit(handoff);
   const recipientTokens = recipientEmails.map((_, recipientIndex) => {
     const rawToken = createRawHandoffToken();
     return { recipientIndex, rawToken, tokenHash: hashToken(rawToken) };
@@ -316,6 +358,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
           `${env.clientUrl}/redeem/${encodeURIComponent(rawToken)}`,
         ),
         expiresAt: handoff.expiresAt,
+        maxOpenCount,
         idempotencyKey: `${handoff._id}:${tokenBatchKey}`,
         dbSession,
       });
@@ -328,12 +371,17 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
           viewedAt: null,
           status: { $in: ['draft', 'active'] },
           expiresAt: { $gt: new Date() },
+          $expr: {
+            $lt: [
+              { $size: { $ifNull: ['$openedRecipients', []] } },
+              { $ifNull: ['$maxOpenCount', 1] },
+            ],
+          },
         },
         {
           $set: {
             status: 'active',
             sharedAt: new Date(),
-            viewedRecipientIndex: null,
             recipientTrackingEnabled: true,
           },
         },
@@ -406,6 +454,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
   const dbSession = await mongoose.startSession();
   let handoff;
   let instructions;
+  let redeemedAt;
 
   try {
     await dbSession.withTransaction(async () => {
@@ -424,23 +473,50 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
         throw new ServiceError('Invalid or unavailable handoff', 'HANDOFF_UNAVAILABLE');
       }
 
+      const openedAt = new Date();
+      redeemedAt = openedAt;
+      const openCount = { $size: { $ifNull: ['$openedRecipients', []] } };
+      const openingLimit = { $ifNull: ['$maxOpenCount', 1] };
+      const handoffFilter = {
+        _id: token.handoffId,
+        status: { $in: ['draft', 'active'] },
+        expiresAt: { $gt: openedAt },
+        $expr: { $lt: [openCount, openingLimit] },
+      };
+      if (Number.isInteger(token.recipientIndex)) {
+        handoffFilter['openedRecipients.recipientIndex'] = { $ne: token.recipientIndex };
+      }
       handoff = await Handoff.findOneAndUpdate(
-        {
-          _id: token.handoffId,
-          viewedAt: null,
-          status: { $in: ['draft', 'active'] },
-          expiresAt: { $gt: new Date() },
-        },
-        {
+        handoffFilter,
+        [{
           $set: {
-            viewedAt: new Date(),
-            viewedRecipientIndex: Number.isInteger(token.recipientIndex)
-              ? token.recipientIndex
-              : null,
-            status: 'viewed',
+            openedRecipients: {
+              $concatArrays: [
+                { $ifNull: ['$openedRecipients', []] },
+                [{
+                  recipientIndex: Number.isInteger(token.recipientIndex) ? token.recipientIndex : null,
+                  openedAt,
+                }],
+              ],
+            },
+            viewedAt: { $ifNull: ['$viewedAt', openedAt] },
+            viewedRecipientIndex: {
+              $ifNull: [
+                '$viewedRecipientIndex',
+                Number.isInteger(token.recipientIndex) ? token.recipientIndex : null,
+              ],
+            },
+            status: {
+              $cond: [
+                { $gte: [{ $add: [openCount, 1] }, openingLimit] },
+                'viewed',
+                'active',
+              ],
+            },
+            updatedAt: openedAt,
           },
-        },
-        { returnDocument: 'after', session: dbSession },
+        }],
+        { returnDocument: 'after', session: dbSession, timestamps: false },
       );
 
       if (!handoff) {
@@ -467,7 +543,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
     title: handoff.title,
     instructions,
     expiresAt: handoff.expiresAt,
-    viewedAt: handoff.viewedAt,
+    viewedAt: redeemedAt,
   };
 };
 

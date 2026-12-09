@@ -133,7 +133,7 @@ export const DashboardPage = () => {
     <AppShell>
       <PageHeading
         title="Your handoffs"
-        description="A sealed note goes to chosen people and opens once, before its expiry."
+        description="Choose who receives each handoff and how many recipient links can reveal it."
         action={state === 'ready' && handoffs.length > 0 ? (
           <Button onClick={() => navigate('/app/handoffs/new')}>Create handoff</Button>
         ) : undefined}

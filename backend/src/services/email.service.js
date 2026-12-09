@@ -182,7 +182,7 @@ const sendMfaChangedEmail = async (email, action, options = {}) => {
 
 const sendHandoffEmail = async (
   email,
-  { title, redemptionUrl, expiresAt, idempotencyKey },
+  { title, redemptionUrl, expiresAt, maxOpenCount = 1, recipientCount = 1, idempotencyKey },
 ) => {
   const expiryDate = new Date(expiresAt);
   const expiryDateText = new Intl.DateTimeFormat('en-US', {
@@ -197,6 +197,12 @@ const sendHandoffEmail = async (
   const safeTitle = escapeHtml(title);
   const safeRedemptionUrl = escapeHtml(redemptionUrl);
   const safeExpiryText = escapeHtml(expiryText);
+  const openingPolicy = maxOpenCount >= recipientCount
+    ? 'Each recipient link can reveal the instructions once.'
+    : maxOpenCount === 1
+      ? 'Each link works once. The first link opened reveals the instructions; all remaining links then stop working.'
+      : `Each link works once. The first ${maxOpenCount} links opened can reveal the instructions; all remaining links stop working when the limit is reached.`;
+  const safeOpeningPolicy = escapeHtml(openingPolicy);
 
   return sendBrevoEmail({
     to: email,
@@ -207,14 +213,14 @@ const sendHandoffEmail = async (
       `Title: ${title}`,
       `Open the handoff: ${redemptionUrl}`,
       '',
-      `Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires ${expiryText}.`,
+      `${openingPolicy} This link expires ${expiryText}.`,
       'Do not forward this link. RelayVault will never ask for your password through this email.',
     ].join('\n'),
     htmlContent: `
       <p>Someone shared a secure RelayVault handoff with you.</p>
       <p><strong>Title:</strong> ${safeTitle}</p>
       <p><a href="${safeRedemptionUrl}">Open the handoff</a></p>
-      <p>Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires ${safeExpiryText}.</p>
+      <p>${safeOpeningPolicy} This link expires ${safeExpiryText}.</p>
       <p>Do not forward this link. RelayVault will never ask for your password through this email.</p>
     `,
     idempotencyKey,
