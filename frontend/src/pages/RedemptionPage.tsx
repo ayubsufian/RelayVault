@@ -138,7 +138,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       heading={title}
       introduction={
         state === 'ready'
-          ? 'The person who shared this handoff chose you to receive it.'
+          ? 'Someone shared this handoff with you.'
           : state === 'invalid'
             ? 'Check that you have the complete opening link. Ask the sender to share a new one if this link is incomplete.'
             : state === 'unavailable'
@@ -150,8 +150,8 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     >
       {state === 'ready' && (
         <>
-          <Notice tone="warning" title="Opening uses the link once">
-            The sender chose an expiry for this link. It will stop working at that time. The instructions will appear here, and the link cannot be used again.
+          <Notice tone="warning" title="Before you open it">
+            Anyone with this link can open the instructions once. It expires at the time set by the sender.
           </Notice>
           <Button className="mt-6 w-full" onClick={() => void openHandoff()}>Open handoff</Button>
         </>

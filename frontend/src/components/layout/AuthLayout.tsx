@@ -38,7 +38,6 @@ export const AuthLayout = ({
       </aside>
       <section className="flex min-w-0 items-center px-5 pb-12 sm:px-9 lg:px-12 xl:px-20">
         <div className="mx-auto w-full max-w-md py-8">
-          <p className="mb-3 hidden text-sm font-semibold text-relay lg:block">RelayVault</p>
           <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">{heading}</h2>
           <p className="mt-3 mb-8 max-w-md text-sm leading-6 text-muted">{introduction}</p>
           {children}
