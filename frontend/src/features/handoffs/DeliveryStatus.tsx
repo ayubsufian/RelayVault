@@ -2,10 +2,10 @@ import { formatDateTime } from '../../components/handoff/HandoffList';
 import type { RecipientDelivery } from '../../types';
 
 const labels: Record<RecipientDelivery['status'], string> = {
-  pending: 'Queued',
-  processing: 'Sending',
-  sent: 'Sent',
-  failed: 'Could not send',
+  pending: 'Email queued',
+  processing: 'Sending email',
+  sent: 'Email sent',
+  failed: 'Email could not be sent',
 };
 
 export const DeliveryStatus = ({
@@ -46,12 +46,12 @@ export const DeliveryStatus = ({
               ? 'Link opened'
               : 'Link not opened';
         const label = unavailable
-          ? 'Unavailable'
+          ? 'Email status unavailable'
           : notShared
-            ? 'Not sent'
+            ? 'Email not sent'
             : recipient
               ? labels[recipient.status]
-              : 'Status unavailable';
+              : 'Email status unavailable';
         const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
         const detail = recipient?.status === 'processing' && recipient.nextAttemptAt
           ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
