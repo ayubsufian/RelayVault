@@ -16,8 +16,12 @@ import { displayStatus, formatDateTime } from '../components/handoff/HandoffList
 
 type Delivery = { status?: 'not-shared'; recipients?: RecipientDelivery[] };
 type DialogAction = 'share' | 'resend' | 'revoke' | null;
-const shareSuccessMessage = 'A unique opening link has been queued for each recipient.';
-const resendSuccessMessage = 'New unique opening links have been queued. Previous links no longer work.';
+const recipientCountLabel = (count: number) =>
+  `${count} ${count === 1 ? 'recipient' : 'recipients'}`;
+const shareSuccessMessage = (count: number) =>
+  `Handoff shared. Opening links queued for ${recipientCountLabel(count)}.`;
+const resendSuccessMessage = (count: number) =>
+  `Handoff resent. New links queued for ${recipientCountLabel(count)}; previous links no longer work.`;
 
 export const HandoffDetailPage = ({ id }: { id: string }) => {
   const session = useSession();
@@ -128,9 +132,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       setHandoff(result.handoff);
       setActionNotice(
         action === 'share'
-          ? shareSuccessMessage
+          ? shareSuccessMessage(handoff.recipientEmails.length)
           : action === 'resend'
-            ? resendSuccessMessage
+            ? resendSuccessMessage(handoff.recipientEmails.length)
             : 'Handoff revoked. Its opening link no longer works.',
       );
       setAction(null);
@@ -152,7 +156,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           setActionError(null);
           setFailedAction(null);
           setActionErrorGuidance(null);
-          setActionNotice(shareSuccessMessage);
+          setActionNotice(shareSuccessMessage(currentState.handoff.recipientEmails.length));
         } else if (action === 'revoke' && currentState.handoff?.status === 'revoked') {
           setActionError(null);
           setFailedAction(null);
@@ -200,7 +204,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         setActionError(null);
         setFailedAction(null);
         setActionErrorGuidance(null);
-        setActionNotice(shareSuccessMessage);
+        setActionNotice(shareSuccessMessage(currentState.handoff.recipientEmails.length));
       } else if (failedAction === 'share' && currentState.handoff.status === 'draft' && currentState.delivery.status === 'not-shared') {
         setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
       } else if (failedAction === 'revoke' && currentState.handoff.status === 'revoked') {
@@ -375,7 +379,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <h2 className="text-base font-semibold text-ink">Email delivery</h2>
+              <h2 className="text-base font-semibold text-ink">Recipient status</h2>
               {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
               {deliveryError !== null && (
                 <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
