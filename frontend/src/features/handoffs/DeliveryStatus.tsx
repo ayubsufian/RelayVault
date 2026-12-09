@@ -68,13 +68,13 @@ export const DeliveryStatus = ({
         const status = openedRecipient ? openedStatus : deliveryStatus;
         const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
         const openedAt = openedRecipient?.openedAt;
-        const detail = recipient?.status === 'processing' && recipient.nextAttemptAt
-          ? 'Next attempt ' + formatDateTime(recipient.nextAttemptAt)
+        const nextAttemptAt = recipient?.status === 'processing'
+          ? recipient.nextAttemptAt
           : null;
         return (
-          <li key={email} className="grid min-w-0 gap-2 py-4">
+          <li key={email} className="min-w-0 py-4">
             <span className="break-all text-sm leading-6 text-ink">{email}</span>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="mt-2 grid justify-items-start gap-2">
               <span
                 className={[
                   'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5',
@@ -83,17 +83,19 @@ export const DeliveryStatus = ({
               >
                 {status.label}
               </span>
-              {sentAt && (
-                <time dateTime={sentAt} className="text-xs leading-5 text-muted">
-                  {openedAt ? `Sent ${formatDateTime(sentAt)}` : formatDateTime(sentAt)}
-                </time>
+              {(sentAt || openedAt || nextAttemptAt) && (
+                <div className="grid gap-1 text-xs leading-5 text-muted">
+                  {sentAt && (
+                    <p>Sent <time dateTime={sentAt}>{formatDateTime(sentAt)}</time></p>
+                  )}
+                  {openedAt && (
+                    <p>Opened <time dateTime={openedAt}>{formatDateTime(openedAt)}</time></p>
+                  )}
+                  {!sentAt && nextAttemptAt && (
+                    <p>Next attempt <time dateTime={nextAttemptAt}>{formatDateTime(nextAttemptAt)}</time></p>
+                  )}
+                </div>
               )}
-              {openedAt && (
-                <time dateTime={openedAt} className="text-xs leading-5 text-muted">
-                  Opened {formatDateTime(openedAt)}
-                </time>
-              )}
-              {!sentAt && detail && <span className="text-xs leading-5 text-muted">{detail}</span>}
             </div>
           </li>
         );

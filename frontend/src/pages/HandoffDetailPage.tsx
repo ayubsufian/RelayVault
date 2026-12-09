@@ -357,7 +357,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <dt className="text-sm text-muted">Opened</dt>
                     <dd className="text-sm leading-6 text-ink">
                       {openedRecipients.length} of {maxOpenCount} {maxOpenCount === 1 ? 'link' : 'links'} used
-                      <span className="text-muted"> · first opened {formatDateTime(handoff.viewedAt)}</span>
+                      {openedRecipients.some((opened) => !Number.isInteger(opened.recipientIndex)) && (
+                        <span className="text-muted"> · first opened {formatDateTime(handoff.viewedAt)}</span>
+                      )}
                     </dd>
                   </div>
                 )}
@@ -399,6 +401,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               <h2 className="text-base font-semibold text-ink">
                 {handoff.sharedAt ? 'Recipient status' : 'Recipients'}
               </h2>
+              {handoff.sharedAt && handoff.recipientTrackingEnabled && (
+                <p className="mt-2 text-sm leading-6 text-muted">
+                  Status shows whether the link sent to each address was opened; a forwarded link may be opened by someone else.
+                </p>
+              )}
               <div className="mt-4 grid gap-4">
                 {handoff.sharedAt ? (
                   <>
