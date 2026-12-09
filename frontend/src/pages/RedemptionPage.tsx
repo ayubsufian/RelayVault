@@ -116,7 +116,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             </div>
           </dl>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button tone="quiet" onClick={() => navigate('/')}>Close handoff</Button>
+            <Button tone="secondary" onClick={() => navigate('/login')}>Go to sign-in</Button>
           </div>
         </article>
       </main>
@@ -171,7 +171,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                 : messageForError(error, 'RelayVault could not reach the service.')}
           </Notice>
           {state === 'network-error' && <Button className="mt-5" onClick={() => void openHandoff()}>Try again</Button>}
-          <Button tone="quiet" className="mt-5" onClick={() => navigate('/')}>Close</Button>
+          <Button tone="secondary" className="mt-5" onClick={() => navigate('/login')}>Go to sign-in</Button>
         </>
       )}
     </AuthLayout>
