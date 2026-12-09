@@ -239,7 +239,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {status === 'draft'
                 ? 'This draft is private until you share it.'
                 : status === 'viewed'
-                  ? 'This handoff was opened once on ' + formatDateTime(handoff.viewedAt || handoff.updatedAt) + '. Its link cannot be used again.'
+                  ? 'This opening link has been used and cannot be opened again.'
                   : status === 'expired'
                     ? 'This handoff has expired. Its opening link no longer works.'
                     : handoff.sharedAt
@@ -326,7 +326,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                       <dt className="text-sm text-muted">Opened</dt>
                       <dd className="text-sm leading-6 text-ink">
-                        {handoff.viewedAt ? 'Opened once · ' + formatDateTime(handoff.viewedAt) : 'Not opened'}
+                        {handoff.viewedAt ? formatDateTime(handoff.viewedAt) : 'Not opened'}
                       </dd>
                     </div>
                   </>
