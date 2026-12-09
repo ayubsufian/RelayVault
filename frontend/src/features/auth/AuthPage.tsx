@@ -213,6 +213,11 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
     window.location.assign(`${getApiBaseUrl()}/auth/google`);
   };
 
+  const errorMessage =
+    view === 'login' && error instanceof ApiError && error.status >= 500
+      ? 'Try signing in again. If the problem persists, contact support.'
+      : messageForError(error);
+
   if (view === 'verify') {
     return <EmailVerificationPage token={token} />;
   }
@@ -249,13 +254,15 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         </Notice>
       )}
       {error !== null && (
-        <Notice
-          tone="error"
-          title={view === 'login' ? 'Sign-in could not continue' : 'Request could not be completed'}
-          requestId={error instanceof ApiError ? error.requestId : undefined}
-        >
-          {messageForError(error)}
-        </Notice>
+        <div className="mb-5">
+          <Notice
+            tone="error"
+            title={view === 'login' ? 'Sign-in could not continue' : 'Request could not be completed'}
+            requestId={error instanceof ApiError ? error.requestId : undefined}
+          >
+            {errorMessage}
+          </Notice>
+        </div>
       )}
 
       {view === 'login' && (
