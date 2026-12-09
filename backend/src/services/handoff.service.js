@@ -305,7 +305,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
           tokenHash,
           expiresAt: handoff.expiresAt,
         })),
-        { session: dbSession },
+        { session: dbSession, ordered: true },
       );
 
       await enqueueHandoffEmails({
