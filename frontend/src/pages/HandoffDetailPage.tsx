@@ -229,7 +229,18 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
   return (
     <AppShell>
       <div className="mb-5">
-        <Button tone="quiet" size="small" onClick={() => navigate('/app')}>← Your handoffs</Button>
+        <a
+          href="/app"
+          onClick={(event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigate('/app');
+          }}
+          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-white hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
+        >
+          <span aria-hidden="true">←</span>
+          <span>Your handoffs</span>
+        </a>
       </div>
       {loading && <LoadingState label="Loading handoff details" />}
       {error !== null && (
@@ -254,19 +265,28 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             action={<HandoffStatus status={status} />}
           />
 
-          {status !== 'active' && (
+          {status === 'viewed' ? (
+            <div className="mb-6 max-w-3xl">
+              <Notice
+                tone="warning"
+                title={handoff.recipientTrackingEnabled ? 'Opening limit reached' : 'Handoff opened'}
+              >
+                {!handoff.recipientTrackingEnabled
+                  ? 'The shared link was used. Because it can be forwarded, RelayVault cannot confirm who opened it.'
+                  : openedRecipients.some((opened) => !Number.isInteger(opened.recipientIndex))
+                    ? 'RelayVault could not identify which recipient links were used. Links can be forwarded, so link activity cannot confirm who opened them.'
+                    : 'Link activity shows which recipient links were used, not who opened them. Links can be forwarded.'}
+              </Notice>
+            </div>
+          ) : status !== 'active' && (
             <p className="mb-6 max-w-3xl text-sm leading-6 text-muted">
               {status === 'draft'
                 ? 'This draft is private until you share it.'
-                : status === 'viewed'
-                  ? openedRecipients.some((opened) => opened.recipientIndex === null)
-                    ? 'The opening limit was reached, but RelayVault could not identify which recipient link was used.'
-                    : `The opening limit was reached after ${openedRecipients.length} recipient ${openedRecipients.length === 1 ? 'link was' : 'links were'} used. Links can be forwarded, so this identifies the links used, not who opened them.`
-                  : status === 'expired'
-                    ? 'This handoff has expired. Its opening link no longer works.'
-                    : handoff.sharedAt
-                      ? 'This handoff was revoked. Its opening link no longer works.'
-                      : 'This draft was revoked and can no longer be shared.'}
+                : status === 'expired'
+                  ? 'This handoff has expired. Its opening link no longer works.'
+                  : handoff.sharedAt
+                    ? 'This handoff was revoked. Its opening link no longer works.'
+                    : 'This draft was revoked and can no longer be shared.'}
             </p>
           )}
           {actionNotice && status !== 'revoked' && <div className="mb-6"><Notice tone="success">{actionNotice}</Notice></div>}
@@ -401,7 +421,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               <h2 className="text-base font-semibold text-ink">
                 {handoff.sharedAt ? 'Recipient status' : 'Recipients'}
               </h2>
-              {handoff.sharedAt && handoff.recipientTrackingEnabled && (
+              {handoff.sharedAt && handoff.recipientTrackingEnabled && status !== 'viewed' && (
                 <p className="mt-2 text-sm leading-6 text-muted">
                   Status shows whether the link sent to each address was opened; a forwarded link may be opened by someone else.
                 </p>
