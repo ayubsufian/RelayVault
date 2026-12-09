@@ -144,7 +144,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
               ? 'The link may have expired, been revoked, or already been opened. Contact the sender if you still need the instructions.'
               : state === 'open-error'
                 ? 'RelayVault could not decrypt the instructions. Contact the sender for help; the link may still be available.'
-                : 'Check your connection and try again. If the problem continues, contact the sender.'
+                : 'If the handoff still won’t open after you try again, contact the sender.'
       }
     >
       {state === 'ready' && (
@@ -158,20 +158,20 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       {state !== 'ready' && (
         <>
           <Notice
-            tone={state === 'open-error' ? 'error' : 'warning'}
-            title={title}
+            tone={state === 'open-error' || state === 'network-error' ? 'error' : 'warning'}
             requestId={error?.requestId}
           >
             {state === 'unavailable'
-              ? 'An unavailable link can no longer be opened. The API does not return which of these states caused it.'
+              ? 'This link can no longer be used.'
               : state === 'open-error'
                 ? 'The instructions could not be decrypted. The opening did not complete, so the link may still be available.'
                 : state === 'invalid'
-                  ? 'No instructions have been shown. Ask the sender to check the link.'
-                : messageForError(error, 'RelayVault could not reach the service.')}
+                  ? 'No instructions were shown. Ask the sender to check the link.'
+                  : messageForError(error, 'RelayVault could not reach the service. Check your connection and try again.')}
           </Notice>
-          {state === 'network-error' && <Button className="mt-5" onClick={() => void openHandoff()}>Try again</Button>}
-          <Button tone="secondary" className="mt-5" onClick={() => navigate('/login')}>Go to sign-in</Button>
+          {state === 'network-error' && (
+            <Button className="mt-5 w-full" onClick={() => void openHandoff()}>Try again</Button>
+          )}
         </>
       )}
     </AuthLayout>
