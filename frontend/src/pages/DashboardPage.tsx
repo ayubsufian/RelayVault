@@ -34,9 +34,9 @@ export const EmptyDashboardState = () => (
       <div className="mx-auto grid h-16 w-16 place-items-center rounded-panel border border-seal/60 bg-seal-pale">
         <SealMark />
       </div>
-      <h2 className="mt-6 font-display text-2xl text-ink">Nothing prepared yet</h2>
+      <h2 className="mt-6 font-display text-2xl text-ink">No handoffs yet</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
-        Write the instructions someone may need, choose the recipients, and set a time for the handoff to expire.
+        Add instructions and set an expiry to prepare your first handoff.
       </p>
       <Button className="mt-6" onClick={() => navigate('/app/handoffs/new')}>Create handoff</Button>
     </div>

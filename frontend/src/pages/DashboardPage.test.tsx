@@ -7,7 +7,7 @@ describe('empty dashboard state', () => {
   it('explains how to prepare a first handoff and offers an accessible create action', () => {
     render(<EmptyDashboardState />);
 
-    expect(screen.getByRole('heading', { name: 'Nothing prepared yet' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'No handoffs yet' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create handoff' })).toBeTruthy();
   });
 
