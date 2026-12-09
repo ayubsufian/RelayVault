@@ -516,7 +516,7 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
             updatedAt: openedAt,
           },
         }],
-        { returnDocument: 'after', session: dbSession, timestamps: false },
+        { returnDocument: 'after', session: dbSession, timestamps: false, updatePipeline: true },
       );
 
       if (!handoff) {
