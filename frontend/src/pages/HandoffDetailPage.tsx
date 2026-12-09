@@ -246,9 +246,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             title={handoff.title}
             description={handoff.recipientTrackingEnabled
               ? openingPolicyDescription(maxOpenCount, handoff.recipientEmails.length)
-              : status === 'active'
-                ? 'This handoff uses a shared link. Resend it to issue unique links and track which one is opened.'
-                : 'Instructions are shared through one-time opening links.'}
+              : status === 'draft' && !handoff.sharedAt
+                ? 'Each recipient will get a unique opening link when you share this handoff.'
+                : status === 'active'
+                  ? 'This handoff uses a shared link. Resend it to issue unique links and track which one is opened.'
+                  : 'Instructions are shared through one-time opening links.'}
             action={<HandoffStatus status={status} />}
           />
 
@@ -342,14 +344,14 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.sharedAt)}</dd>
                   </div>
                 )}
-                <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                  <dt className="text-sm text-muted">Opening limit</dt>
-                  <dd className="text-sm leading-6 text-ink">
-                    {handoff.recipientTrackingEnabled
-                      ? `${maxOpenCount} of ${handoff.recipientEmails.length} links can reveal the instructions`
-                      : 'One opening link'}
-                  </dd>
-                </div>
+                {(!handoff.sharedAt || handoff.recipientTrackingEnabled) && (
+                  <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-sm text-muted">Opening limit</dt>
+                    <dd className="text-sm leading-6 text-ink">
+                      {maxOpenCount} of {handoff.recipientEmails.length} recipient links
+                    </dd>
+                  </div>
+                )}
                 {handoff.viewedAt && (
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Opened</dt>
@@ -394,23 +396,36 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
-              <h2 className="text-base font-semibold text-ink">Recipient status</h2>
+              <h2 className="text-base font-semibold text-ink">
+                {handoff.sharedAt ? 'Recipient status' : 'Recipients'}
+              </h2>
               <div className="mt-4 grid gap-4">
-                {deliveryLoading && <LoadingState label="Loading delivery status" compact />}
-                {deliveryError !== null && (
-                  <Notice tone="error" title="Delivery status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
-                    {messageForError(deliveryError, 'Try again shortly.')}
-                  </Notice>
-                )}
-                {!deliveryLoading && (
-                  <DeliveryStatus
-                    recipientEmails={handoff.recipientEmails}
-                    recipients={delivery?.recipients || []}
-                    notShared={delivery?.status === 'not-shared'}
-                    unavailable={deliveryError !== null || delivery === null}
-                    trackingEnabled={handoff.recipientTrackingEnabled}
-                    openedRecipients={openedRecipients}
-                  />
+                {handoff.sharedAt ? (
+                  <>
+                    {deliveryLoading && <LoadingState label="Loading recipient status" compact />}
+                    {deliveryError !== null && (
+                      <Notice tone="error" title="Recipient status is unavailable" requestId={deliveryError instanceof ApiError ? deliveryError.requestId : undefined}>
+                        {messageForError(deliveryError, 'Try again shortly.')}
+                      </Notice>
+                    )}
+                    {!deliveryLoading && (
+                      <DeliveryStatus
+                        recipientEmails={handoff.recipientEmails}
+                        recipients={delivery?.recipients || []}
+                        unavailable={deliveryError !== null || delivery === null}
+                        trackingEnabled={handoff.recipientTrackingEnabled}
+                        openedRecipients={openedRecipients}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <ul className="divide-y divide-line border-y border-line">
+                    {handoff.recipientEmails.map((email) => (
+                      <li key={email} className="min-w-0 py-4">
+                        <span className="break-all text-sm leading-6 text-ink">{email}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             </aside>

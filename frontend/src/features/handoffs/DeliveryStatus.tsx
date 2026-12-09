@@ -38,14 +38,12 @@ const neutralStatus = (label: string) => ({
 export const DeliveryStatus = ({
   recipientEmails,
   recipients,
-  notShared,
   unavailable,
   trackingEnabled,
   openedRecipients,
 }: {
   recipientEmails: string[];
   recipients: RecipientDelivery[];
-  notShared: boolean;
   unavailable: boolean;
   trackingEnabled: boolean;
   openedRecipients: OpenedRecipient[];
@@ -63,21 +61,11 @@ export const DeliveryStatus = ({
     <ul className="divide-y divide-line border-y border-line">
       {recipientEmails.map((email, recipientIndex) => {
         const recipient = deliveryByIndex.get(recipientIndex);
-        let deliveryStatus: StatusPresentation;
-        if (unavailable || (!notShared && !recipient)) {
-          deliveryStatus = neutralStatus('Unavailable');
-        } else if (notShared) {
-          deliveryStatus = neutralStatus('Not shared');
-        } else if (recipient) {
-          deliveryStatus = deliveryStatuses[recipient.status];
-        } else {
-          deliveryStatus = neutralStatus('Unavailable');
-        }
+        const deliveryStatus = unavailable || !recipient
+          ? neutralStatus('Unavailable')
+          : deliveryStatuses[recipient.status];
         const openedRecipient = trackingEnabled ? openedByIndex.get(recipientIndex) : undefined;
-        let status = deliveryStatus;
-        if (openedRecipient) {
-          status = openedStatus;
-        }
+        const status = openedRecipient ? openedStatus : deliveryStatus;
         const sentAt = recipient?.status === 'sent' ? recipient.sentAt : undefined;
         const openedAt = openedRecipient?.openedAt;
         const detail = recipient?.status === 'processing' && recipient.nextAttemptAt

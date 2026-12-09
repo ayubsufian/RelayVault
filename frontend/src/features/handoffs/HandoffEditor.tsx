@@ -204,26 +204,45 @@ export const HandoffEditor = ({
         error={errors.recipients}
       />
       <div className="grid max-w-xl gap-1.5">
-        <label htmlFor="handoff-open-limit" className="text-sm font-semibold text-ink">
-          How many recipient links can reveal the instructions?
-        </label>
-        <select
-          id="handoff-open-limit"
-          value={maxOpenCount}
-          disabled={recipients.length === 0}
-          onChange={(event) => setMaxOpenCount(Number(event.target.value))}
-          aria-describedby="handoff-open-limit-hint"
-          className="min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
-        >
-          {Array.from({ length: Math.max(1, recipients.length) }, (_, index) => index + 1).map((count) => (
-            <option key={count} value={count}>
-              {count} {count === 1 ? 'link' : 'links'}
-            </option>
-          ))}
-        </select>
-        <p id="handoff-open-limit-hint" className="text-sm leading-5 text-muted">
-          {openingPolicyDescription(maxOpenCount, recipients.length)}
-        </p>
+        {recipients.length > 1 ? (
+          <>
+            <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">
+              How many recipient links can reveal the instructions?
+            </label>
+            <div className="flex items-center gap-3">
+              <div className="relative w-24">
+                <select
+                  id="handoff-open-limit"
+                  value={maxOpenCount}
+                  onChange={(event) => setMaxOpenCount(Number(event.target.value))}
+                  aria-describedby="handoff-open-limit-hint"
+                  className="min-h-11 w-full appearance-none rounded-control border border-line bg-white py-2.5 pl-3 pr-9 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                >
+                  {Array.from({ length: recipients.length }, (_, index) => index + 1).map((count) => (
+                    <option key={count} value={count}>{count}</option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                >
+                  <path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <span className="text-sm text-muted">of {recipients.length}</span>
+            </div>
+            <p id="handoff-open-limit-hint" className="text-sm leading-5 text-muted">
+              {openingPolicyDescription(maxOpenCount, recipients.length)}
+            </p>
+          </>
+        ) : (
+          <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted" role="status" aria-live="polite">
+            <p className="font-semibold text-ink">Opening limit</p>
+            <p>One link can reveal the instructions by default. Add at least two recipients to choose a higher limit.</p>
+          </div>
+        )}
       </div>
       <Field
         label="Expires on"
