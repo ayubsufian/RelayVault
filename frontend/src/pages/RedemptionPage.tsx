@@ -14,7 +14,7 @@ const friendlyDate = (value: string) => {
   const date = new Date(value);
   return Number.isFinite(date.getTime())
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' }).format(date)
-    : 'its stated expiry';
+    : 'Date unavailable';
 };
 
 export const RedemptionPage = ({ token }: { token: string }) => {
@@ -99,7 +99,6 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             <p className="text-sm text-muted">Opened once</p>
           </div>
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
-          <p className="mt-3 text-sm leading-6 text-muted">This handoff has been opened. Its link cannot be used again.</p>
           <section aria-labelledby="instructions-heading" className="mt-7 border-l-4 border-seal bg-seal-pale px-4 py-5 sm:px-6">
             <h2 id="instructions-heading" className="mb-3 text-sm font-semibold text-ink">Instructions</h2>
             <div className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-base leading-7 text-ink">
