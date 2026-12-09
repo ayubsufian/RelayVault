@@ -28,6 +28,11 @@ export const DeliveryStatus = ({
   const deliveryByIndex = new Map(
     recipients.map((recipient) => [recipient.recipientIndex, recipient]),
   );
+  const hasTrackedRecipient =
+    Number.isInteger(viewedRecipientIndex) &&
+    viewedRecipientIndex !== null &&
+    viewedRecipientIndex >= 0 &&
+    viewedRecipientIndex < recipientEmails.length;
 
   return (
     <ul className="mt-4 divide-y divide-line border-y border-line">
@@ -35,11 +40,11 @@ export const DeliveryStatus = ({
         const recipient = deliveryByIndex.get(recipientIndex);
         const linkStatus = !trackingEnabled
           ? null
-          : handoffViewed && viewedRecipientIndex === null
-            ? 'Not available'
+          : handoffViewed && !hasTrackedRecipient
+            ? 'Link not tracked'
             : viewedRecipientIndex === recipientIndex
-              ? 'Opened'
-              : 'Not opened';
+              ? 'Link opened'
+              : 'Link not opened';
         const label = unavailable
           ? 'Unavailable'
           : notShared
@@ -58,17 +63,20 @@ export const DeliveryStatus = ({
             : recipient?.status === 'sent'
               ? 'border-relay/35 bg-relay-pale text-relay-deep'
               : 'border-line bg-white text-muted';
+        const linkStatusClass = linkStatus === 'Link opened'
+          ? 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep'
+          : 'border-line bg-paper text-muted';
         return (
           <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0 flex-1">
               <span className="break-all text-sm leading-6 text-ink">{email}</span>
               {linkStatus && (
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Opening link:{' '}
-                  <span className={linkStatus === 'Opened' ? 'font-semibold text-status-viewed-deep' : 'font-medium text-muted'}>
-                    {linkStatus}
-                  </span>
-                </p>
+                <span className={[
+                  'mt-1 inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-medium leading-5',
+                  linkStatusClass,
+                ].join(' ')}>
+                  {linkStatus}
+                </span>
               )}
             </div>
             <span className="inline-flex shrink-0 flex-wrap items-center justify-end gap-2">
