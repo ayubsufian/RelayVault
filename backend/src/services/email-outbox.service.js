@@ -59,15 +59,24 @@ const enqueueHandoffEmail = ({ handoffId, ...options }) =>
     },
   });
 
-const enqueueHandoffEmails = async ({ recipientEmails, ...options }) =>
-  Promise.all(recipientEmails.map((recipientEmail, recipientIndex) =>
-    enqueueHandoffEmail({
+const enqueueHandoffEmails = async ({ recipientEmails, redemptionUrls, ...options }) => {
+  if (!Array.isArray(redemptionUrls) || redemptionUrls.length !== recipientEmails.length) {
+    throw new TypeError('A unique redemption URL is required for every handoff recipient');
+  }
+
+  const jobs = [];
+  for (const [recipientIndex, recipientEmail] of recipientEmails.entries()) {
+    jobs.push(await enqueueHandoffEmail({
       ...options,
       recipientEmail,
       recipientIndex,
+      redemptionUrl: redemptionUrls[recipientIndex],
       idempotencyKey: `${options.idempotencyKey}:${recipientIndex}`,
-    }),
-  ));
+    }));
+  }
+
+  return jobs;
+};
 
 const enqueuePasswordResetEmail = (options) =>
   enqueueEmail({

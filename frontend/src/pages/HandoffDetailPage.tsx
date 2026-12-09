@@ -16,6 +16,8 @@ import { displayStatus, formatDateTime } from '../components/handoff/HandoffList
 
 type Delivery = { status?: 'not-shared'; recipients?: RecipientDelivery[] };
 type DialogAction = 'share' | 'resend' | 'revoke' | null;
+const shareSuccessMessage = 'A unique opening link has been queued for each recipient.';
+const resendSuccessMessage = 'New unique opening links have been queued. Previous links no longer work.';
 
 export const HandoffDetailPage = ({ id }: { id: string }) => {
   const session = useSession();
@@ -96,6 +98,10 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
   }, [load, loadDelivery]);
 
   const status = useMemo(() => (handoff ? displayStatus(handoff) : null), [handoff]);
+  const viewedRecipientEmail =
+    handoff?.recipientTrackingEnabled && handoff.viewedRecipientIndex !== null
+      ? handoff.recipientEmails[handoff.viewedRecipientIndex] || null
+      : null;
   const availableToShare =
     Boolean(handoff) &&
     (status === 'draft' || status === 'active') &&
@@ -122,9 +128,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       setHandoff(result.handoff);
       setActionNotice(
         action === 'share'
-          ? 'Handoff shared.'
+          ? shareSuccessMessage
           : action === 'resend'
-            ? 'A new opening link has been queued for each recipient.'
+            ? resendSuccessMessage
             : 'Handoff revoked. Its opening link no longer works.',
       );
       setAction(null);
@@ -146,7 +152,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           setActionError(null);
           setFailedAction(null);
           setActionErrorGuidance(null);
-          setActionNotice('Handoff shared.');
+          setActionNotice(shareSuccessMessage);
         } else if (action === 'revoke' && currentState.handoff?.status === 'revoked') {
           setActionError(null);
           setFailedAction(null);
@@ -194,7 +200,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         setActionError(null);
         setFailedAction(null);
         setActionErrorGuidance(null);
-        setActionNotice('Handoff shared.');
+        setActionNotice(shareSuccessMessage);
       } else if (failedAction === 'share' && currentState.handoff.status === 'draft' && currentState.delivery.status === 'not-shared') {
         setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
       } else if (failedAction === 'revoke' && currentState.handoff.status === 'revoked') {
@@ -230,7 +236,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         <>
           <PageHeading
             title={handoff.title}
-            description="Instructions are shared through one-time opening links."
+            description={handoff.recipientTrackingEnabled
+              ? 'Each recipient gets a unique link. The first link opened reveals the instructions and disables the others.'
+              : status === 'active'
+                ? 'This handoff uses a shared link. Resend it to issue unique links and track which one is opened.'
+                : 'Instructions are shared through one-time opening links.'}
             action={<HandoffStatus status={status} />}
           />
 
@@ -239,7 +249,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {status === 'draft'
                 ? 'This draft is private until you share it.'
                 : status === 'viewed'
-                  ? 'The shared link has been opened. RelayVault does not track which recipient opened it, and the link can no longer be used.'
+                  ? viewedRecipientEmail
+                    ? `The link sent to ${viewedRecipientEmail} was used. Links can be forwarded, so this identifies the link, not necessarily who opened it. Other links can no longer be used.`
+                    : 'This handoff was opened, but RelayVault could not identify which recipient link was used. The links can no longer be used.'
                   : status === 'expired'
                     ? 'This handoff has expired. Its opening link no longer works.'
                     : handoff.sharedAt
@@ -247,7 +259,6 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       : 'This draft was revoked and can no longer be shared.'}
             </p>
           )}
-
           {actionNotice && status !== 'revoked' && <div className="mb-6"><Notice tone="success">{actionNotice}</Notice></div>}
           {actionError && (
             <div className="mb-6">
@@ -318,18 +329,16 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.expiresAt)}</dd>
                 </div>
                 {handoff.sharedAt && (
-                  <>
-                    <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                      <dt className="text-sm text-muted">Shared</dt>
-                      <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.sharedAt)}</dd>
-                    </div>
-                    <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                      <dt className="text-sm text-muted">Opened</dt>
-                      <dd className="text-sm leading-6 text-ink">
-                        {handoff.viewedAt ? formatDateTime(handoff.viewedAt) : 'Not opened'}
-                      </dd>
-                    </div>
-                  </>
+                  <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-sm text-muted">Shared</dt>
+                    <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.sharedAt)}</dd>
+                  </div>
+                )}
+                {handoff.viewedAt && (
+                  <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-sm text-muted">Opened</dt>
+                    <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.viewedAt)}</dd>
+                  </div>
                 )}
                 {handoff.revokedAt && (
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
@@ -379,6 +388,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   recipients={delivery?.recipients || []}
                   notShared={delivery?.status === 'not-shared'}
                   unavailable={deliveryError !== null || delivery === null}
+                  trackingEnabled={handoff.recipientTrackingEnabled}
+                  handoffViewed={Boolean(handoff.viewedAt)}
+                  viewedRecipientIndex={handoff.viewedRecipientIndex}
                 />
               )}
             </aside>
@@ -412,11 +424,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       >
         {action === 'share' ? (
           <p>
-            One email with an opening link will be queued for each of the {handoff?.recipientEmails.length || 0} recipients. The handoff expires {handoff ? formatDateTime(handoff.expiresAt) : ''} and can be opened once.
+            A unique link will be emailed to each of the {handoff?.recipientEmails.length || 0} recipients. The first link opened reveals the instructions; other links then stop working. This handoff expires {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
         ) : action === 'resend' ? (
           <p>
-            RelayVault will create a new opening link and email each recipient again. The previous link stops working. The instructions remain sealed until someone opens the new link.
+            RelayVault will email each recipient a new unique link. Previous links will stop working; the first new link opened reveals the instructions and disables the others.
           </p>
         ) : status === 'draft' ? (
           <p>This draft will no longer be shareable. You can’t undo this.</p>

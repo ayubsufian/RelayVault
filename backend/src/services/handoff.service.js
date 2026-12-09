@@ -71,6 +71,10 @@ const toOwnerResponse = (handoff) => ({
   expiresAt: handoff.expiresAt,
   status: getEffectiveStatus(handoff),
   viewedAt: handoff.viewedAt,
+  viewedRecipientIndex: Number.isInteger(handoff.viewedRecipientIndex)
+    ? handoff.viewedRecipientIndex
+    : null,
+  recipientTrackingEnabled: handoff.recipientTrackingEnabled === true,
   sharedAt: handoff.sharedAt,
   revokedAt: handoff.revokedAt,
   createdAt: handoff.createdAt,
@@ -181,11 +185,19 @@ const getHandoffDeliveryStatusService = async (ownerId, handoffId) => {
   }
 
   const jobs = await EmailOutbox.find({ aggregateId: handoffId, type: 'handoff-shared' })
-    .sort({ recipientIndex: 1 })
+    .sort({ recipientIndex: 1, createdAt: -1, _id: -1 })
     .select('recipientEmail recipientIndex status attempts nextAttemptAt sentAt completedAt lastError providerMessageId')
     .lean();
 
-  return jobs.length ? { recipients: jobs } : { status: 'not-shared' };
+  const latestJobsByRecipient = new Map();
+  for (const job of jobs) {
+    if (!latestJobsByRecipient.has(job.recipientIndex)) {
+      latestJobsByRecipient.set(job.recipientIndex, job);
+    }
+  }
+  const recipients = [...latestJobsByRecipient.values()];
+
+  return recipients.length ? { recipients } : { status: 'not-shared' };
 };
 
 const updateHandoffService = async (ownerId, handoffId, updates) => {
@@ -273,27 +285,38 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
     throw new ServiceError('This handoff has expired', 'HANDOFF_EXPIRED');
   }
 
-  const rawToken = createRawHandoffToken();
-  const tokenHash = hashToken(rawToken);
+  const recipientEmails = getRecipientEmails(handoff);
+  const recipientTokens = recipientEmails.map((_, recipientIndex) => {
+    const rawToken = createRawHandoffToken();
+    return { recipientIndex, rawToken, tokenHash: hashToken(rawToken) };
+  });
+  const tokenBatchKey = hashToken(recipientTokens.map(({ tokenHash }) => tokenHash).join(':'));
 
   const dbSession = await mongoose.startSession();
   let sharedHandoff;
 
   try {
     await dbSession.withTransaction(async () => {
-      await HandoffToken.deleteOne({ handoffId: handoff._id }, { session: dbSession });
+      await HandoffToken.deleteMany({ handoffId: handoff._id }, { session: dbSession });
       await HandoffToken.create(
-        [{ handoffId: handoff._id, tokenHash, expiresAt: handoff.expiresAt }],
+        recipientTokens.map(({ recipientIndex, tokenHash }) => ({
+          handoffId: handoff._id,
+          recipientIndex,
+          tokenHash,
+          expiresAt: handoff.expiresAt,
+        })),
         { session: dbSession },
       );
 
       await enqueueHandoffEmails({
         handoffId: handoff._id,
-        recipientEmails: getRecipientEmails(handoff),
+        recipientEmails,
         title: handoff.title,
-        redemptionUrl: `${env.clientUrl}/redeem/${encodeURIComponent(rawToken)}`,
+        redemptionUrls: recipientTokens.map(({ rawToken }) =>
+          `${env.clientUrl}/redeem/${encodeURIComponent(rawToken)}`,
+        ),
         expiresAt: handoff.expiresAt,
-        idempotencyKey: `${handoff._id}:${tokenHash}`,
+        idempotencyKey: `${handoff._id}:${tokenBatchKey}`,
         dbSession,
       });
 
@@ -301,11 +324,19 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
         {
           _id: handoff._id,
           ownerId,
+          updatedAt: handoff.updatedAt,
           viewedAt: null,
           status: { $in: ['draft', 'active'] },
           expiresAt: { $gt: new Date() },
         },
-        { $set: { status: 'active', sharedAt: new Date() } },
+        {
+          $set: {
+            status: 'active',
+            sharedAt: new Date(),
+            viewedRecipientIndex: null,
+            recipientTrackingEnabled: true,
+          },
+        },
         { returnDocument: 'after', session: dbSession },
       );
 
@@ -349,7 +380,7 @@ const revokeHandoffService = async (ownerId, handoffId, metadata = {}) => {
         );
       }
 
-      await HandoffToken.updateOne(
+      await HandoffToken.updateMany(
         { handoffId, usedAt: null, revokedAt: null },
         { $set: { revokedAt: new Date() } },
         { session: dbSession },
@@ -400,7 +431,15 @@ const redeemHandoffService = async (rawToken, metadata = {}) => {
           status: { $in: ['draft', 'active'] },
           expiresAt: { $gt: new Date() },
         },
-        { $set: { viewedAt: new Date(), status: 'viewed' } },
+        {
+          $set: {
+            viewedAt: new Date(),
+            viewedRecipientIndex: Number.isInteger(token.recipientIndex)
+              ? token.recipientIndex
+              : null,
+            status: 'viewed',
+          },
+        },
         { returnDocument: 'after', session: dbSession },
       );
 

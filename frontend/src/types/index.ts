@@ -14,6 +14,8 @@ export interface Handoff {
   expiresAt: string;
   status: HandoffStatus;
   viewedAt: string | null;
+  viewedRecipientIndex: number | null;
+  recipientTrackingEnabled: boolean;
   sharedAt: string | null;
   revokedAt: string | null;
   createdAt: string;

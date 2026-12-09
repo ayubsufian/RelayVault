@@ -12,6 +12,7 @@
     "dev": "nodemon src/index.js",
     "docs:validate": "node scripts/validate-openapi.js",
     "migrate:username-to-name": "node scripts/migrate-username-to-name.js",
+    "migrate:handoff-recipient-tracking": "node scripts/migrate-handoff-recipient-tracking.js",
     "test:backend": "node --test --experimental-test-coverage \"test/*.test.js\"",
     "test:production-config": "node --test test/production-config.test.js",
     "test:integration": "node scripts/run-integration-tests.js",

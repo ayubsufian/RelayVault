@@ -150,7 +150,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       {state === 'ready' && (
         <>
           <Notice tone="warning" title="Before you open it">
-            Anyone with this link can open the instructions once. It expires at the time set by the sender.
+            Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires at the time set by the sender.
           </Notice>
           <Button className="mt-6 w-full" onClick={() => void openHandoff()}>Open handoff</Button>
         </>

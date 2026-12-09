@@ -205,16 +205,16 @@ const sendHandoffEmail = async (
       'Someone shared a secure RelayVault handoff with you.',
       '',
       `Title: ${title}`,
-      `Open it once here: ${redemptionUrl}`,
+      `Open the handoff: ${redemptionUrl}`,
       '',
-      `This link expires ${expiryText}.`,
+      `Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires ${expiryText}.`,
       'Do not forward this link. RelayVault will never ask for your password through this email.',
     ].join('\n'),
     htmlContent: `
       <p>Someone shared a secure RelayVault handoff with you.</p>
       <p><strong>Title:</strong> ${safeTitle}</p>
       <p><a href="${safeRedemptionUrl}">Open the handoff</a></p>
-      <p>This link can be used once and expires ${safeExpiryText}.</p>
+      <p>Opening this link reveals the instructions. The handoff can be opened only once, so any other recipient links then stop working. It expires ${safeExpiryText}.</p>
       <p>Do not forward this link. RelayVault will never ask for your password through this email.</p>
     `,
     idempotencyKey,

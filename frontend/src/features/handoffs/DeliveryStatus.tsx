@@ -13,20 +13,33 @@ export const DeliveryStatus = ({
   recipients,
   notShared,
   unavailable,
+  trackingEnabled,
+  handoffViewed,
+  viewedRecipientIndex,
 }: {
   recipientEmails: string[];
   recipients: RecipientDelivery[];
   notShared: boolean;
   unavailable: boolean;
+  trackingEnabled: boolean;
+  handoffViewed: boolean;
+  viewedRecipientIndex: number | null;
 }) => {
-  const deliveryByEmail = new Map(
-    recipients.map((recipient) => [recipient.recipientEmail.toLowerCase(), recipient]),
+  const deliveryByIndex = new Map(
+    recipients.map((recipient) => [recipient.recipientIndex, recipient]),
   );
 
   return (
     <ul className="mt-4 divide-y divide-line border-y border-line">
-      {recipientEmails.map((email) => {
-        const recipient = deliveryByEmail.get(email.toLowerCase());
+      {recipientEmails.map((email, recipientIndex) => {
+        const recipient = deliveryByIndex.get(recipientIndex);
+        const linkStatus = !trackingEnabled
+          ? null
+          : handoffViewed && viewedRecipientIndex === null
+            ? 'Not available'
+            : viewedRecipientIndex === recipientIndex
+              ? 'Opened'
+              : 'Not opened';
         const label = unavailable
           ? 'Unavailable'
           : notShared
@@ -45,11 +58,20 @@ export const DeliveryStatus = ({
             : recipient?.status === 'sent'
               ? 'border-relay/35 bg-relay-pale text-relay-deep'
               : 'border-line bg-white text-muted';
-
         return (
           <li key={email} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
-            <span className="min-w-0 flex-1 break-all text-sm leading-6 text-ink">{email}</span>
-            <span className="inline-flex shrink-0 items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <span className="break-all text-sm leading-6 text-ink">{email}</span>
+              {linkStatus && (
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  Opening link:{' '}
+                  <span className={linkStatus === 'Opened' ? 'font-semibold text-status-viewed-deep' : 'font-medium text-muted'}>
+                    {linkStatus}
+                  </span>
+                </p>
+              )}
+            </div>
+            <span className="inline-flex shrink-0 flex-wrap items-center justify-end gap-2">
               <span
                 className={[
                   'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5',

@@ -11,6 +11,8 @@ const makeHandoff = (status: HandoffState, changes: Partial<Handoff> = {}): Hand
   expiresAt: new Date(Date.now() + 60_000).toISOString(),
   status,
   viewedAt: status === 'viewed' ? '2026-01-01T10:00:00.000Z' : null,
+  viewedRecipientIndex: status === 'viewed' ? 0 : null,
+  recipientTrackingEnabled: status !== 'draft',
   sharedAt: status === 'draft' ? null : '2026-01-01T09:00:00.000Z',
   revokedAt: status === 'revoked' ? '2026-01-02T09:00:00.000Z' : null,
   createdAt: '2026-01-01T08:00:00.000Z',

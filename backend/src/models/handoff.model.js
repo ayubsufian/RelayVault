@@ -41,6 +41,17 @@ const handoffSchema = new Schema(
       type: Date,
       default: null,
     },
+    viewedRecipientIndex: {
+      type: Number,
+      min: 0,
+      max: 49,
+      default: null,
+      validate: (value) => value === null || Number.isInteger(value),
+    },
+    recipientTrackingEnabled: {
+      type: Boolean,
+      default: false,
+    },
     sharedAt: {
       type: Date,
       default: null,

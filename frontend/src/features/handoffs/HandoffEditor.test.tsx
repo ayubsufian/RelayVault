@@ -17,6 +17,8 @@ describe('handoff editor', () => {
             expiresAt: '2099-01-01T00:00:00.000Z',
             status: 'draft',
             viewedAt: null,
+            viewedRecipientIndex: null,
+            recipientTrackingEnabled: false,
             sharedAt: null,
             revokedAt: null,
             createdAt: '2026-01-01T00:00:00.000Z',
