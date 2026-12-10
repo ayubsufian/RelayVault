@@ -56,6 +56,18 @@ const serviceErrorResponses = Object.freeze({
     'HANDOFF_DECRYPTION_FAILED',
     'Handoff could not be opened',
   ],
+  SAFETY_CHECK_IN_INVALID: [400, 'SAFETY_CHECK_IN_INVALID', 'Invalid check-in account'],
+  SAFETY_CHECK_IN_VALIDATION_FAILED: [400, 'SAFETY_CHECK_IN_VALIDATION_FAILED', 'Invalid check-in settings'],
+  SAFETY_CHECK_IN_NOT_FOUND: [404, 'SAFETY_CHECK_IN_NOT_FOUND', 'Check-in schedule not found'],
+  SAFETY_CHECK_IN_NOT_ACTIVE: [409, 'SAFETY_CHECK_IN_NOT_ACTIVE', 'Your check-in schedule is not active'],
+  SAFETY_CHECK_IN_CONFLICT: [409, 'SAFETY_CHECK_IN_CONFLICT', 'Check-in schedule cannot be changed in its current state'],
+  SAFETY_CONTACT_VALIDATION_FAILED: [400, 'SAFETY_CONTACT_VALIDATION_FAILED', 'Invalid contact'],
+  SAFETY_CONTACT_EXISTS: [409, 'SAFETY_CONTACT_EXISTS', 'This contact is already on your list'],
+  SAFETY_CONTACT_ALREADY_CONFIRMED: [409, 'SAFETY_CONTACT_ALREADY_CONFIRMED', 'This contact is already confirmed'],
+  SAFETY_CONTACT_LIMIT: [400, 'SAFETY_CONTACT_LIMIT', 'You can add up to 10 contacts'],
+  SAFETY_CONTACT_NOT_FOUND: [404, 'SAFETY_CONTACT_NOT_FOUND', 'Contact not found'],
+  SAFETY_CONTACT_CONFIRMATION_UNAVAILABLE: [410, 'SAFETY_CONTACT_CONFIRMATION_UNAVAILABLE', 'This confirmation link is invalid or has expired'],
+  SAFETY_RELEASE_UNAVAILABLE: [410, 'SAFETY_RELEASE_UNAVAILABLE', 'This instructions link is invalid or expired'],
 });
 const requestIdPattern = /^[A-Za-z0-9._-]{1,128}$/;
 const getRequestId = (req) => {

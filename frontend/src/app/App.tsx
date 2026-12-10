@@ -13,6 +13,7 @@ import { RedemptionPage } from '../pages/RedemptionPage';
 import { GoogleLinkResultPage } from '../pages/GoogleLinkResultPage';
 import { GoogleLoginCallbackPage } from '../pages/GoogleLoginCallbackPage';
 import { ConfirmEmailChangePage } from '../pages/ConfirmEmailChangePage';
+import { SafetyCheckInPage, SafetyContactConfirmationPage, SafetyReleasePage } from '../pages/SafetyCheckInPage';
 
 const AppContent = () => {
   const route = useRoute();
@@ -24,6 +25,8 @@ const AppContent = () => {
     route.name === 'reset' ||
     route.name === 'verify' ||
     route.name === 'confirm-email-change' ||
+    route.name === 'safety-confirm' ||
+    route.name === 'safety-release' ||
     route.name === 'redeem' ||
     route.name === 'google-link' ||
     route.name === 'google-callback';
@@ -45,6 +48,8 @@ const AppContent = () => {
     return <GoogleLoginCallbackPage code={route.code} error={route.error} />;
   }
   if (route.name === 'confirm-email-change') return <ConfirmEmailChangePage token={route.token} />;
+  if (route.name === 'safety-confirm') return <SafetyContactConfirmationPage token={route.token} />;
+  if (route.name === 'safety-release') return <SafetyReleasePage token={route.token} />;
   if (!isPublicFlow && session.status === 'loading') {
     return (
       <main className="grid min-h-screen place-items-center bg-paper px-5">
@@ -69,6 +74,8 @@ const AppContent = () => {
       return <AuthPage view={route.name} token={'token' in route ? route.token : ''} />;
     case 'dashboard':
       return <DashboardPage />;
+    case 'check-ins':
+      return <SafetyCheckInPage />;
     case 'create':
       return <HandoffEditorPage mode="create" />;
     case 'edit':

@@ -227,6 +227,91 @@ const sendHandoffEmail = async (
   });
 };
 
+const sendSafetyContactConfirmationEmail = (email, { confirmationUrl }, options = {}) => {
+  const safeUrl = escapeHtml(confirmationUrl);
+  return sendBrevoEmail({
+    to: email,
+    subject: 'Confirm your RelayVault check-in contact email',
+    textContent: [
+      'Someone added this address as a trusted contact for their RelayVault check-ins.',
+      'Confirm that this address can receive a time-limited instructions link if they miss a check-in.',
+      '',
+      `Confirm contact email: ${confirmationUrl}`,
+      '',
+      'A missed check-in is a reason to check on someone, not proof of an emergency. RelayVault is not an emergency-response service.',
+      'If you do not recognize this request, you can ignore this email.',
+    ].join('\n'),
+    htmlContent: `<p>Someone added this address as a trusted contact for their RelayVault check-ins.</p>
+      <p>Confirm that this address can receive a time-limited instructions link if they miss a check-in.</p>
+      <p><a href="${safeUrl}">Confirm this email address</a></p>
+      <p>A missed check-in is a reason to check on someone, not proof of an emergency. RelayVault is not an emergency-response service.</p>
+      <p>If you do not recognize this request, you can ignore this email.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
+const sendSafetyCheckInReminderEmail = (email, { checkInUrl, graceEndsAt, timeZone = 'UTC', reminderNumber }, options = {}) => {
+  const safeUrl = escapeHtml(checkInUrl);
+  const graceText = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(graceEndsAt)) + ` ${timeZone}`;
+  return sendBrevoEmail({
+    to: email,
+    subject: reminderNumber === 1 ? 'Your RelayVault check-in is due' : 'Reminder: check in with RelayVault',
+    textContent: [
+      'Your scheduled RelayVault check-in was missed.',
+      `You can check in before ${graceText}. You will receive another reminder during the grace period.`,
+      '',
+      `Open your check-in: ${checkInUrl}`,
+      '',
+      'If you are OK, mark yourself OK in RelayVault. If you need more time, snooze or pause the schedule.',
+      'A missed check-in is not proof of an emergency.',
+    ].join('\n'),
+    htmlContent: `<p>Your scheduled RelayVault check-in was missed.</p>
+      <p>You can check in before <strong>${escapeHtml(graceText)}</strong>. You will receive another reminder during the grace period.</p>
+      <p><a href="${safeUrl}">Open your check-in</a></p>
+      <p>If you are OK, mark yourself OK in RelayVault. If you need more time, snooze or pause the schedule. A missed check-in is not proof of an emergency.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
+const sendSafetyContactAlertEmail = (email, { ownerName, releaseUrl, expiresAt }, options = {}) => {
+  const safeName = escapeHtml(ownerName || 'Someone you know');
+  const safeUrl = escapeHtml(releaseUrl);
+  const expiryText = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(expiresAt)) + ' UTC';
+  return sendBrevoEmail({
+    to: email,
+    subject: 'A RelayVault check-in was missed',
+    textContent: [
+      `${ownerName || 'Someone you know'} missed a scheduled RelayVault check-in and the grace period has ended.`,
+      'This is a reason to check in with them, not proof of an emergency. Please try to contact them directly.',
+      'RelayVault is not an emergency-response service.',
+      '',
+      `Open the instructions they chose to share: ${releaseUrl}`,
+      `This link expires ${expiryText}. Do not forward it.`,
+    ].join('\n'),
+    htmlContent: `<p><strong>${safeName}</strong> missed a scheduled RelayVault check-in and the grace period has ended.</p>
+      <p>This is a reason to check in with them, not proof of an emergency. Please try to contact them directly. RelayVault is not an emergency-response service.</p>
+      <p><a href="${safeUrl}">Open the instructions they chose to share</a></p>
+      <p>This link expires ${escapeHtml(expiryText)}. Do not forward it.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
+const sendSafetyContactResolvedEmail = (email, { ownerName }, options = {}) => {
+  const safeName = escapeHtml(ownerName || 'Your contact');
+  return sendBrevoEmail({
+    to: email,
+    subject: 'RelayVault check-in update',
+    textContent: [
+      `${ownerName || 'Your contact'} updated their RelayVault check-in schedule.`,
+      'If you received a time-limited instructions link from a missed check-in, it is now disabled.',
+      'RelayVault is not an emergency-response service.',
+    ].join('\n'),
+    htmlContent: `<p><strong>${safeName}</strong> updated their RelayVault check-in schedule.</p>
+      <p>If you received a time-limited instructions link from a missed check-in, it is now disabled. RelayVault is not an emergency-response service.</p>`,
+    idempotencyKey: options.idempotencyKey,
+  });
+};
+
 export {
   sendPasswordResetEmail,
   sendVerificationEmail,
@@ -234,4 +319,8 @@ export {
   sendEmailChangeNoticeEmail,
   sendMfaChangedEmail,
   sendHandoffEmail,
+  sendSafetyContactConfirmationEmail,
+  sendSafetyCheckInReminderEmail,
+  sendSafetyContactAlertEmail,
+  sendSafetyContactResolvedEmail,
 };

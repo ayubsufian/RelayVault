@@ -6,6 +6,10 @@ import {
   sendEmailChangeVerificationEmail,
   sendEmailChangeNoticeEmail,
   sendMfaChangedEmail,
+  sendSafetyContactConfirmationEmail,
+  sendSafetyCheckInReminderEmail,
+  sendSafetyContactAlertEmail,
+  sendSafetyContactResolvedEmail,
 } from './email.service.js';
 import { decryptHandoff, encryptHandoff } from '../utils/secret-crypto.js';
 import crypto from 'crypto';
@@ -122,6 +126,21 @@ const enqueueMfaChangedEmail = (options) =>
     payload: { action: options.action },
   });
 
+const enqueueSafetyCheckInEmail = ({ checkInId, recipientEmail, type, payload, idempotencyKey, dbSession }) => {
+  if (!['safety-contact-confirmation', 'safety-check-in-reminder', 'safety-contact-alert', 'safety-contact-resolved'].includes(type)) {
+    throw new TypeError(`Unsupported safety check-in email type: ${type}`);
+  }
+  return enqueueEmail({
+    type,
+    aggregateType: 'safety-check-in',
+    aggregateId: checkInId,
+    recipientEmail,
+    payload,
+    idempotencyKey,
+    dbSession,
+  });
+};
+
 const calculateNextAttempt = (attempts) => {
   const delayMs = Math.min(60 * 60 * 1000, 2 ** attempts * 60 * 1000);
   return new Date(Date.now() + delayMs);
@@ -207,6 +226,18 @@ const processNextEmailJob = async () => {
           emailPayload,
         );
         break;
+      case 'safety-contact-confirmation':
+        providerMessageId = await sendSafetyContactConfirmationEmail(job.recipientEmail, payload, emailPayload);
+        break;
+      case 'safety-check-in-reminder':
+        providerMessageId = await sendSafetyCheckInReminderEmail(job.recipientEmail, payload, emailPayload);
+        break;
+      case 'safety-contact-alert':
+        providerMessageId = await sendSafetyContactAlertEmail(job.recipientEmail, payload, emailPayload);
+        break;
+      case 'safety-contact-resolved':
+        providerMessageId = await sendSafetyContactResolvedEmail(job.recipientEmail, payload, emailPayload);
+        break;
       default:
         throw new TypeError(`Unsupported email outbox type: ${job.type}`);
     }
@@ -291,6 +322,7 @@ export {
   enqueueEmailChangeVerificationEmail,
   enqueueEmailChangeNoticeEmail,
   enqueueMfaChangedEmail,
+  enqueueSafetyCheckInEmail,
   processNextEmailJob,
   startEmailOutboxWorker,
   stopEmailOutboxWorker,

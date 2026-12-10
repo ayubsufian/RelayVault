@@ -1,6 +1,6 @@
 # RelayVault
 
-A secure, time-limited handoff app for sharing important emergency instructions with trusted recipients.
+A secure app for time-limited handoffs and scheduled safety check-ins. Missed check-ins trigger reminders, a configurable grace period, then fresh links for confirmed contacts.
 
 ## Repository layout
 

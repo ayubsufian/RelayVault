@@ -1,6 +1,7 @@
 import express from 'express';
 import authRouter from './routes/auth.route.js';
 import handoffRouter from './routes/handoff.route.js';
+import safetyCheckInRouter from './routes/safety-check-in.route.js';
 import cookieParser from 'cookie-parser';
 import { requestId, notFound, errorHandler } from './middleware/error.middleware.js';
 import { globalApiLimiter } from './middleware/rate-limit.middleware.js';
@@ -27,6 +28,7 @@ app.use('/api/docs', docsRouter);
 
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/handoffs', handoffRouter);
+app.use('/api/v1/safety-check-ins', safetyCheckInRouter);
 
 app.use(notFound);
 app.use(errorHandler);

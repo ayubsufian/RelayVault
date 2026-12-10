@@ -7,6 +7,7 @@ import { startEmailOutboxWorker, stopEmailOutboxWorker } from './services/email-
 import mongoose from 'mongoose';
 import redisClient from './config/redis.js';
 import { logger } from './utils/logger.js';
+import { startSafetyCheckInWorker, stopSafetyCheckInWorker } from './services/safety-check-in.service.js';
 
 const createServer = async ({
   port = env.port,
@@ -17,13 +18,16 @@ const createServer = async ({
   await connectRedis();
   initializeRateLimiters();
   const worker = startWorker ? startEmailOutboxWorker() : null;
+  const safetyCheckInWorker = startWorker ? startSafetyCheckInWorker() : null;
   app.locals.emailOutboxWorker = worker;
+  app.locals.safetyCheckInWorker = safetyCheckInWorker;
   const server = listen ? await new Promise((resolve, reject) => {
     const instance = app.listen(port, () => resolve(instance));
     instance.once('error', reject);
   }) : null;
   const stop = async () => {
     await stopEmailOutboxWorker(worker);
+    await stopSafetyCheckInWorker(safetyCheckInWorker);
     if (server) await new Promise((resolve) => server.close(resolve));
     await Promise.allSettled([
       mongoose.connection.readyState === 0 ? Promise.resolve() : mongoose.disconnect(),

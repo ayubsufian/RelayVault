@@ -8,8 +8,11 @@ export type Route =
   | { name: 'reset'; token: string }
   | { name: 'verify'; token: string }
   | { name: 'confirm-email-change'; token: string }
+  | { name: 'safety-confirm'; token: string }
+  | { name: 'safety-release'; token: string }
   | { name: 'redeem'; token: string }
   | { name: 'dashboard' }
+  | { name: 'check-ins' }
   | { name: 'create' }
   | { name: 'detail'; id: string }
   | { name: 'edit'; id: string }
@@ -27,10 +30,13 @@ const parseRouteFromLocation = (): Route => {
   if (path === '/reset-password') return { name: 'reset', token: params.get('token') || '' };
   if (path === '/verify-email') return { name: 'verify', token: params.get('token') || '' };
   if (path === '/confirm-email-change') return { name: 'confirm-email-change', token: params.get('token') || '' };
+  if (path === '/check-in/confirm') return { name: 'safety-confirm', token: params.get('token') || '' };
+  if (path.startsWith('/check-in/redeem/')) return { name: 'safety-release', token: decodeURIComponent(path.slice('/check-in/redeem/'.length)) };
   if (path.startsWith('/redeem/')) return { name: 'redeem', token: decodeURIComponent(path.slice('/redeem/'.length)) };
   if (path === '/app' || path === '/app/') return { name: 'dashboard' };
   if (path === '/app/handoffs/new') return { name: 'create' };
   if (path === '/app/account') return { name: 'account' };
+  if (path === '/app/check-ins' || path === '/app/check-ins/') return { name: 'check-ins' };
   if (path === '/oauth/google/callback') {
     return {
       name: 'google-callback',

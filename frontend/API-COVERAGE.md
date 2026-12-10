@@ -38,10 +38,22 @@ This matrix is checked against the operations in `backend/src/docs/openapi.js`, 
 | `revokeHandoff` | `POST /handoffs/{id}/revoke` | **Implemented** from a confirmable destructive action. The returned revoked state and timestamp are shown in the detail/list views. |
 | `getHandoffDelivery` | `GET /handoffs/{id}/delivery` | **Implemented** in handoff details. Shows `not-shared` or per-recipient pending, processing, sent, and failed statuses without displaying provider errors or message IDs. |
 | `redeemHandoff` | `POST /handoffs/redeem/{token}` | **Implemented** at `/redeem/{token}` with the documented token path, no-store handling, and no bearer token. Instructions appear only after the explicit Open handoff action and are cleared on page exit or unmount. `HANDOFF_UNAVAILABLE` is shown as one combined state because the API does not distinguish expired, revoked, invalid, or already-used links. |
+| `getSafetyCheckIn` | `GET /safety-check-ins` | **Implemented** by the Scheduled check-ins page. Returns the owner’s schedule and decrypts its instructions only for that authenticated owner. |
+| `updateSafetyCheckIn` | `PUT /safety-check-ins` | **Implemented** by the routine form. Stores instructions encrypted at rest, supports daily or weekly timing with an IANA time zone, and resets the current timer when the owner saves changes. |
+| `addSafetyContact` | `POST /safety-check-ins/contacts` | **Implemented** from Trusted contacts. Adds a pending contact and queues an email confirmation link; the schedule stays in setup until a contact confirms. |
+| `resendSafetyContactConfirmation` | `POST /safety-check-ins/contacts/{contactId}/resend` | **Implemented** for pending contacts. Replaces the previous confirmation token and queues a fresh 24-hour link. |
+| `confirmSafetyContact` | `POST /safety-check-ins/contacts/confirm` | **Implemented** from the public confirmation page. A valid email token confirms the contact and activates a setup schedule. |
+| `removeSafetyContact` | `DELETE /safety-check-ins/contacts/{contactId}` | **Implemented** behind a confirmation dialog. Removing the final confirmed contact stops the schedule until another contact confirms. |
+| `markSafetyCheckInOk` | `POST /safety-check-ins/check-in` | **Implemented** with the “I’m OK” control. Resets the cadence and revokes any active contact links. |
+| `snoozeSafetyCheckIn` | `POST /safety-check-ins/snooze` | **Implemented** with 12, 24, or 48-hour choices. Moves the next check-in without marking it as completed. |
+| `pauseSafetyCheckIn` | `POST /safety-check-ins/pause` | **Implemented** with an optional return date. Pausing cancels reminders and revokes current contact links; the schedule can pause indefinitely. |
+| `resumeSafetyCheckIn` | `POST /safety-check-ins/resume` | **Implemented** from the paused state. The backend also resumes a dated pause automatically. |
+| `redeemSafetyRelease` | `POST /safety-check-ins/redeem/{token}` | **Implemented** on the public contact page. Opens instructions only after an explicit action. Each release creates fresh contact-specific links that expire after 72 hours and are revoked when the owner checks in or pauses. |
 
 ## Contract notes
 
-- Owner handoff responses never include saved instructions. Only the one-time redemption response contains them.
+- Owner handoff responses never include saved handoff instructions. The authenticated check-in owner can view their separately encrypted check-in instructions; contacts can open them only through a current release link.
+- A scheduled check-in activates only after an email contact confirms. A missed check-in starts reminders and the configured grace window; the alert describes a missed check-in as a reason to check on someone, not proof of an emergency, and states that RelayVault is not an emergency-response service.
 - The API reports unavailable redemption links with `HANDOFF_UNAVAILABLE`; the UI does not claim which underlying state caused the response.
 - Access tokens are held in module memory. Refresh and MFA reauthentication tokens remain in HttpOnly cookies and are never read by frontend JavaScript.
 - The shared API client uses `credentials: "include"`, adds bearer tokens only when a call explicitly requires bearer authentication, normalizes errors, preserves safe request IDs, and retries only GET/HEAD after one refresh attempt.

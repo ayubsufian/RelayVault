@@ -57,3 +57,44 @@ export interface RedeemedHandoff {
   expiresAt: string;
   viewedAt: string;
 }
+
+export type SafetyCheckInStatus = 'setup' | 'active' | 'grace' | 'released' | 'paused';
+
+export interface SafetyContact {
+  id: string;
+  email: string;
+  confirmedAt: string | null;
+  createdAt: string;
+}
+
+export interface SafetyCheckIn {
+  id: string;
+  cadence: 'daily' | 'weekly';
+  dayOfWeek: number | null;
+  checkInTime: string;
+  timeZone: string;
+  gracePeriodHours: number;
+  reminderIntervalHours: number;
+  instructionsTitle: string;
+  instructions: string;
+  contacts: SafetyContact[];
+  status: SafetyCheckInStatus;
+  nextCheckInAt: string | null;
+  graceEndsAt: string | null;
+  nextReminderAt: string | null;
+  reminderCount: number;
+  lastCheckedInAt: string | null;
+  pausedAt: string | null;
+  resumeAt: string | null;
+  releasedAt: string | null;
+  releaseLinksExpireAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SafetyRelease {
+  ownerName: string | null;
+  title: string;
+  instructions: string;
+  expiresAt: string;
+}

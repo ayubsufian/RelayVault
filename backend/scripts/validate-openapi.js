@@ -7,6 +7,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const routeSources = [
   { prefix: '/auth', file: '../src/routes/auth.route.js' },
   { prefix: '/handoffs', file: '../src/routes/handoff.route.js' },
+  { prefix: '/safety-check-ins', file: '../src/routes/safety-check-in.route.js' },
 ];
 const methods = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'head']);
 const failures = [];
@@ -25,7 +26,7 @@ for (const { prefix, file } of routeSources) {
 
 const documented = new Map();
 for (const [route, item] of Object.entries(openapi.paths || {})) {
-  if (!route.startsWith('/auth/') && !route.startsWith('/handoffs')) failures.push(`Unsupported documented path: ${route}`);
+  if (!route.startsWith('/auth/') && !route.startsWith('/handoffs') && !route.startsWith('/safety-check-ins')) failures.push(`Unsupported documented path: ${route}`);
   if (item.parameters?.some((parameter) => parameter.in === 'path' && !route.includes(`{${parameter.name}}`))) failures.push(`Path parameter is not present in path: ${route}`);
   for (const [method, operation] of Object.entries(item)) {
     if (!methods.has(method)) continue;

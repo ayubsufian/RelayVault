@@ -1,7 +1,7 @@
 {
   "name": "@relayvault/backend",
   "version": "1.0.0",
-  "description": "RelayVault secure, time-limited emergency handoffs API",
+  "description": "RelayVault secure handoffs and scheduled safety check-ins API",
   "license": "ISC",
   "author": "Ayub",
   "private": true,

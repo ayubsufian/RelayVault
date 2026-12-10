@@ -65,6 +65,23 @@ export const schemas = {
     .refine((value) => !(value.recipientEmails && value.recipientEmail), {
       message: 'Use recipientEmails instead of recipientEmail', path: ['recipientEmails'],
     }),
+  updateSafetyCheckIn: z.object({
+    cadence: z.enum(['daily', 'weekly']),
+    dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+    checkInTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    timeZone: z.string().trim().min(1).max(64),
+    gracePeriodHours: z.number().int().min(1).max(168),
+    reminderIntervalHours: z.number().int().min(1).max(24),
+    instructionsTitle: z.string().trim().min(1).max(120),
+    instructions: z.string().trim().min(1).max(20_000),
+  }).strict().refine((value) => value.cadence !== 'weekly' || Number.isInteger(value.dayOfWeek), {
+    message: 'Choose a day of the week', path: ['dayOfWeek'],
+  }),
+  addSafetyContact: z.object({ email }).strict(),
+  confirmSafetyContact: z.object({ token: z.string().min(40).max(256) }).strict(),
+  snoozeSafetyCheckIn: z.object({ hours: z.number().int().min(1).max(72) }).strict(),
+  pauseSafetyCheckIn: z.object({ resumeAt: z.coerce.date().nullable().optional() }).strict(),
+  redeemSafetyRelease: z.object({ token: z.string().min(40).max(256) }).strict(),
 };
 
 export const parseBody = (req, schema) => {
