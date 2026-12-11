@@ -141,6 +141,7 @@ export const SafetyCheckInPage = () => {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
   const [reauthBusy, setReauthBusy] = useState(false);
+  const [contactInviteNeedsAttention, setContactInviteNeedsAttention] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
   const [snoozeHours, setSnoozeHours] = useState('24');
   const [resumeDate, setResumeDate] = useState('');
@@ -165,6 +166,7 @@ export const SafetyCheckInPage = () => {
   const mutate = async (path: string, body: unknown, method: string, successMessage: string) => {
     setBusy(path);
     setActionError(null);
+    setContactInviteNeedsAttention(false);
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>(path, { auth: true, method, body });
@@ -181,22 +183,59 @@ export const SafetyCheckInPage = () => {
 
   const saveSchedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const initialContactEmail = checkIn ? '' : contactEmail.trim();
     const hasConfirmedContact = Boolean(checkIn?.contacts.some((contact) => contact.confirmedAt));
     const successMessage = checkIn?.status === 'paused'
       ? 'Routine saved. Check-ins remain paused.'
       : hasConfirmedContact
         ? 'Routine saved. Your next check-in cycle has been reset.'
         : 'Routine saved.';
-    await mutate('/safety-check-ins', {
-      cadence: form.cadence,
-      dayOfWeek: form.cadence === 'weekly' ? Number(form.dayOfWeek) : null,
-      checkInTime: form.checkInTime,
-      timeZone: form.timeZone.trim(),
-      gracePeriodHours: Number(form.gracePeriodHours),
-      reminderIntervalHours: Number(form.reminderIntervalHours),
-      instructionsTitle: form.instructionsTitle,
-      instructions: form.instructions,
-    }, 'PUT', successMessage);
+    setBusy('/safety-check-ins');
+    setActionError(null);
+    setContactInviteNeedsAttention(false);
+    setNotice('');
+    try {
+      const response = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins', {
+        auth: true,
+        method: 'PUT',
+        body: {
+          cadence: form.cadence,
+          dayOfWeek: form.cadence === 'weekly' ? Number(form.dayOfWeek) : null,
+          checkInTime: form.checkInTime,
+          timeZone: form.timeZone.trim(),
+          gracePeriodHours: Number(form.gracePeriodHours),
+          reminderIntervalHours: Number(form.reminderIntervalHours),
+          instructionsTitle: form.instructionsTitle,
+          instructions: form.instructions,
+        },
+      });
+      setCheckIn(response.checkIn);
+      setForm(formFromCheckIn(response.checkIn));
+      if (initialContactEmail) {
+        setNotice('Routine saved. Sending the contact confirmation…');
+        setBusy('contact');
+        try {
+          const contactResponse = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
+            auth: true,
+            method: 'POST',
+            body: { email: initialContactEmail },
+          });
+          setCheckIn(contactResponse.checkIn);
+          setContactEmail('');
+          setNotice('Routine saved. Confirmation email queued.');
+        } catch (error) {
+          setNotice('');
+          setContactInviteNeedsAttention(true);
+          setActionError(error);
+        }
+      } else {
+        setNotice(successMessage);
+      }
+    } catch (error) {
+      setActionError(error);
+    } finally {
+      setBusy('');
+    }
   };
 
   const signInAgain = async () => {
@@ -209,6 +248,7 @@ export const SafetyCheckInPage = () => {
     event.preventDefault();
     setBusy('contact');
     setActionError(null);
+    setContactInviteNeedsAttention(false);
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
@@ -247,6 +287,7 @@ export const SafetyCheckInPage = () => {
     : checkIn && checkIn.status !== 'setup'
       ? 'Saving changes starts a new check-in cycle. Times follow your selected time zone through seasonal clock changes.'
       : 'Choose a check-in schedule and the instructions your trusted contacts should follow.';
+  const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
 
   if (loading) return <AppShell section="check-ins"><LoadingState label="Loading your check-in schedule" /></AppShell>;
   if (loadError) return (
@@ -268,10 +309,11 @@ export const SafetyCheckInPage = () => {
       {actionError !== null && <div className="mt-4">
         <Notice
           tone="error"
-          title={actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'That change could not be saved'}
-          requestId={actionError instanceof ApiError && actionError.code !== 'RECENT_AUTH_REQUIRED' ? actionError.requestId : undefined}
+          title={contactInviteNeedsAttention ? 'Routine saved; invitation needs attention' : recentAuthRequired ? 'Recent sign-in required' : 'That change could not be saved'}
+          requestId={actionError instanceof ApiError && !recentAuthRequired ? actionError.requestId : undefined}
         >
-          {actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? (
+          {contactInviteNeedsAttention && <p>Your routine is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>}
+          {recentAuthRequired ? (
             <>
               <p>For your security, changing a saved routine or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
               <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
@@ -372,21 +414,24 @@ export const SafetyCheckInPage = () => {
             </div>
             <Field label="Instructions title" value={form.instructionsTitle} onChange={(event) => setForm({ ...form, instructionsTitle: event.target.value })} maxLength={120} required />
             <TextareaField label="Instructions for your contacts" value={form.instructions} onChange={(event) => setForm({ ...form, instructions: event.target.value })} maxLength={20_000} required hint="Encrypted while stored. These instructions are shared only after the grace period, through a fresh link that expires after 72 hours." />
-            <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>{busy === '/safety-check-ins' ? 'Saving…' : checkIn ? 'Save routine' : 'Create routine'}</Button>
+            {!checkIn && <Field label="Trusted contact email (optional)" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} hint="We’ll queue a confirmation email after saving. Check-ins start only after they confirm." />}
+            <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
+              {busy === '/safety-check-ins' ? 'Saving routine…' : busy === 'contact' ? 'Sending confirmation…' : !checkIn && contactEmail.trim() ? 'Create routine and invite contact' : checkIn ? 'Save routine' : 'Create routine'}
+            </Button>
           </form>
         </section>
       </div>
 
-      <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
+      {checkIn && <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
         <div className="max-w-2xl">
           <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
           <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in. You can add up to 10.</p>
         </div>
         <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={!checkIn || Boolean(busy) || checkIn.contacts.length >= 10} hint={!checkIn ? 'Save your routine before adding contacts.' : checkIn.contacts.length >= 10 ? 'You can add up to 10 contacts.' : undefined} />
-          <Button type="submit" tone="secondary" disabled={!checkIn || Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
+          <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={Boolean(busy) || checkIn.contacts.length >= 10} hint={checkIn.contacts.length >= 10 ? 'You can add up to 10 contacts.' : undefined} />
+          <Button type="submit" tone="secondary" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
         </form>
-        {checkIn && checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
+        {checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
           {checkIn.contacts.map((contact) => <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="break-all text-sm font-semibold text-ink">{contact.email}</p>
@@ -398,8 +443,8 @@ export const SafetyCheckInPage = () => {
             </div>
           </li>)}
         </ul>}
-        {checkIn && checkIn.contacts.length === 0 && <p className="mt-5 border-y border-dashed border-line py-5 text-sm text-muted">No contacts added yet. Add someone you trust, then ask them to confirm the email.</p>}
-      </section>
+        {checkIn.contacts.length === 0 && <p className="mt-5 border-y border-dashed border-line py-5 text-sm text-muted">No contacts added yet. Add someone you trust, then ask them to confirm the email.</p>}
+      </section>}
 
       <ConfirmDialog
         open={Boolean(removeContactId)}
