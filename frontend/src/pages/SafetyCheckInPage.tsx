@@ -9,6 +9,8 @@ import { LoadingState } from '../components/feedback/LoadingState';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
+import { useSession } from '../app/providers/SessionProvider';
+import { navigate } from '../lib/navigation';
 import type { SafetyCheckIn, SafetyRelease } from '../types';
 
 type ScheduleForm = {
@@ -101,6 +103,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
 const selectClass = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
 export const SafetyCheckInPage = () => {
+  const session = useSession();
   const [checkIn, setCheckIn] = useState<SafetyCheckIn | null>(null);
   const [form, setForm] = useState<ScheduleForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -108,6 +111,7 @@ export const SafetyCheckInPage = () => {
   const [actionError, setActionError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
+  const [reauthBusy, setReauthBusy] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
   const [snoozeHours, setSnoozeHours] = useState('24');
   const [resumeDate, setResumeDate] = useState('');
@@ -148,6 +152,12 @@ export const SafetyCheckInPage = () => {
 
   const saveSchedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const hasConfirmedContact = Boolean(checkIn?.contacts.some((contact) => contact.confirmedAt));
+    const successMessage = checkIn?.status === 'paused'
+      ? 'Routine saved. Check-ins remain paused.'
+      : hasConfirmedContact
+        ? 'Routine saved. Your next check-in cycle has been reset.'
+        : 'Routine saved. Check-ins will start after at least one trusted contact confirms their email.';
     await mutate('/safety-check-ins', {
       cadence: form.cadence,
       dayOfWeek: form.cadence === 'weekly' ? Number(form.dayOfWeek) : null,
@@ -157,7 +167,13 @@ export const SafetyCheckInPage = () => {
       reminderIntervalHours: Number(form.reminderIntervalHours),
       instructionsTitle: form.instructionsTitle,
       instructions: form.instructions,
-    }, 'PUT', 'Schedule saved. Your current check-in timer has been reset.');
+    }, 'PUT', successMessage);
+  };
+
+  const signInAgain = async () => {
+    setReauthBusy(true);
+    await session.signOut();
+    navigate('/login', true);
   };
 
   const addContact = async (event: FormEvent<HTMLFormElement>) => {
@@ -214,7 +230,22 @@ export const SafetyCheckInPage = () => {
       </Notice>
 
       {notice && <div className="mt-4"><Notice tone="success">{notice}</Notice></div>}
-      {actionError !== null && <div className="mt-4"><Notice tone="error" title={actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? 'Sign in again to change this setting' : 'That change could not be saved'} requestId={actionError instanceof ApiError ? actionError.requestId : undefined}>{actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? 'For your security, sign out and sign in again before changing the routine or its contacts. Your current check-in status and links are unchanged.' : messageForError(actionError, 'Try again shortly.')}</Notice></div>}
+      {actionError !== null && <div className="mt-4">
+        <Notice
+          tone="error"
+          title={actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'That change could not be saved'}
+          requestId={actionError instanceof ApiError && actionError.code !== 'RECENT_AUTH_REQUIRED' ? actionError.requestId : undefined}
+        >
+          {actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED' ? (
+            <>
+              <p>For your security, changing a saved routine or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
+              <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
+                {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+              </Button>
+            </>
+          ) : messageForError(actionError, 'Try again shortly.')}
+        </Notice>
+      </div>}
 
       <div className="mt-7 grid items-start gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(19rem,.95fr)] lg:gap-12">
         <section aria-labelledby="status-heading">
@@ -305,7 +336,7 @@ export const SafetyCheckInPage = () => {
       <section aria-labelledby="contacts-heading" className="mt-10 border-t border-line pt-7">
         <div className="max-w-2xl">
           <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm they can receive email before RelayVault sends them an alert or instructions link. You can add up to 10.</p>
+          <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in. You can add up to 10.</p>
         </div>
         <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={!checkIn || Boolean(busy) || checkIn.contacts.length >= 10} hint={!checkIn ? 'Save your routine before adding contacts.' : checkIn.contacts.length >= 10 ? 'You can add up to 10 contacts.' : undefined} />
