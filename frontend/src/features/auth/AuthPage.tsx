@@ -239,8 +239,8 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   }
 
   const headings: Record<AuthView, [string, string]> = {
-    login: ['Welcome back', 'Sign in to see the handoffs you have prepared.'],
-    register: ['Create your account', 'Prepare a sealed handoff for the people you trust.'],
+    login: ['Welcome back', 'Sign in to see the instructions you have prepared.'],
+    register: ['Create your account', 'Prepare private instructions for the people you trust.'],
     forgot: ['Reset your password', 'We will send a reset link if an account matches that address.'],
     reset: ['Choose a new password', 'Use at least 6 characters and no more than 72 UTF-8 bytes.'],
     verify: ['Verify your email', 'Confirm the email address connected to your account.'],
@@ -365,7 +365,7 @@ const EmailVerificationPage = ({ token }: { token: string }) => {
       heading={state === 'success' ? 'Email verified' : state === 'error' ? 'This link did not work' : 'Confirm your email'}
       introduction={
         state === 'success'
-          ? 'Your email is confirmed. You can sign in and prepare a handoff.'
+          ? 'Your email is confirmed. You can sign in and prepare instructions.'
           : state === 'error'
             ? 'The link may be invalid, expired, or already used. Sign in to request another one if your email is not verified.'
             : 'Confirm that you can receive messages at this address. This link expires after 24 hours.'

@@ -83,7 +83,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
 
   if (state === 'loading') {
     return (
-      <AuthLayout heading="Opening the handoff" introduction="RelayVault is checking the link and preparing the instructions.">
+      <AuthLayout heading="Opening instructions" introduction="RelayVault is checking the link and preparing the instructions.">
         <LoadingState label="Opening once" />
       </AuthLayout>
     );
@@ -127,24 +127,24 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     state === 'invalid'
       ? 'This link is invalid'
       : state === 'unavailable'
-        ? 'This handoff is unavailable'
+        ? 'These instructions are unavailable'
         : state === 'open-error'
           ? 'The instructions could not be opened'
-          : 'Open a handoff';
+          : 'Open instructions';
 
   return (
     <AuthLayout
       heading={title}
       introduction={
         state === 'ready'
-          ? 'Someone shared this handoff with you.'
+          ? 'Someone shared these instructions with you.'
           : state === 'invalid'
             ? 'Check that you have the complete opening link. Ask the sender to share a new one if this link is incomplete.'
             : state === 'unavailable'
               ? 'The link may have expired, been revoked, or already been opened. Contact the sender if you still need the instructions.'
               : state === 'open-error'
                 ? 'RelayVault could not decrypt the instructions. Contact the sender for help; the link may still be available.'
-                : 'If the handoff still won’t open after you try again, contact the sender.'
+                : 'If the instructions still won’t open after you try again, contact the sender.'
       }
     >
       {state === 'ready' && (
@@ -152,7 +152,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
           <Notice tone="warning" title="Before you open it">
             Opening this link reveals the instructions. Each recipient link can be used once, and the sender has set a limit on how many links can be opened. This link expires at the time set by the sender.
           </Notice>
-          <Button className="mt-6 w-full" onClick={() => void openHandoff()}>Open handoff</Button>
+          <Button className="mt-6 w-full" onClick={() => void openHandoff()}>Open instructions</Button>
         </>
       )}
       {state !== 'ready' && (

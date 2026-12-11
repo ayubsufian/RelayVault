@@ -161,7 +161,7 @@ export const HandoffEditor = ({
           </Notice>
           {requestError instanceof ApiError && requestError.code === 'HANDOFF_EDIT_CONFLICT' && handoff && (
             <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + handoff.id)}>
-              View current handoff
+              View current instructions
             </Button>
           )}
         </div>
@@ -184,7 +184,7 @@ export const HandoffEditor = ({
         required={mode === 'create'}
         hint={
           mode === 'create'
-            ? 'These instructions stay sealed and are never shown in your handoff list.'
+            ? 'These instructions stay sealed and are never shown in your instructions list.'
             : 'Existing instructions are never returned to the app. Leave this blank to keep them; add text only to replace them.'
         }
         error={errors.instructions}
@@ -265,7 +265,7 @@ export const HandoffEditor = ({
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy ? 'Saving…' : mode === 'create' ? 'Create handoff' : 'Save changes'}
+          {busy ? 'Saving…' : mode === 'create' ? 'Save draft' : 'Save changes'}
         </Button>
       </div>
     </form>

@@ -13,7 +13,7 @@ import { RedemptionPage } from '../pages/RedemptionPage';
 import { GoogleLinkResultPage } from '../pages/GoogleLinkResultPage';
 import { GoogleLoginCallbackPage } from '../pages/GoogleLoginCallbackPage';
 import { ConfirmEmailChangePage } from '../pages/ConfirmEmailChangePage';
-import { SafetyCheckInPage, SafetyContactConfirmationPage, SafetyReleasePage } from '../pages/SafetyCheckInPage';
+import { SafetyContactConfirmationPage, SafetyReleasePage } from '../pages/SafetyInstructions';
 
 const AppContent = () => {
   const route = useRoute();
@@ -35,7 +35,9 @@ const AppContent = () => {
 
   useEffect(() => {
     document.title = 'RelayVault';
-    if (!isPublicFlow && session.status === 'anonymous') {
+    if (window.location.pathname === '/app/check-ins' || window.location.pathname === '/app/check-ins/') {
+      navigate('/app', true);
+    } else if (!isPublicFlow && session.status === 'anonymous') {
       navigate('/login', true);
     } else if (isAuthEntry && session.status === 'authenticated') {
       navigate('/app', true);
@@ -74,10 +76,8 @@ const AppContent = () => {
       return <AuthPage view={route.name} token={'token' in route ? route.token : ''} />;
     case 'dashboard':
       return <DashboardPage />;
-    case 'check-ins':
-      return <SafetyCheckInPage />;
     case 'create':
-      return <HandoffEditorPage mode="create" />;
+      return <HandoffEditorPage mode="create" kind={route.kind} />;
     case 'edit':
       return <HandoffEditorPage mode="edit" id={route.id} />;
     case 'detail':
@@ -89,13 +89,13 @@ const AppContent = () => {
         <main className="grid min-h-screen place-items-center bg-paper px-5">
           <section className="max-w-md border border-line bg-white p-8">
             <h1 className="font-display text-3xl text-ink">We could not find that page</h1>
-            <p className="mt-3 text-sm leading-6 text-muted">Return to your handoffs to continue.</p>
+            <p className="mt-3 text-sm leading-6 text-muted">Return to your instructions to continue.</p>
             <Button
               tone="primary"
               onClick={() => navigate(session.status === 'authenticated' ? '/app' : '/login')}
               className="mt-6"
             >
-              {session.status === 'authenticated' ? 'Your handoffs' : 'Go to sign-in'}
+              {session.status === 'authenticated' ? 'Your instructions' : 'Go to sign-in'}
             </Button>
           </section>
         </main>

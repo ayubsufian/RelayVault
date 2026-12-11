@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AppShell } from '../components/layout/AppShell';
 import { Brand } from '../components/layout/Brand';
-import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
 import { Field, TextareaField } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
@@ -131,7 +129,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
 
 const selectClass = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
-export const SafetyCheckInPage = () => {
+export const SafetyCheckInManager = () => {
   const session = useSession();
   const [checkIn, setCheckIn] = useState<SafetyCheckIn | null>(null);
   const [form, setForm] = useState<ScheduleForm>(emptyForm);
@@ -186,10 +184,10 @@ export const SafetyCheckInPage = () => {
     const initialContactEmail = checkIn ? '' : contactEmail.trim();
     const hasConfirmedContact = Boolean(checkIn?.contacts.some((contact) => contact.confirmedAt));
     const successMessage = checkIn?.status === 'paused'
-      ? 'Routine saved. Check-ins remain paused.'
+      ? 'Schedule saved. Check-ins remain paused.'
       : hasConfirmedContact
-        ? 'Routine saved. Your next check-in cycle has been reset.'
-        : 'Routine saved.';
+        ? 'Schedule saved. Your next check-in cycle has been reset.'
+        : 'Schedule saved.';
     setBusy('/safety-check-ins');
     setActionError(null);
     setContactInviteNeedsAttention(false);
@@ -212,7 +210,7 @@ export const SafetyCheckInPage = () => {
       setCheckIn(response.checkIn);
       setForm(formFromCheckIn(response.checkIn));
       if (initialContactEmail) {
-        setNotice('Routine saved. Sending the contact confirmation…');
+          setNotice('Schedule saved. Sending the contact confirmation…');
         setBusy('contact');
         try {
           const contactResponse = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
@@ -222,7 +220,7 @@ export const SafetyCheckInPage = () => {
           });
           setCheckIn(contactResponse.checkIn);
           setContactEmail('');
-          setNotice('Routine saved. Confirmation email queued.');
+          setNotice('Schedule saved. Confirmation email queued.');
         } catch (error) {
           setNotice('');
           setContactInviteNeedsAttention(true);
@@ -258,7 +256,7 @@ export const SafetyCheckInPage = () => {
       });
       setCheckIn(response.checkIn);
       setContactEmail('');
-      setNotice('Confirmation email queued. This contact will be eligible for release links after confirming.');
+      setNotice('Confirmation email queued. This contact can receive release links after confirming.');
     } catch (error) {
       setActionError(error);
     } finally {
@@ -289,18 +287,21 @@ export const SafetyCheckInPage = () => {
       : 'Choose a check-in schedule and the instructions your trusted contacts should follow.';
   const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
 
-  if (loading) return <AppShell section="check-ins"><LoadingState label="Loading your check-in schedule" /></AppShell>;
+  if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2><LoadingState label="Loading scheduled instructions" /></section>;
   if (loadError) return (
-    <AppShell section="check-ins">
-      <PageHeading title="Scheduled check-ins" description="A missed check-in is a reason to check on someone, not proof of an emergency." />
-      <Notice tone="error" title="Your check-in schedule could not be loaded" requestId={loadError instanceof ApiError ? loadError.requestId : undefined}>{messageForError(loadError, 'Check your connection and try again.')}</Notice>
+    <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
+      <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2>
+        <Notice tone="error" title="Scheduled instructions could not be loaded" requestId={loadError instanceof ApiError ? loadError.requestId : undefined}>{messageForError(loadError, 'Check your connection and try again.')}</Notice>
       <Button tone="secondary" className="mt-4" onClick={() => void load()}>Try again</Button>
-    </AppShell>
+    </section>
   );
 
   return (
-    <AppShell section="check-ins">
-      <PageHeading title="Scheduled check-ins" description="Choose when we should check in and what happens if you miss it." />
+    <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
+      <div className="max-w-3xl">
+        <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">Set a recurring check-in. If you miss it, reminders and a grace period come first; then confirmed contacts can receive these instructions.</p>
+      </div>
       <div className="mt-4 border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
       </div>
@@ -309,13 +310,13 @@ export const SafetyCheckInPage = () => {
       {actionError !== null && <div className="mt-4">
         <Notice
           tone="error"
-          title={contactInviteNeedsAttention ? 'Routine saved; invitation needs attention' : recentAuthRequired ? 'Recent sign-in required' : 'That change could not be saved'}
+          title={contactInviteNeedsAttention ? 'Schedule saved; invitation needs attention' : recentAuthRequired ? 'Recent sign-in required' : 'That change could not be saved'}
           requestId={actionError instanceof ApiError && !recentAuthRequired ? actionError.requestId : undefined}
         >
-          {contactInviteNeedsAttention && <p>Your routine is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>}
+          {contactInviteNeedsAttention && <p>Your schedule is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>}
           {recentAuthRequired ? (
             <>
-              <p>For your security, changing a saved routine or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
+              <p>For your security, changing a saved schedule or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
               <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
                 {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
               </Button>
@@ -327,7 +328,7 @@ export const SafetyCheckInPage = () => {
       <div className="mt-7 grid items-start gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(19rem,.95fr)] lg:gap-12">
         <section aria-labelledby="status-heading">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-            <h2 id="status-heading" className="font-display text-2xl text-ink">Your check-in</h2>
+            <h3 id="status-heading" className="font-display text-2xl text-ink">Check-in status</h3>
             {checkIn && <span role="status" className={'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ' + statusStyles[statusCopy[checkIn.status].tone].badge}>
               <span aria-hidden="true" className={'h-2 w-2 rounded-full ' + statusStyles[statusCopy[checkIn.status].tone].dot} />
               {statusLabel(checkIn)}
@@ -381,15 +382,15 @@ export const SafetyCheckInPage = () => {
           ) : (
             <div className="mt-5 border-l-2 border-relay pl-4">
               <p className="text-sm font-semibold text-ink">No check-in is scheduled yet.</p>
-              <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Create a routine to choose when we check in. It stays inactive until at least one trusted contact confirms their email.</p>
-              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up a routine</a>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Choose a recurring check-in time. The schedule stays inactive until at least one trusted contact confirms their email.</p>
+              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up scheduled instructions</a>
             </div>
           )}
         </section>
 
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
-            <h2 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Your routine</h2>
+            <h3 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Schedule and instructions</h3>
             <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
@@ -416,7 +417,7 @@ export const SafetyCheckInPage = () => {
             <TextareaField label="Instructions for your contacts" value={form.instructions} onChange={(event) => setForm({ ...form, instructions: event.target.value })} maxLength={20_000} required hint="Encrypted while stored. These instructions are shared only after the grace period, through a fresh link that expires after 72 hours." />
             {!checkIn && <Field label="Trusted contact email (optional)" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} hint="We’ll queue a confirmation email after saving. Check-ins start only after they confirm." />}
             <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
-              {busy === '/safety-check-ins' ? 'Saving routine…' : busy === 'contact' ? 'Sending confirmation…' : !checkIn && contactEmail.trim() ? 'Create routine and invite contact' : checkIn ? 'Save routine' : 'Create routine'}
+              {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmation…' : !checkIn && contactEmail.trim() ? 'Create schedule and invite contact' : checkIn ? 'Save schedule' : 'Create schedule'}
             </Button>
           </form>
         </section>
@@ -457,7 +458,7 @@ export const SafetyCheckInPage = () => {
       >
         <p>If this is your last confirmed contact, the check-in schedule will stop until someone confirms again. Any active instructions link for this contact will be disabled.</p>
       </ConfirmDialog>
-    </AppShell>
+    </section>
   );
 };
 

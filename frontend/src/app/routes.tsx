@@ -12,8 +12,7 @@ export type Route =
   | { name: 'safety-release'; token: string }
   | { name: 'redeem'; token: string }
   | { name: 'dashboard' }
-  | { name: 'check-ins' }
-  | { name: 'create' }
+  | { name: 'create'; kind?: 'share' | 'check-in' }
   | { name: 'detail'; id: string }
   | { name: 'edit'; id: string }
   | { name: 'account' }
@@ -34,9 +33,12 @@ const parseRouteFromLocation = (): Route => {
   if (path.startsWith('/check-in/redeem/')) return { name: 'safety-release', token: decodeURIComponent(path.slice('/check-in/redeem/'.length)) };
   if (path.startsWith('/redeem/')) return { name: 'redeem', token: decodeURIComponent(path.slice('/redeem/'.length)) };
   if (path === '/app' || path === '/app/') return { name: 'dashboard' };
-  if (path === '/app/handoffs/new') return { name: 'create' };
+  if (path === '/app/handoffs/new') {
+    const kind = params.get('kind');
+    return kind === 'share' || kind === 'check-in' ? { name: 'create', kind } : { name: 'create' };
+  }
   if (path === '/app/account') return { name: 'account' };
-  if (path === '/app/check-ins' || path === '/app/check-ins/') return { name: 'check-ins' };
+  if (path === '/app/check-ins' || path === '/app/check-ins/') return { name: 'dashboard' };
   if (path === '/oauth/google/callback') {
     return {
       name: 'google-callback',

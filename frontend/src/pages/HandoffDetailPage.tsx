@@ -20,9 +20,9 @@ type DialogAction = 'share' | 'resend' | 'revoke' | null;
 const recipientCountLabel = (count: number) =>
   `${count} ${count === 1 ? 'recipient' : 'recipients'}`;
 const shareSuccessMessage = (count: number) =>
-  `Handoff shared. Opening links queued for ${recipientCountLabel(count)}.`;
+  `Instructions shared. Opening links queued for ${recipientCountLabel(count)}.`;
 const resendSuccessMessage = (count: number) =>
-  `Handoff resent. New links queued for ${recipientCountLabel(count)}; previous links no longer work.`;
+  `Instructions shared again. New links queued for ${recipientCountLabel(count)}; previous links no longer work.`;
 
 export const HandoffDetailPage = ({ id }: { id: string }) => {
   const session = useSession();
@@ -139,7 +139,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           ? shareSuccessMessage(handoff.recipientEmails.length)
           : action === 'resend'
             ? resendSuccessMessage(handoff.recipientEmails.length)
-            : 'Handoff revoked. Its opening link no longer works.',
+            : 'Instructions revoked. Their opening links no longer work.',
       );
       setAction(null);
       setFailedAction(null);
@@ -165,22 +165,22 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           setActionError(null);
           setFailedAction(null);
           setActionErrorGuidance(null);
-          setActionNotice('Handoff revoked. Its opening link no longer works.');
+          setActionNotice('Instructions revoked. Their opening links no longer work.');
         } else if (!hasSpecificGuidance &&
           action === 'share' &&
           currentState.handoff?.status === 'draft' &&
           currentState.delivery?.status === 'not-shared'
         ) {
-          setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
+          setActionErrorGuidance('No emails were queued. You can try sharing these instructions again.');
         } else if (!hasSpecificGuidance && action === 'revoke' && currentState.handoff) {
-          setActionErrorGuidance('The handoff is still available. You can try revoking it again.');
+          setActionErrorGuidance('These instructions are still available. You can try revoking them again.');
         } else if (!hasSpecificGuidance) {
           setActionErrorGuidance(
             action === 'share'
-              ? 'We could not confirm whether the handoff was shared. Refresh this page and check its status before trying again.'
+              ? 'We could not confirm whether the instructions were shared. Refresh this page and check their status before trying again.'
               : action === 'resend'
                 ? 'We could not confirm whether new links were sent. Refresh this page and check email delivery before trying again.'
-                : 'We could not confirm whether the handoff was revoked. Refresh this page and check its status before trying again.',
+                : 'We could not confirm whether the instructions were revoked. Refresh this page and check their status before trying again.',
           );
         }
       }
@@ -210,16 +210,16 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         setActionErrorGuidance(null);
         setActionNotice(shareSuccessMessage(currentState.handoff.recipientEmails.length));
       } else if (failedAction === 'share' && currentState.handoff.status === 'draft' && currentState.delivery.status === 'not-shared') {
-        setActionErrorGuidance('No emails were queued. You can try sharing the handoff again.');
+        setActionErrorGuidance('No emails were queued. You can try sharing these instructions again.');
       } else if (failedAction === 'revoke' && currentState.handoff.status === 'revoked') {
         setActionError(null);
         setFailedAction(null);
         setActionErrorGuidance(null);
-        setActionNotice('Handoff revoked. Its opening link no longer works.');
+          setActionNotice('Instructions revoked. Their opening links no longer work.');
       } else if (failedAction === 'revoke') {
-        setActionErrorGuidance('The handoff is still available. You can try revoking it again.');
+        setActionErrorGuidance('These instructions are still available. You can try revoking them again.');
       } else {
-        setActionErrorGuidance('Status refreshed. Check the handoff and email delivery details before trying again.');
+        setActionErrorGuidance('Status refreshed. Check the instructions and email delivery details before trying again.');
       }
     } finally {
       setReconciling(false);
@@ -239,13 +239,13 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-white hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
         >
           <span aria-hidden="true">←</span>
-          <span>Your handoffs</span>
+          <span>Your instructions</span>
         </a>
       </div>
-      {loading && <LoadingState label="Loading handoff details" />}
+      {loading && <LoadingState label="Loading instructions" />}
       {error !== null && (
         <div className="grid justify-items-start gap-4">
-          <Notice tone="error" title="Handoff details could not be loaded" requestId={error instanceof ApiError ? error.requestId : undefined}>
+          <Notice tone="error" title="Instructions could not be loaded" requestId={error instanceof ApiError ? error.requestId : undefined}>
             {messageForError(error, 'Try again in a moment.')}
           </Notice>
           <Button tone="secondary" onClick={() => void load()}>Try again</Button>
@@ -258,9 +258,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             description={handoff.recipientTrackingEnabled
               ? openingPolicyDescription(maxOpenCount, handoff.recipientEmails.length)
               : status === 'draft' && !handoff.sharedAt
-                ? 'Each recipient will get a unique opening link when you share this handoff.'
+                ? 'Each recipient will get a unique opening link when you share these instructions.'
                 : status === 'active'
-                  ? 'This handoff uses a shared link. Resend it to issue unique links and track which one is opened.'
+                  ? 'Resend these instructions to issue new unique links and track which ones are opened.'
                   : 'Instructions are shared through one-time opening links.'}
             action={<HandoffStatus status={status} />}
           />
@@ -269,7 +269,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             <div className="mb-6 max-w-3xl">
               <Notice
                 tone="warning"
-                title={handoff.recipientTrackingEnabled ? 'Opening limit reached' : 'Handoff opened'}
+                title={handoff.recipientTrackingEnabled ? 'Opening limit reached' : 'Instructions opened'}
               >
                 {!handoff.recipientTrackingEnabled
                   ? 'The shared link was used. Because it can be forwarded, RelayVault cannot confirm who opened it.'
@@ -283,9 +283,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               {status === 'draft'
                 ? 'This draft is private until you share it.'
                 : status === 'expired'
-                  ? 'This handoff has expired. Its opening link no longer works.'
+                  ? 'These instructions have expired. Their opening links no longer work.'
                   : handoff.sharedAt
-                    ? 'This handoff was revoked. Its opening link no longer works.'
+                    ? 'These instructions were revoked. Their opening links no longer work.'
                     : 'This draft was revoked and can no longer be shared.'}
             </p>
           )}
@@ -302,11 +302,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       : actionError instanceof ApiError && actionError.status === 429
                         ? 'Please wait before trying again'
                         : failedAction === 'share'
-                          ? 'Handoff could not be shared'
+                          ? 'Instructions could not be shared'
                           : failedAction === 'resend'
                             ? 'New opening links could not be sent'
                             : failedAction === 'revoke'
-                              ? 'Handoff could not be revoked'
+                              ? 'Instructions could not be revoked'
                               : 'The action could not be completed'
                 }
                 requestId={actionError instanceof ApiError ? actionError.requestId : undefined}
@@ -315,8 +315,8 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <>
                     <p>
                       {actionError.code === 'RECENT_AUTH_REQUIRED'
-                        ? 'No changes were made. Return to this handoff after signing in to retry.'
-                        : 'Your session has ended. Return to this handoff after signing in to continue.'}
+                        ? 'No changes were made. Return to these instructions after signing in to retry.'
+                        : 'Your session has ended. Return to these instructions after signing in to continue.'}
                     </p>
                     <Button
                       type="button"
@@ -352,7 +352,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
 
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)]">
             <section aria-labelledby="handoff-summary" className="min-w-0">
-              <h2 id="handoff-summary" className="text-base font-semibold text-ink">Handoff details</h2>
+              <h2 id="handoff-summary" className="text-base font-semibold text-ink">Sharing details</h2>
               <dl className="mt-4 divide-y divide-line border-y border-line">
                 <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                   <dt className="text-sm text-muted">Expires</dt>
@@ -395,10 +395,10 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap gap-3">
                     {availableToShare && status === 'draft' && (
-                      <Button onClick={() => beginAction('share')}>Share handoff</Button>
+                      <Button onClick={() => beginAction('share')}>Share instructions</Button>
                     )}
                     {availableToShare && status === 'active' && (
-                      <Button onClick={() => beginAction('resend')}>Resend handoff</Button>
+                      <Button onClick={() => beginAction('resend')}>Resend instructions</Button>
                     )}
                     {status === 'draft' && (
                       <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
@@ -410,7 +410,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                       className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
                       onClick={() => beginAction('revoke')}
                     >
-                      {status === 'draft' ? 'Revoke draft' : 'Revoke handoff'}
+                      {status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
                     </Button>
                   </div>
                 </div>
@@ -463,21 +463,21 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
         open={Boolean(action)}
         title={
           action === 'share'
-            ? 'Share this handoff?'
+            ? 'Share these instructions?'
             : action === 'resend'
-              ? 'Resend the handoff?'
+              ? 'Resend these instructions?'
               : status === 'draft'
                 ? 'Revoke this draft?'
-                : 'Revoke this handoff?'
+                : 'Revoke these instructions?'
         }
         confirmLabel={
           action === 'share'
-            ? 'Share handoff'
+            ? 'Share instructions'
             : action === 'resend'
-              ? 'Resend handoff'
+              ? 'Resend instructions'
               : status === 'draft'
                 ? 'Revoke draft'
-                : 'Revoke handoff'
+                : 'Revoke instructions'
         }
         danger={action === 'revoke'}
         busy={busy}
@@ -486,7 +486,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       >
         {action === 'share' ? (
           <p>
-            RelayVault will email each recipient a unique link. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} This handoff expires {handoff ? formatDateTime(handoff.expiresAt) : ''}.
+            RelayVault will email each recipient a unique link. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} These instructions expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
         ) : action === 'resend' ? (
           <p>
@@ -501,9 +501,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               : 'All recipient links will stop working. You can’t undo this.'}
           </p>
         ) : status === 'viewed' ? (
-          <p>This handoff has already been opened. Revoking it can’t undo access to the instructions.</p>
+          <p>These instructions have already been opened. Revoking them can’t undo access to the content.</p>
         ) : (
-          <p>The opening link has expired. Revoking marks the handoff as revoked. You can’t undo this.</p>
+          <p>The opening links have expired. Revoking marks these instructions as revoked. You can’t undo this.</p>
         )}
       </ConfirmDialog>
     </AppShell>

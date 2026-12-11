@@ -13,10 +13,10 @@ const navItem = (active: boolean) =>
 
 export const AppShell = ({
   children,
-  section = 'handoffs',
+  section = 'instructions',
 }: {
   children: ReactNode;
-  section?: 'handoffs' | 'check-ins' | 'account';
+  section?: 'instructions' | 'account';
 }) => {
   const session = useSession();
   const user = session.user;
@@ -33,24 +33,11 @@ export const AppShell = ({
           event.preventDefault();
           navigate('/app');
         }}
-        className={navItem(section === 'handoffs')}
-        aria-current={section === 'handoffs' ? 'page' : undefined}
+        className={navItem(section === 'instructions')}
+        aria-current={section === 'instructions' ? 'page' : undefined}
       >
         <span aria-hidden="true">◫</span>
-        Handoffs
-      </a>
-      <a
-        href="/app/check-ins"
-        onClick={(event) => {
-          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          navigate('/app/check-ins');
-        }}
-        className={navItem(section === 'check-ins')}
-        aria-current={section === 'check-ins' ? 'page' : undefined}
-      >
-        <span aria-hidden="true">◷</span>
-        Check-ins
+        Instructions
       </a>
       <a
         href="/app/account"
@@ -113,7 +100,7 @@ export const AppShell = ({
       </div>
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 gap-1 border-t border-line bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-1 border-t border-line bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
         {navigation}
       </nav>
