@@ -186,7 +186,7 @@ export const SafetyCheckInPage = () => {
       ? 'Routine saved. Check-ins remain paused.'
       : hasConfirmedContact
         ? 'Routine saved. Your next check-in cycle has been reset.'
-        : 'Routine saved. Check-ins will start after at least one trusted contact confirms their email.';
+        : 'Routine saved.';
     await mutate('/safety-check-ins', {
       cadence: form.cadence,
       dayOfWeek: form.cadence === 'weekly' ? Number(form.dayOfWeek) : null,
@@ -242,6 +242,12 @@ export const SafetyCheckInPage = () => {
     setResumeDate('');
   };
 
+  const routineDescription = checkIn?.status === 'paused'
+    ? 'Changes save without resuming check-ins. Times follow your selected time zone.'
+    : checkIn && checkIn.status !== 'setup'
+      ? 'Saving changes starts a new check-in cycle. Times follow your selected time zone through seasonal clock changes.'
+      : 'Choose a check-in schedule and the instructions your trusted contacts should follow.';
+
   if (loading) return <AppShell section="check-ins"><LoadingState label="Loading your check-in schedule" /></AppShell>;
   if (loadError) return (
     <AppShell section="check-ins">
@@ -253,10 +259,10 @@ export const SafetyCheckInPage = () => {
 
   return (
     <AppShell section="check-ins">
-      <PageHeading title="Scheduled check-ins" description="Set a recurring time to check in. If you miss it, RelayVault sends reminders, waits through your grace period, then alerts confirmed contacts with the instructions you chose." />
-      <Notice tone="info" title="A missed check-in is a prompt to check in">
-        <p>It does not prove that anything is wrong. Reminders and your grace period help reduce false alarms. RelayVault is not an emergency-response service.</p>
-      </Notice>
+      <PageHeading title="Scheduled check-ins" description="Choose when we should check in and what happens if you miss it." />
+      <div className="mt-4 border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+        <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
+      </div>
 
       {notice && <div className="mt-4"><Notice tone="success">{notice}</Notice></div>}
       {actionError !== null && <div className="mt-4">
@@ -342,7 +348,7 @@ export const SafetyCheckInPage = () => {
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
             <h2 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Your routine</h2>
-            <p className="mt-1 text-sm leading-5 text-muted">Saving changes starts a new check-in cycle. Your time zone keeps the chosen local time through seasonal clock changes.</p>
+            <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
             <div className="grid gap-1.5">
