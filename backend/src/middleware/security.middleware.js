@@ -23,7 +23,7 @@ const cors = (req, res, next) => {
     res.set({ 'Access-Control-Allow-Origin': allowedOrigin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' });
   }
   if (req.method === 'OPTIONS') {
-    res.set({ 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Request-Id' });
+    res.set({ 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Request-Id' });
     return res.sendStatus(204);
   }
   next();
