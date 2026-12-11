@@ -64,33 +64,62 @@ const formattedDate = (value: string | null, timeZone?: string) => {
 };
 
 const statusCopy: Record<SafetyCheckIn['status'], { label: string; tone: 'info' | 'success' | 'warning' }> = {
-  setup: { label: 'Finish setup', tone: 'info' },
+  setup: { label: 'Setup incomplete', tone: 'info' },
   active: { label: 'On schedule', tone: 'success' },
   grace: { label: 'Check-in overdue', tone: 'warning' },
-  released: { label: 'Alerts queued', tone: 'warning' },
+  released: { label: 'Instructions released', tone: 'warning' },
   paused: { label: 'Paused', tone: 'info' },
 };
 
+const statusStyles = {
+  info: { badge: 'bg-paper text-muted', dot: 'bg-muted/65' },
+  success: { badge: 'bg-relay-pale text-relay-deep', dot: 'bg-relay' },
+  warning: { badge: 'bg-seal-pale text-ink', dot: 'bg-seal' },
+};
+
+const statusLabel = (checkIn: SafetyCheckIn) =>
+  checkIn.status === 'setup' && checkIn.contacts.length > 0
+    ? 'Waiting for confirmation'
+    : statusCopy[checkIn.status].label;
+
 const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
   const currentStep = checkIn.status === 'released' ? 2 : checkIn.status === 'grace' ? 1 : 0;
+  const dateInZone = (value: string | null) => `${formattedDate(value, checkIn.timeZone)} (${checkIn.timeZone})`;
   const steps = [
-    { title: 'Scheduled check-in', detail: checkIn.status === 'setup' ? 'Confirm a contact to start your schedule.' : checkIn.status === 'paused' ? 'The schedule is paused.' : checkIn.status === 'grace' || checkIn.status === 'released' ? `Was due ${formattedDate(checkIn.nextCheckInAt, checkIn.timeZone)}.` : formattedDate(checkIn.nextCheckInAt, checkIn.timeZone) },
-    { title: 'Reminder and grace period', detail: checkIn.status === 'paused' ? 'No reminders while paused.' : checkIn.status === 'setup' ? `Your grace period will last ${checkIn.gracePeriodHours} hours.` : checkIn.status === 'grace' ? `Grace period ends ${formattedDate(checkIn.graceEndsAt, checkIn.timeZone)}.` : checkIn.status === 'released' ? 'The grace period ended.' : `If missed, reminders continue for ${checkIn.gracePeriodHours} hours.` },
-    { title: 'Trusted contacts notified', detail: checkIn.status === 'released' ? `Fresh links expire ${formattedDate(checkIn.releaseLinksExpireAt, checkIn.timeZone)}.` : checkIn.status === 'paused' ? 'No contact alerts while paused.' : 'Only confirmed contacts receive an instructions link after the grace period.' },
+    {
+      title: checkIn.status === 'active' ? 'Next check-in' : 'Check-in missed',
+      detail: checkIn.status === 'active'
+        ? `Due ${dateInZone(checkIn.nextCheckInAt)}.`
+        : `Was due ${dateInZone(checkIn.nextCheckInAt)}.`,
+    },
+    {
+      title: checkIn.status === 'active' ? 'Reminders and grace period' : checkIn.status === 'grace' ? 'Grace period' : 'Grace period ended',
+      detail: checkIn.status === 'active'
+        ? `If missed, reminders arrive every ${checkIn.reminderIntervalHours} hours during your ${checkIn.gracePeriodHours}-hour grace period.`
+        : checkIn.status === 'grace'
+          ? `Check in or snooze by ${dateInZone(checkIn.graceEndsAt)}. Contacts are not alerted before then.`
+          : `Ended ${dateInZone(checkIn.graceEndsAt)}.`,
+    },
+    {
+      title: checkIn.status === 'released' ? 'Instructions links available' : 'Trusted contacts',
+      detail: checkIn.status === 'released'
+        ? `Alert emails are queued for confirmed contacts. Check in to revoke their links; they expire ${dateInZone(checkIn.releaseLinksExpireAt)}.`
+        : 'Confirmed contacts are alerted only if the grace period ends before you check in.',
+    },
   ];
   return (
-    <ol aria-label="What happens after a check-in is missed" className="mt-6">
+    <ol aria-label="Check-in progress" className="mt-6">
       {steps.map((step, index) => {
         const complete = index < currentStep;
         const current = index === currentStep;
         return (
-          <li key={step.title} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
+          <li key={step.title} aria-current={current ? 'step' : undefined} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
             {index < steps.length - 1 && <span aria-hidden="true" className={'absolute left-[0.57rem] top-5 h-full w-px ' + (complete ? 'bg-relay/55' : 'bg-line')} />}
             <span aria-hidden="true" className={'relative mt-0.5 grid h-5 w-5 place-items-center rounded-full border text-[0.65rem] ' + (current ? 'border-relay bg-relay text-white' : complete ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-muted')}>
               {complete ? '✓' : index + 1}
             </span>
             <div>
-              <p className={'text-sm font-semibold ' + (current ? 'text-ink' : 'text-muted')}>{step.title}</p>
+              <p className={'text-sm font-semibold ' + (current ? 'text-ink' : complete ? 'text-relay-deep' : 'text-muted')}>{step.title}</p>
               <p className="mt-1 text-sm leading-5 text-muted">{step.detail}</p>
             </div>
           </li>
@@ -249,22 +278,30 @@ export const SafetyCheckInPage = () => {
 
       <div className="mt-7 grid items-start gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(19rem,.95fr)] lg:gap-12">
         <section aria-labelledby="status-heading">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
-            <div>
-              <h2 id="status-heading" className="font-display text-2xl text-ink">Your check-in</h2>
-              <p className="mt-1 text-sm text-muted">{checkIn ? `Repeats ${checkIn.cadence === 'daily' ? 'every day' : `every ${weekdays[checkIn.dayOfWeek ?? 0]}`}` : 'No schedule saved yet'}</p>
-            </div>
-            {checkIn && <span className={'rounded-control border px-3 py-1.5 text-sm font-semibold ' + (statusCopy[checkIn.status].tone === 'success' ? 'border-relay/35 bg-relay-pale text-relay-deep' : statusCopy[checkIn.status].tone === 'warning' ? 'border-seal/55 bg-seal-pale text-ink' : 'border-line bg-white text-muted')}>{statusCopy[checkIn.status].label}</span>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+            <h2 id="status-heading" className="font-display text-2xl text-ink">Your check-in</h2>
+            {checkIn && <span role="status" className={'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ' + statusStyles[statusCopy[checkIn.status].tone].badge}>
+              <span aria-hidden="true" className={'h-2 w-2 rounded-full ' + statusStyles[statusCopy[checkIn.status].tone].dot} />
+              {statusLabel(checkIn)}
+            </span>}
           </div>
 
           {checkIn ? (
             <>
-              {checkIn.status === 'setup' && <p className="mt-4 max-w-xl text-sm leading-6 text-muted">Save your routine and add at least one contact. Check-ins begin after a contact confirms their email.</p>}
-              {checkIn.status === 'active' && <p className="mt-4 text-sm leading-6 text-muted">Next check-in by <strong className="font-semibold text-ink">{formattedDate(checkIn.nextCheckInAt, checkIn.timeZone)}</strong> ({checkIn.timeZone}).</p>}
-              {checkIn.status === 'grace' && <p className="mt-4 text-sm leading-6 text-ink">Your check-in was missed. You can check in or snooze before <strong>{formattedDate(checkIn.graceEndsAt, checkIn.timeZone)}</strong>. This is a reason for your contacts to check on you, not proof of an emergency.</p>}
-              {checkIn.status === 'released' && <p className="mt-4 text-sm leading-6 text-ink">RelayVault queued an alert and a fresh instructions link for each confirmed contact. Check in now to disable those links. They expire <strong>{formattedDate(checkIn.releaseLinksExpireAt, checkIn.timeZone)}</strong>.</p>}
-              {checkIn.status === 'paused' && <p className="mt-4 text-sm leading-6 text-muted">No reminders or contact alerts will be sent while paused{checkIn.resumeAt ? ` until ${formattedDate(checkIn.resumeAt, checkIn.timeZone)}` : ''}.</p>}
-              <Timeline checkIn={checkIn} />
+              {checkIn.status === 'setup' && <div className="mt-5 border-l-2 border-relay pl-4">
+                <p className="text-sm font-semibold text-ink">{checkIn.contacts.length > 0 ? 'Waiting for a trusted contact' : 'One step before check-ins start'}</p>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-muted">{checkIn.contacts.length > 0
+                  ? 'At least one trusted contact must confirm their email. No check-ins or alerts are sent while setup is incomplete.'
+                  : 'Add a trusted contact and ask them to confirm their email. No check-ins or alerts are sent until then.'}</p>
+                <a href="#trusted-contacts" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+                  {checkIn.contacts.length > 0 ? 'Review trusted contacts' : 'Add a trusted contact'}
+                </a>
+              </div>}
+              {(checkIn.status === 'active' || checkIn.status === 'grace' || checkIn.status === 'released') && <Timeline checkIn={checkIn} />}
+              {checkIn.status === 'paused' && <div className="mt-5 border-l-2 border-seal pl-4">
+                <p className="text-sm font-semibold text-ink">Check-ins are paused{checkIn.resumeAt ? ` until ${formattedDate(checkIn.resumeAt, checkIn.timeZone)} (${checkIn.timeZone})` : ''}.</p>
+                <p className="mt-1 text-sm leading-6 text-muted">No reminders or contact alerts will be sent while paused.</p>
+              </div>}
               {checkIn.status !== 'setup' && checkIn.status !== 'paused' && (
                 <div className="mt-7 border-t border-line pt-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -295,15 +332,16 @@ export const SafetyCheckInPage = () => {
             </>
           ) : (
             <div className="mt-5 border-l-2 border-relay pl-4">
-              <p className="text-sm leading-6 text-muted">Choose when we should check in with you and what your trusted contacts can see if you miss it.</p>
-              <p className="mt-3 text-sm font-semibold text-ink">The routine starts only after at least one contact confirms their email.</p>
+              <p className="text-sm font-semibold text-ink">No check-in is scheduled yet.</p>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Create a routine to choose when we check in. It stays inactive until at least one trusted contact confirms their email.</p>
+              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up a routine</a>
             </div>
           )}
         </section>
 
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
-            <h2 id="routine-heading" className="font-display text-2xl text-ink">Your routine</h2>
+            <h2 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Your routine</h2>
             <p className="mt-1 text-sm leading-5 text-muted">Saving changes starts a new check-in cycle. Your time zone keeps the chosen local time through seasonal clock changes.</p>
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
@@ -333,7 +371,7 @@ export const SafetyCheckInPage = () => {
         </section>
       </div>
 
-      <section aria-labelledby="contacts-heading" className="mt-10 border-t border-line pt-7">
+      <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
         <div className="max-w-2xl">
           <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
           <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in. You can add up to 10.</p>
