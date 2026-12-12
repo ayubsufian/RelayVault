@@ -52,6 +52,7 @@ export const HandoffEditorPage = ({
   const [error, setError] = useState<unknown>(null);
   const [hasExistingCheckIn, setHasExistingCheckIn] = useState<boolean | undefined>(undefined);
   const [scheduleLookupPending, setScheduleLookupPending] = useState(kind === 'check-in');
+  const [hasVisitedCheckIn, setHasVisitedCheckIn] = useState(kind === 'check-in');
 
   useEffect(() => {
     if (mode !== 'edit' || !id) return;
@@ -80,7 +81,25 @@ export const HandoffEditorPage = ({
     setSelectedKind(kind || null);
     setHasExistingCheckIn(undefined);
     setScheduleLookupPending(kind === 'check-in');
+    setHasVisitedCheckIn(kind === 'check-in');
   }, [kind]);
+
+  const focusFirstInvalidField = (fieldErrors: Record<string, string>) => {
+    const fieldIds: Record<string, string> = {
+      title: 'instruction-title',
+      instructions: 'instruction-body',
+      recipients: 'instruction-recipients',
+      maxOpenCount: 'handoff-open-limit',
+      expiresAt: 'instructions-expires-at',
+    };
+    const firstInvalidId = Object.keys(fieldErrors).find((name) => fieldErrors[name] && fieldIds[name]);
+    if (!firstInvalidId) return;
+    window.requestAnimationFrame(() => {
+      const control = document.getElementById(fieldIds[firstInvalidId]) as HTMLElement | null;
+      control?.focus();
+      control?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    });
+  };
 
   const onScheduleResolved = useCallback((checkIn: SafetyCheckIn | null) => {
     setHasExistingCheckIn(Boolean(checkIn));
@@ -104,7 +123,10 @@ export const HandoffEditorPage = ({
         : '',
     };
     setSharedErrors(errors);
-    if (Object.values(errors).some(Boolean)) return null;
+    if (Object.values(errors).some(Boolean)) {
+      focusFirstInvalidField(errors);
+      return null;
+    }
     if (requireRecipients) {
       setRecipients(normalized.emails);
       setRecipientInput('');
@@ -124,12 +146,10 @@ export const HandoffEditorPage = ({
     setSelectedKind(nextKind);
     setRequestError(null);
     setSharedErrors({});
-    if (nextKind === 'check-in') {
+    if (nextKind === 'check-in' && !hasVisitedCheckIn) {
+      setHasVisitedCheckIn(true);
       setHasExistingCheckIn(undefined);
       setScheduleLookupPending(true);
-    } else {
-      setHasExistingCheckIn(undefined);
-      setScheduleLookupPending(false);
     }
   };
 
@@ -143,7 +163,10 @@ export const HandoffEditorPage = ({
       nextErrors.maxOpenCount = 'Choose an opening limit no higher than the number of recipients.';
     }
     setSharedErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) return;
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstInvalidField(nextErrors);
+      return;
+    }
 
     setBusy(true);
     try {
@@ -182,7 +205,7 @@ export const HandoffEditorPage = ({
     ? 'Update the details while these instructions are still a private draft.'
     : editingSchedule
       ? 'Update your existing schedule and instructions. Manage its trusted contacts below.'
-      : 'Add the instructions and recipients once, then choose how and when they are shared.';
+      : 'Write the instructions once, then choose direct sharing or release after a missed check-in.';
   const checkInRecipientLimitError = selectedKind === 'check-in' && !hasExistingCheckIn && recipients.length > 10
     ? 'Scheduled check-ins support up to 10 trusted contacts.'
     : '';
@@ -199,22 +222,29 @@ export const HandoffEditorPage = ({
       )}
 
       {mode === 'create' && <>
-        <section aria-labelledby="shared-details-heading" className="mt-8 max-w-3xl">
-          <h2 id="shared-details-heading" className="font-display text-2xl text-ink">Instructions and recipients</h2>
-          <div className="mt-5 grid gap-5">
-            <Field
-              label="Title"
-              value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                setSharedErrors((current) => ({ ...current, title: '' }));
-              }}
-              maxLength={120}
-              required
-              autoFocus
-              error={sharedErrors.title}
-            />
+        <section aria-labelledby="shared-details-heading" className="mt-8 max-w-5xl">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+            <h2 id="shared-details-heading" className="font-display text-2xl text-ink">Shared details</h2>
+            <p className="text-sm text-muted">{editingSchedule ? 'Update the title and instructions; manage contacts below.' : 'All three fields are required.'}</p>
+          </div>
+          <div className="mt-5 grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]">
+            <div className="lg:col-span-2">
+              <Field
+                id="instruction-title"
+                label="Title"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  setSharedErrors((current) => ({ ...current, title: '' }));
+                }}
+                maxLength={120}
+                required
+                autoFocus
+                error={sharedErrors.title}
+              />
+            </div>
             <TextareaField
+              id="instruction-body"
               label="Instructions"
               value={instructions}
               onChange={(event) => {
@@ -223,7 +253,7 @@ export const HandoffEditorPage = ({
               }}
               maxLength={20_000}
               required
-              hint="These stay encrypted while stored. The delivery option below controls when recipients can access them."
+              hint="Encrypted while stored. Access depends on the delivery method you choose below."
               error={sharedErrors.instructions}
             />
 
@@ -236,14 +266,15 @@ export const HandoffEditorPage = ({
               </div>
             ) : (
               <RecipientEmailField
+                id="instruction-recipients"
                 emails={recipients}
                 inputValue={recipientInput}
                 label="Recipient email addresses"
                 hint={selectedKind === 'check-in'
-                  ? 'Required. Add up to 10 trusted contacts. Each must confirm their email before receiving alerts or instructions links.'
+                  ? 'Required. Add up to 10 trusted contacts. They must confirm before check-ins can start.'
                   : selectedKind === 'share'
-                    ? 'Required. Add the people who should receive these instructions. Saving creates a private draft; no one is emailed until you share it.'
-                    : 'Required. Add the people who should receive these instructions. Delivery details depend on the option you choose below.'}
+                    ? 'Required. Add the people who should receive these instructions. You can share the saved draft when you are ready.'
+                    : 'Required. Add one or more email addresses. Delivery details depend on the option you choose below.'}
                 maxRecipients={selectedKind === 'check-in' ? 10 : 50}
                 onEmailsChange={(emails) => {
                   setRecipients(emails);
@@ -260,21 +291,21 @@ export const HandoffEditorPage = ({
           </div>
         </section>
 
-        <fieldset className="mt-8 max-w-3xl border-t border-line pt-6">
+        <fieldset className="mt-8 max-w-5xl border-t border-line pt-6">
           <legend className="pb-1 text-base font-semibold text-ink">How should people receive these instructions?</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className={'flex min-h-24 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale/50' : 'border-line bg-white')}>
               <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-1 h-4 w-4 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">Share directly</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Choose recipients and share when you are ready.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Save a private draft and share it when you are ready.</span>
               </span>
             </label>
             <label className={'flex min-h-24 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale/50' : 'border-line bg-white')}>
               <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-1 h-4 w-4 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Reminders and a grace period come first; contacts must confirm their email.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Reminders and a grace period come first. Confirmed contacts can then access the instructions.</span>
               </span>
             </label>
           </div>
@@ -282,7 +313,7 @@ export const HandoffEditorPage = ({
 
         {!selectedKind && <p className="mt-5 max-w-3xl text-sm leading-6 text-muted">Choose a delivery option to set its schedule or sharing details.</p>}
 
-        {selectedKind === 'share' && <section aria-labelledby="direct-share-heading" className="mt-8 max-w-3xl border-t border-line pt-6">
+        {selectedKind === 'share' && <section aria-labelledby="direct-share-heading" className="mt-8 max-w-5xl border-t border-line pt-6">
           <h2 id="direct-share-heading" className="font-display text-2xl text-ink">Direct-share details</h2>
           <p className="mt-1 text-sm leading-6 text-muted">Choose when recipient links expire and how many can open the instructions.</p>
           <form onSubmit={submitDirectShare} className="mt-5 grid gap-5">
@@ -330,6 +361,7 @@ export const HandoffEditorPage = ({
               )}
             </div>
             <Field
+              id="instructions-expires-at"
               label="Expires on"
               type="datetime-local"
               value={expiresAt}
@@ -353,7 +385,7 @@ export const HandoffEditorPage = ({
           </form>
         </section>}
 
-        {selectedKind === 'check-in' && <div className="mt-8 max-w-5xl">
+        {hasVisitedCheckIn && <div aria-hidden={selectedKind !== 'check-in'} className={selectedKind === 'check-in' ? 'mt-8 max-w-5xl' : 'hidden'}>
           <SafetyCheckInManager
             prepareSharedDraft={prepareScheduledDraft}
             onScheduleResolved={onScheduleResolved}

@@ -10,6 +10,7 @@ type RecipientEmailFieldProps = {
   onEmailsChange: (emails: string[]) => void;
   onInputValueChange: (value: string) => void;
   error?: string;
+  id?: string;
   label?: string;
   hint?: string;
   maxRecipients?: number;
@@ -21,11 +22,13 @@ export const RecipientEmailField = ({
   onEmailsChange,
   onInputValueChange,
   error,
+  id: providedId,
   label = 'Recipient email addresses',
   hint = 'Required. Type an address and press Enter to add it. Paste a list separated by commas, semicolons, or line breaks. Duplicates count once.',
   maxRecipients = DEFAULT_MAX_RECIPIENTS,
 }: RecipientEmailFieldProps) => {
-  const id = useId();
+  const generatedId = useId();
+  const id = providedId || generatedId;
   const inputRef = useRef<HTMLInputElement>(null);
   const [entryError, setEntryError] = useState('');
   const visibleError = error || entryError;
