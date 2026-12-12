@@ -109,8 +109,8 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
         ? `Ended ${dateInZone(graceEndsAt)}.`
         : 'Your grace period has ended.';
   const releaseDetail = checkIn.releaseLinksExpireAt
-    ? `Alert emails were queued for confirmed contacts. Check in, snooze, or pause to revoke their links; they expire ${dateInZone(checkIn.releaseLinksExpireAt)}.`
-    : 'Alert emails were queued for confirmed contacts. Check in, snooze, or pause to revoke their links.';
+    ? `Confirmed contacts can open their links until ${dateInZone(checkIn.releaseLinksExpireAt)}. Check in, snooze, or pause to revoke them.`
+    : 'Confirmed contacts can open their links now. Check in, snooze, or pause to revoke them.';
   const steps = [
     {
       title: checkIn.status === 'active' ? 'Next check-in' : 'Check-in missed',
@@ -121,7 +121,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
       detail: graceDetail,
     },
     {
-      title: checkIn.status === 'released' ? 'Instructions links available' : 'Trusted contacts',
+      title: checkIn.status === 'released' ? 'Alert emails queued' : 'Trusted contacts',
       detail: checkIn.status === 'released'
         ? releaseDetail
         : 'Confirmed contacts are alerted only if the grace period ends before you check in.',
@@ -356,7 +356,7 @@ export const SafetyCheckInManager = ({
     <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
       <div className="max-w-3xl">
         <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2>
-        <p className="mt-1 text-sm leading-6 text-muted">Choose when to check in and how long contacts should wait. Confirmed contacts receive instructions only after the grace period ends.</p>
+        <p className="mt-1 text-sm leading-6 text-muted">Choose when to check in and how long contacts should wait.</p>
       </div>
       <div className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
@@ -496,10 +496,10 @@ export const SafetyCheckInManager = ({
       {checkIn && <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
         <div className="max-w-2xl">
           <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in. You can add up to 10.</p>
+          <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in; you can add up to 10.</p>
         </div>
         <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={Boolean(busy) || checkIn.contacts.length >= 10} hint={checkIn.contacts.length >= 10 ? 'You can add up to 10 contacts.' : undefined} />
+          <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={Boolean(busy) || checkIn.contacts.length >= 10} hint={checkIn.contacts.length >= 10 ? 'You’ve reached the 10-contact limit.' : undefined} />
           <Button type="submit" tone="secondary" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
         </form>
         {checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
@@ -514,7 +514,7 @@ export const SafetyCheckInManager = ({
             </div>
           </li>)}
         </ul>}
-        {checkIn.contacts.length === 0 && <p className="mt-5 border-y border-dashed border-line py-5 text-sm text-muted">No contacts added yet. Add someone you trust, then ask them to confirm the email.</p>}
+        {checkIn.contacts.length === 0 && <p className="mt-5 border-y border-dashed border-line py-5 text-sm text-muted">No trusted contacts yet.</p>}
       </section>}
 
       <ConfirmDialog
