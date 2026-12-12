@@ -308,7 +308,7 @@ export const SafetyCheckInManager = ({
     ? 'Changes save without resuming check-ins. Times follow your selected time zone.'
     : checkIn && checkIn.status !== 'setup'
       ? 'Saving changes starts a new check-in cycle. Times follow your selected time zone through seasonal clock changes.'
-      : 'Set the recurring check-in time, time zone, reminders and grace period.';
+      : '';
   const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
 
   if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2><LoadingState label="Loading check-in schedule" /></section>;
@@ -324,7 +324,7 @@ export const SafetyCheckInManager = ({
     <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
       <div className="max-w-3xl">
         <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2>
-        <p className="mt-1 text-sm leading-6 text-muted">Set when to check in and how much time you have to respond. Confirmed contacts receive instructions only after the grace period ends.</p>
+        <p className="mt-1 text-sm leading-6 text-muted">Choose when to check in and how long contacts should wait. Confirmed contacts receive instructions only after the grace period ends.</p>
       </div>
       <div className="mt-4 border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
@@ -421,7 +421,7 @@ export const SafetyCheckInManager = ({
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
             <h3 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Timing and reminders</h3>
-            <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>
+            {routineDescription && <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>}
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
             <div className="grid gap-1.5">
