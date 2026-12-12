@@ -453,14 +453,14 @@ export const SafetyCheckInManager = ({
             <div className="mt-5 border-l-2 border-relay pl-4">
               <p className="text-sm font-semibold text-ink">No check-in is scheduled yet.</p>
               <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Choose a recurring check-in time. The schedule stays inactive until at least one trusted contact confirms their email.</p>
-              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up scheduled instructions</a>
+              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up a check-in schedule</a>
             </div>
           )}
         </section>
 
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
-            <h3 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Timing and reminders</h3>
+            <h3 id="routine-heading" tabIndex={-1} className="scroll-mt-6 rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">Timing and reminders</h3>
             {routineDescription && <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>}
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
