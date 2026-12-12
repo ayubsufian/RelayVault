@@ -367,7 +367,7 @@ export const HandoffEditorPage = ({
             </div>
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
               <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
-              <div className="grid justify-items-start gap-2 sm:justify-items-end">
+              <div className="grid justify-items-start gap-3 sm:justify-items-end">
                 <p className="text-sm leading-5 text-muted">Saving this draft does not send email.</p>
                 <Button type="submit" disabled={busy || recipients.length > 50}>
                   {busy ? 'Saving draft…' : 'Save draft'}

@@ -56,6 +56,21 @@ const formattedDate = (value: string | null, timeZone?: string) => {
   }
 };
 
+const localDateTimeValue = (value: string) => {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+};
+
+const graceDeadline = (checkIn: SafetyCheckIn) => {
+  if (checkIn.graceEndsAt) return checkIn.graceEndsAt;
+  if (!['grace', 'released'].includes(checkIn.status) || !checkIn.nextCheckInAt) return null;
+  const dueAt = new Date(checkIn.nextCheckInAt).getTime();
+  if (!Number.isFinite(dueAt)) return null;
+  return new Date(dueAt + checkIn.gracePeriodHours * 60 * 60 * 1000).toISOString();
+};
+
 const statusCopy: Record<SafetyCheckIn['status'], { label: string; tone: 'info' | 'success' | 'warning' }> = {
   setup: { label: 'Setup incomplete', tone: 'info' },
   active: { label: 'On schedule', tone: 'success' },
@@ -77,48 +92,63 @@ const statusLabel = (checkIn: SafetyCheckIn) =>
 
 const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
   const currentStep = checkIn.status === 'released' ? 2 : checkIn.status === 'grace' ? 1 : 0;
-  const dateInZone = (value: string | null) => `${formattedDate(value, checkIn.timeZone)} (${checkIn.timeZone})`;
+  const dateInZone = (value: string) => formattedDate(value, checkIn.timeZone);
+  const graceEndsAt = graceDeadline(checkIn);
+  const checkInDetail = checkIn.nextCheckInAt
+    ? `${checkIn.status === 'active' ? 'Due' : 'Was due'} ${dateInZone(checkIn.nextCheckInAt)}.`
+    : checkIn.status === 'active'
+      ? 'Your next check-in time is unavailable.'
+      : 'The missed check-in time is unavailable.';
+  const graceDetail = checkIn.status === 'active'
+    ? `If missed, reminders arrive every ${checkIn.reminderIntervalHours} hours during your ${checkIn.gracePeriodHours}-hour grace period.`
+    : checkIn.status === 'grace'
+      ? graceEndsAt
+        ? `Check in or snooze by ${dateInZone(graceEndsAt)}. Contacts are not alerted before then.`
+        : 'Check in or snooze before contacts are alerted.'
+      : graceEndsAt
+        ? `Ended ${dateInZone(graceEndsAt)}.`
+        : 'Your grace period has ended.';
+  const releaseDetail = checkIn.releaseLinksExpireAt
+    ? `Alert emails were queued for confirmed contacts. Check in, snooze, or pause to revoke their links; they expire ${dateInZone(checkIn.releaseLinksExpireAt)}.`
+    : 'Alert emails were queued for confirmed contacts. Check in, snooze, or pause to revoke their links.';
   const steps = [
     {
       title: checkIn.status === 'active' ? 'Next check-in' : 'Check-in missed',
-      detail: checkIn.status === 'active'
-        ? `Due ${dateInZone(checkIn.nextCheckInAt)}.`
-        : `Was due ${dateInZone(checkIn.nextCheckInAt)}.`,
+      detail: checkInDetail,
     },
     {
       title: checkIn.status === 'active' ? 'Reminders and grace period' : checkIn.status === 'grace' ? 'Grace period' : 'Grace period ended',
-      detail: checkIn.status === 'active'
-        ? `If missed, reminders arrive every ${checkIn.reminderIntervalHours} hours during your ${checkIn.gracePeriodHours}-hour grace period.`
-        : checkIn.status === 'grace'
-          ? `Check in or snooze by ${dateInZone(checkIn.graceEndsAt)}. Contacts are not alerted before then.`
-          : `Ended ${dateInZone(checkIn.graceEndsAt)}.`,
+      detail: graceDetail,
     },
     {
       title: checkIn.status === 'released' ? 'Instructions links available' : 'Trusted contacts',
       detail: checkIn.status === 'released'
-        ? `Alert emails are queued for confirmed contacts. Check in to revoke their links; they expire ${dateInZone(checkIn.releaseLinksExpireAt)}.`
+        ? releaseDetail
         : 'Confirmed contacts are alerted only if the grace period ends before you check in.',
     },
   ];
   return (
-    <ol aria-label="Check-in progress" className="mt-6">
-      {steps.map((step, index) => {
-        const complete = index < currentStep;
-        const current = index === currentStep;
-        return (
-          <li key={step.title} aria-current={current ? 'step' : undefined} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
-            {index < steps.length - 1 && <span aria-hidden="true" className={'absolute left-[0.57rem] top-5 h-full w-px ' + (complete ? 'bg-relay/55' : 'bg-line')} />}
-            <span aria-hidden="true" className={'relative mt-0.5 grid h-5 w-5 place-items-center rounded-full border text-[0.65rem] ' + (current ? 'border-relay bg-relay text-white' : complete ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-muted')}>
-              {complete ? '✓' : index + 1}
-            </span>
-            <div>
-              <p className={'text-sm font-semibold ' + (current ? 'text-ink' : complete ? 'text-relay-deep' : 'text-muted')}>{step.title}</p>
-              <p className="mt-1 text-sm leading-5 text-muted">{step.detail}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="mt-6">
+      <p className="mb-3 text-xs leading-5 text-muted">Times shown in {checkIn.timeZone}.</p>
+      <ol aria-label="Check-in progress">
+        {steps.map((step, index) => {
+          const complete = index < currentStep;
+          const current = index === currentStep;
+          return (
+            <li key={step.title} aria-current={current ? 'step' : undefined} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
+              {index < steps.length - 1 && <span aria-hidden="true" className={'absolute left-[0.57rem] top-5 h-full w-px ' + (complete ? 'bg-relay/55' : 'bg-line')} />}
+              <span aria-hidden="true" className={'relative mt-0.5 grid h-5 w-5 place-items-center rounded-full border text-[0.65rem] ' + (current ? 'border-relay bg-relay text-white' : complete ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-muted')}>
+                {complete ? '✓' : index + 1}
+              </span>
+              <div>
+                <p className={'text-sm font-semibold ' + (current ? 'text-ink' : complete ? 'text-relay-deep' : 'text-muted')}>{step.title}</p>
+                <p className="mt-1 text-sm leading-5 text-muted">{step.detail}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 };
 
@@ -168,7 +198,7 @@ export const SafetyCheckInManager = ({
 
   useEffect(() => { void load(); }, [load]);
 
-  const mutate = async (path: string, body: unknown, method: string, successMessage: string) => {
+  const mutate = async (path: string, body: unknown, method: string, successMessage: string): Promise<boolean> => {
     setBusy(path);
     setActionError(null);
     setContactInviteNeedsAttention(false);
@@ -180,8 +210,10 @@ export const SafetyCheckInManager = ({
       if (path === '/safety-check-ins') setForm(formFromCheckIn(response.checkIn));
       setNotice(successMessage);
       setRemoveContactId(null);
+      return true;
     } catch (error) {
       setActionError(error);
+      return false;
     } finally {
       setBusy('');
     }
@@ -300,8 +332,8 @@ export const SafetyCheckInManager = ({
   const pause = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const resumeAt = resumeDate ? new Date(resumeDate).toISOString() : null;
-    await mutate('/safety-check-ins/pause', { resumeAt }, 'POST', resumeAt ? 'Check-ins paused until your return date.' : 'Check-ins paused. Resume them when you are ready.');
-    setResumeDate('');
+    const paused = await mutate('/safety-check-ins/pause', { resumeAt }, 'POST', resumeAt ? 'Check-ins paused until your return date.' : 'Check-ins paused. Resume them when you are ready.');
+    if (paused) setResumeDate('');
   };
 
   const routineDescription = checkIn?.status === 'paused'
@@ -326,7 +358,7 @@ export const SafetyCheckInManager = ({
         <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2>
         <p className="mt-1 text-sm leading-6 text-muted">Choose when to check in and how long contacts should wait. Confirmed contacts receive instructions only after the grace period ends.</p>
       </div>
-      <div className="mt-4 border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+      <div className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
       </div>
 
@@ -388,7 +420,7 @@ export const SafetyCheckInManager = ({
                       {busy === '/safety-check-ins/check-in' ? 'Saving…' : 'I’m OK'}
                     </Button>
                     <div className="grid min-w-40 gap-1.5">
-                      <label htmlFor="snooze-hours" className="text-sm font-semibold text-ink">Need more time?</label>
+                      <label htmlFor="snooze-hours" className="text-sm font-semibold text-ink">Snooze for</label>
                       <div className="flex gap-2">
                         <select id="snooze-hours" value={snoozeHours} onChange={(event) => setSnoozeHours(event.target.value)} className={selectClass + ' min-w-0'}>
                           <option value="12">12 hours</option>
@@ -402,7 +434,15 @@ export const SafetyCheckInManager = ({
                     </div>
                   </div>
                   <form onSubmit={pause} className="mt-5 grid gap-3 border-l-2 border-seal pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                    <Field label="Pause until (optional)" type="datetime-local" value={resumeDate} onChange={(event) => setResumeDate(event.target.value)} hint="Leave blank to pause until you resume manually. Uses your device’s time zone." />
+                    <Field
+                      label="Pause until"
+                      type="datetime-local"
+                      value={resumeDate}
+                      onChange={(event) => setResumeDate(event.target.value)}
+                      min={localDateTimeValue(new Date(Math.ceil(Date.now() / 60_000) * 60_000).toISOString())}
+                      max={localDateTimeValue(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString())}
+                      hint="Leave blank to resume manually. Uses your device’s time zone; choose a date within the next year."
+                    />
                     <Button tone="secondary" type="submit" disabled={Boolean(busy)}>{busy === '/safety-check-ins/pause' ? 'Pausing…' : 'Pause check-ins'}</Button>
                   </form>
                 </div>
