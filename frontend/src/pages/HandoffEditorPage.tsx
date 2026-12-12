@@ -6,6 +6,7 @@ import { Field, TextareaField } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { HandoffEditor } from '../features/handoffs/HandoffEditor';
+import { openingPolicyDescription } from '../features/handoffs/opening-policy';
 import { RecipientEmailField } from '../features/handoffs/RecipientEmailField';
 import type { InstructionDraft } from '../features/instructions/types';
 import { SafetyCheckInManager } from './SafetyInstructions';
@@ -306,7 +307,6 @@ export const HandoffEditorPage = ({
 
         {selectedKind === 'share' && <section aria-labelledby="direct-share-heading" className="mt-8 max-w-4xl border-t border-line pt-6">
           <h2 id="direct-share-heading" className="font-display text-2xl text-ink">Sharing settings</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">Choose when recipient links expire and how many can open the instructions.</p>
           <form onSubmit={submitDirectShare} className="mt-5 grid gap-5">
             {requestError !== null && (
               <Notice
@@ -324,8 +324,8 @@ export const HandoffEditorPage = ({
                 ) : messageForError(requestError, 'Check your connection and try again.')}
               </Notice>
             )}
-            <div className="grid max-w-xl gap-1.5">
-              {recipients.length > 1 ? <>
+            {recipients.length > 0 && <div className="grid max-w-xl gap-1.5">
+              {recipients.length > 1 && <>
                 <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">How many recipient links can reveal the instructions?</label>
                 <div className="flex items-center gap-3">
                   <select
@@ -342,14 +342,12 @@ export const HandoffEditorPage = ({
                   </select>
                   <span className="text-sm text-muted">of {recipients.length}</span>
                 </div>
-                <p id="handoff-open-limit-hint" className="text-sm leading-5 text-muted">{maxOpenCount === 1 ? 'Only the first recipient to open a link can reveal the instructions.' : `Up to ${maxOpenCount} recipient links can reveal the instructions.`}</p>
                 {sharedErrors.maxOpenCount && <p role="alert" className="text-sm leading-5 text-berry">{sharedErrors.maxOpenCount}</p>}
-              </> : (
-                <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted" role="status">
-                  <p>Only one recipient link can reveal the instructions.</p>
-                </div>
-              )}
-            </div>
+              </>}
+              <p id={recipients.length > 1 ? 'handoff-open-limit-hint' : undefined} role="status" className="text-sm leading-5 text-muted">
+                {openingPolicyDescription(maxOpenCount, recipients.length)}
+              </p>
+            </div>}
             <Field
               id="instructions-expires-at"
               label="Expires on"
@@ -365,12 +363,14 @@ export const HandoffEditorPage = ({
               hint="Recipient links stop working at this time."
               error={sharedErrors.expiresAt}
             />
-            <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">Saving does not email anyone.</div>
-            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
               <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
-              <Button type="submit" disabled={busy || recipients.length > 50}>
-                {busy ? 'Saving draft…' : 'Save draft'}
-              </Button>
+              <div className="grid justify-items-start gap-2 sm:justify-items-end">
+                <p className="text-sm leading-5 text-muted">Saving does not email anyone.</p>
+                <Button type="submit" disabled={busy || recipients.length > 50}>
+                  {busy ? 'Saving draft…' : 'Save draft'}
+                </Button>
+              </div>
             </div>
           </form>
         </section>}
