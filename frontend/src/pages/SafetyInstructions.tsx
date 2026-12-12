@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Brand } from '../components/layout/Brand';
 import { Button } from '../components/form/Button';
-import { Field, TextareaField } from '../components/form/Field';
+import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
@@ -10,6 +10,7 @@ import { apiRequest } from '../lib/api/client';
 import { useSession } from '../app/providers/SessionProvider';
 import { navigate } from '../lib/navigation';
 import type { SafetyCheckIn, SafetyRelease } from '../types';
+import type { InstructionDraft } from '../features/instructions/types';
 
 type ScheduleForm = {
   cadence: 'daily' | 'weekly';
@@ -18,8 +19,6 @@ type ScheduleForm = {
   timeZone: string;
   gracePeriodHours: string;
   reminderIntervalHours: string;
-  instructionsTitle: string;
-  instructions: string;
 };
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -31,8 +30,6 @@ const emptyForm = (): ScheduleForm => ({
   timeZone: localTimeZone(),
   gracePeriodHours: '24',
   reminderIntervalHours: '6',
-  instructionsTitle: 'Instructions for my trusted contacts',
-  instructions: '',
 });
 
 const formFromCheckIn = (checkIn: SafetyCheckIn): ScheduleForm => ({
@@ -42,8 +39,6 @@ const formFromCheckIn = (checkIn: SafetyCheckIn): ScheduleForm => ({
   timeZone: checkIn.timeZone,
   gracePeriodHours: String(checkIn.gracePeriodHours),
   reminderIntervalHours: String(checkIn.reminderIntervalHours),
-  instructionsTitle: checkIn.instructionsTitle,
-  instructions: checkIn.instructions,
 });
 
 const formattedDate = (value: string | null, timeZone?: string) => {
@@ -129,7 +124,15 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
 
 const selectClass = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
-export const SafetyCheckInManager = () => {
+export const SafetyCheckInManager = ({
+  prepareSharedDraft,
+  onScheduleResolved,
+  onLookupLoadingChange,
+}: {
+  prepareSharedDraft: (requireRecipients: boolean) => InstructionDraft | null;
+  onScheduleResolved: (checkIn: SafetyCheckIn | null) => void;
+  onLookupLoadingChange: (loading: boolean) => void;
+}) => {
   const session = useSession();
   const [checkIn, setCheckIn] = useState<SafetyCheckIn | null>(null);
   const [form, setForm] = useState<ScheduleForm>(emptyForm);
@@ -140,6 +143,7 @@ export const SafetyCheckInManager = () => {
   const [busy, setBusy] = useState('');
   const [reauthBusy, setReauthBusy] = useState(false);
   const [contactInviteNeedsAttention, setContactInviteNeedsAttention] = useState(false);
+  const [initialInviteFailures, setInitialInviteFailures] = useState<string[]>([]);
   const [contactEmail, setContactEmail] = useState('');
   const [snoozeHours, setSnoozeHours] = useState('24');
   const [resumeDate, setResumeDate] = useState('');
@@ -147,17 +151,20 @@ export const SafetyCheckInManager = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    onLookupLoadingChange(true);
     setLoadError(null);
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn | null }>('/safety-check-ins', { auth: true });
       setCheckIn(response.checkIn);
       setForm(response.checkIn ? formFromCheckIn(response.checkIn) : emptyForm());
+      onScheduleResolved(response.checkIn);
     } catch (error) {
       setLoadError(error);
     } finally {
       setLoading(false);
+      onLookupLoadingChange(false);
     }
-  }, []);
+  }, [onLookupLoadingChange, onScheduleResolved]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -165,6 +172,7 @@ export const SafetyCheckInManager = () => {
     setBusy(path);
     setActionError(null);
     setContactInviteNeedsAttention(false);
+    setInitialInviteFailures([]);
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>(path, { auth: true, method, body });
@@ -181,7 +189,8 @@ export const SafetyCheckInManager = () => {
 
   const saveSchedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const initialContactEmail = checkIn ? '' : contactEmail.trim();
+    const prepared = prepareSharedDraft(!checkIn);
+    if (!prepared) return;
     const hasConfirmedContact = Boolean(checkIn?.contacts.some((contact) => contact.confirmedAt));
     const successMessage = checkIn?.status === 'paused'
       ? 'Schedule saved. Check-ins remain paused.'
@@ -191,6 +200,7 @@ export const SafetyCheckInManager = () => {
     setBusy('/safety-check-ins');
     setActionError(null);
     setContactInviteNeedsAttention(false);
+    setInitialInviteFailures([]);
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins', {
@@ -203,28 +213,41 @@ export const SafetyCheckInManager = () => {
           timeZone: form.timeZone.trim(),
           gracePeriodHours: Number(form.gracePeriodHours),
           reminderIntervalHours: Number(form.reminderIntervalHours),
-          instructionsTitle: form.instructionsTitle,
-          instructions: form.instructions,
+          instructionsTitle: prepared.title,
+          instructions: prepared.instructions,
         },
       });
       setCheckIn(response.checkIn);
       setForm(formFromCheckIn(response.checkIn));
-      if (initialContactEmail) {
-          setNotice('Schedule saved. Sending the contact confirmation…');
-        setBusy('contact');
-        try {
-          const contactResponse = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
-            auth: true,
-            method: 'POST',
-            body: { email: initialContactEmail },
-          });
-          setCheckIn(contactResponse.checkIn);
-          setContactEmail('');
-          setNotice('Schedule saved. Confirmation email queued.');
-        } catch (error) {
-          setNotice('');
+      if (!checkIn) {
+        onScheduleResolved(response.checkIn);
+        let latestCheckIn = response.checkIn;
+        let invitationError: unknown = null;
+        const failedEmails: string[] = [];
+        for (const email of prepared.recipientEmails) {
+          setBusy('contact');
+          try {
+            const contactResponse = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
+              auth: true,
+              method: 'POST',
+              body: { email },
+            });
+            latestCheckIn = contactResponse.checkIn;
+            setCheckIn(latestCheckIn);
+          } catch (error) {
+            failedEmails.push(email);
+            invitationError = error;
+          }
+        }
+        if (failedEmails.length) {
+          setCheckIn(latestCheckIn);
+          setInitialInviteFailures(failedEmails);
           setContactInviteNeedsAttention(true);
-          setActionError(error);
+          setActionError(invitationError);
+          setNotice('');
+        } else {
+          setCheckIn(latestCheckIn);
+          setNotice(`Schedule saved. Confirmation emails queued for ${prepared.recipientEmails.length} ${prepared.recipientEmails.length === 1 ? 'contact' : 'contacts'}.`);
         }
       } else {
         setNotice(successMessage);
@@ -247,6 +270,7 @@ export const SafetyCheckInManager = () => {
     setBusy('contact');
     setActionError(null);
     setContactInviteNeedsAttention(false);
+    setInitialInviteFailures([]);
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
@@ -284,14 +308,14 @@ export const SafetyCheckInManager = () => {
     ? 'Changes save without resuming check-ins. Times follow your selected time zone.'
     : checkIn && checkIn.status !== 'setup'
       ? 'Saving changes starts a new check-in cycle. Times follow your selected time zone through seasonal clock changes.'
-      : 'Choose a check-in schedule and the instructions your trusted contacts should follow.';
+      : 'Set the recurring check-in time, time zone, reminders and grace period.';
   const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
 
-  if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2><LoadingState label="Loading scheduled instructions" /></section>;
+  if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2><LoadingState label="Loading check-in schedule" /></section>;
   if (loadError) return (
     <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
-      <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2>
-        <Notice tone="error" title="Scheduled instructions could not be loaded" requestId={loadError instanceof ApiError ? loadError.requestId : undefined}>{messageForError(loadError, 'Check your connection and try again.')}</Notice>
+      <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2>
+        <Notice tone="error" title="Check-in schedule could not be loaded" requestId={loadError instanceof ApiError ? loadError.requestId : undefined}>{messageForError(loadError, 'Check your connection and try again.')}</Notice>
       <Button tone="secondary" className="mt-4" onClick={() => void load()}>Try again</Button>
     </section>
   );
@@ -299,8 +323,8 @@ export const SafetyCheckInManager = () => {
   return (
     <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8">
       <div className="max-w-3xl">
-        <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Scheduled instructions</h2>
-        <p className="mt-1 text-sm leading-6 text-muted">Set a recurring check-in. If you miss it, reminders and a grace period come first; then confirmed contacts can receive these instructions.</p>
+        <h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">Set when to check in and how much time you have to respond. Confirmed contacts receive instructions only after the grace period ends.</p>
       </div>
       <div className="mt-4 border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
@@ -313,7 +337,13 @@ export const SafetyCheckInManager = () => {
           title={contactInviteNeedsAttention ? 'Schedule saved; invitation needs attention' : recentAuthRequired ? 'Recent sign-in required' : 'That change could not be saved'}
           requestId={actionError instanceof ApiError && !recentAuthRequired ? actionError.requestId : undefined}
         >
-          {contactInviteNeedsAttention && <p>Your schedule is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>}
+          {contactInviteNeedsAttention && initialInviteFailures.length > 0 ? (
+            <p>
+              The schedule is saved, but we could not confirm whether invitations were queued for {initialInviteFailures.join(', ')}. Review trusted contacts below before retrying. Check-ins stay inactive until at least one contact confirms.
+            </p>
+          ) : contactInviteNeedsAttention ? (
+            <p>Your schedule is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>
+          ) : null}
           {recentAuthRequired ? (
             <>
               <p>For your security, changing a saved schedule or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
@@ -390,7 +420,7 @@ export const SafetyCheckInManager = () => {
 
         <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="mb-5">
-            <h3 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Schedule and instructions</h3>
+            <h3 id="routine-heading" tabIndex={-1} className="font-display text-2xl text-ink">Timing and reminders</h3>
             <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>
           </div>
           <form onSubmit={saveSchedule} className="grid gap-4">
@@ -413,12 +443,12 @@ export const SafetyCheckInManager = () => {
               <Field label="Grace period (hours)" type="number" min={1} max={168} value={form.gracePeriodHours} onChange={(event) => setForm({ ...form, gracePeriodHours: event.target.value })} hint="1 to 168 hours" required />
               <Field label="Reminder interval (hours)" type="number" min={1} max={24} value={form.reminderIntervalHours} onChange={(event) => setForm({ ...form, reminderIntervalHours: event.target.value })} hint="1 to 24 hours" required />
             </div>
-            <Field label="Instructions title" value={form.instructionsTitle} onChange={(event) => setForm({ ...form, instructionsTitle: event.target.value })} maxLength={120} required />
-            <TextareaField label="Instructions for your contacts" value={form.instructions} onChange={(event) => setForm({ ...form, instructions: event.target.value })} maxLength={20_000} required hint="Encrypted while stored. These instructions are shared only after the grace period, through a fresh link that expires after 72 hours." />
-            {!checkIn && <Field label="Trusted contact email (optional)" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} hint="We’ll queue a confirmation email after saving. Check-ins start only after they confirm." />}
-            <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
-              {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmation…' : !checkIn && contactEmail.trim() ? 'Create schedule and invite contact' : checkIn ? 'Save schedule' : 'Create schedule'}
-            </Button>
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
+              <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
+              <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
+                {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule and invite contacts'}
+              </Button>
+            </div>
           </form>
         </section>
       </div>

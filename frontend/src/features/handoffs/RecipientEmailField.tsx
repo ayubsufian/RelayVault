@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { isValidEmail } from '../../lib/validation/forms';
 
-const MAX_RECIPIENTS = 50;
+const DEFAULT_MAX_RECIPIENTS = 50;
 const addressSeparator = /[,;\n]+/;
 
 type RecipientEmailFieldProps = {
@@ -10,6 +10,9 @@ type RecipientEmailFieldProps = {
   onEmailsChange: (emails: string[]) => void;
   onInputValueChange: (value: string) => void;
   error?: string;
+  label?: string;
+  hint?: string;
+  maxRecipients?: number;
 };
 
 export const RecipientEmailField = ({
@@ -18,6 +21,9 @@ export const RecipientEmailField = ({
   onEmailsChange,
   onInputValueChange,
   error,
+  label = 'Recipient email addresses',
+  hint = 'Required. Type an address and press Enter to add it. Paste a list separated by commas, semicolons, or line breaks. Duplicates count once.',
+  maxRecipients = DEFAULT_MAX_RECIPIENTS,
 }: RecipientEmailFieldProps) => {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,7 +43,7 @@ export const RecipientEmailField = ({
         invalid.push(value.trim());
       } else if (nextEmails.includes(address)) {
         continue;
-      } else if (nextEmails.length >= MAX_RECIPIENTS) {
+      } else if (nextEmails.length >= maxRecipients) {
         overLimit.push(value.trim());
       } else {
         nextEmails.push(address);
@@ -49,7 +55,7 @@ export const RecipientEmailField = ({
     onInputValueChange(remaining.join(', '));
 
     if (invalid.length && overLimit.length) {
-      setEntryError('Check the email addresses and keep the list to 50 recipients or fewer.');
+      setEntryError(`Check the email addresses and keep the list to ${maxRecipients} recipients or fewer.`);
     } else if (invalid.length) {
       setEntryError(
         invalid.length === 1
@@ -57,7 +63,7 @@ export const RecipientEmailField = ({
           : `Check these email addresses: ${invalid.join(', ')}`,
       );
     } else if (overLimit.length) {
-      setEntryError('You can add up to 50 recipients. Remove an address before adding another.');
+      setEntryError(`You can add up to ${maxRecipients} recipients. Remove an address before adding another.`);
     } else {
       setEntryError('');
     }
@@ -123,7 +129,7 @@ export const RecipientEmailField = ({
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-ink">
-        Recipient email addresses
+        {label}
       </label>
       <div
         className={[
@@ -168,10 +174,10 @@ export const RecipientEmailField = ({
         />
       </div>
       <p id={hintId} className="text-sm leading-5 text-muted">
-        Required. Type an address and press Enter to add it. Paste a list separated by commas, semicolons, or line breaks. Duplicates count once.
+        {hint}
       </p>
       <p id={countId} className="text-right text-sm leading-5 text-muted">
-        {recipientCount} of {MAX_RECIPIENTS} recipients selected
+        {recipientCount} of {maxRecipients} recipients selected
       </p>
       {visibleError && (
         <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">
