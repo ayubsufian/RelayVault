@@ -180,7 +180,7 @@ export const RecipientEmailField = ({
         {hint}
       </p>
       <p id={countId} className="text-right text-sm leading-5 text-muted">
-        {recipientCount} of {maxRecipients} recipients selected
+        {recipientCount} of {maxRecipients} recipient{recipientCount === 1 ? '' : 's'} selected
       </p>
       {visibleError && (
         <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">
