@@ -348,25 +348,27 @@ export const HandoffEditorPage = ({
                 {openingPolicyDescription(maxOpenCount, recipients.length)}
               </p>
             </div>}
-            <Field
-              id="instructions-expires-at"
-              label="Expires on"
-              type="datetime-local"
-              value={expiresAt}
-              onChange={(event) => {
-                setExpiresAt(event.target.value);
-                setSharedErrors((current) => ({ ...current, expiresAt: '' }));
-              }}
-              min={localDateTimeValue(new Date().toISOString())}
-              max={latestExpiry()}
-              required
-              hint="Recipient links stop working at this time."
-              error={sharedErrors.expiresAt}
-            />
+            <div className="max-w-xl">
+              <Field
+                id="instructions-expires-at"
+                label="Recipient links expire"
+                type="datetime-local"
+                value={expiresAt}
+                onChange={(event) => {
+                  setExpiresAt(event.target.value);
+                  setSharedErrors((current) => ({ ...current, expiresAt: '' }));
+                }}
+                min={localDateTimeValue(new Date().toISOString())}
+                max={latestExpiry()}
+                required
+                hint="Choose a date and time in your device’s time zone, up to 30 days from now."
+                error={sharedErrors.expiresAt}
+              />
+            </div>
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
               <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
               <div className="grid justify-items-start gap-2 sm:justify-items-end">
-                <p className="text-sm leading-5 text-muted">Saving does not email anyone.</p>
+                <p className="text-sm leading-5 text-muted">Saving this draft does not send email.</p>
                 <Button type="submit" disabled={busy || recipients.length > 50}>
                   {busy ? 'Saving draft…' : 'Save draft'}
                 </Button>
