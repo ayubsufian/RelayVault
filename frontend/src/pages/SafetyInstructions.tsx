@@ -486,7 +486,7 @@ export const SafetyCheckInManager = ({
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-end sm:justify-between">
               <Button type="button" tone="secondary" className="w-full sm:w-fit" onClick={() => navigate('/app')}>Cancel</Button>
               <div className="grid w-full justify-items-start gap-2 sm:w-fit sm:justify-items-end">
-                {!checkIn && <p className="max-w-xs text-sm leading-5 text-muted sm:text-right">Your listed contacts will receive confirmation emails.</p>}
+                {!checkIn && <p className="max-w-xs text-sm leading-5 text-muted sm:text-right">We’ll email each contact a confirmation link.</p>}
                 <Button type="submit" className="w-full sm:w-fit" disabled={Boolean(busy)}>
                   {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule'}
                 </Button>
