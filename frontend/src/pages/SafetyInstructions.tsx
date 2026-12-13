@@ -508,11 +508,11 @@ export const SafetyCheckInManager = ({
 
       {checkIn && <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
         <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-            <p className="text-sm text-muted">{checkIn.contacts.length} of 10 contacts</p>
+            <p className="text-sm tabular-nums text-muted">{checkIn.contacts.length} of 10 contacts</p>
           </div>
-          <p className="mt-1 text-sm leading-6 text-muted">If you don’t check in before the grace period ends, only confirmed contacts get an alert and a time-limited link to your instructions. Contact changes may require you to sign in again.</p>
+          <p className="mt-1 text-sm leading-6 text-muted">After the grace period, confirmed contacts receive an alert and a time-limited instructions link. Managing contacts may require a recent sign-in.</p>
         </div>
         <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <Field
@@ -529,14 +529,18 @@ export const SafetyCheckInManager = ({
           <Button type="submit" tone="secondary" className="w-full sm:mt-[1.625rem] sm:w-auto" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
         </form>
         {checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
-          {checkIn.contacts.map((contact) => <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          {checkIn.contacts.map((contact) => <li key={contact.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="min-w-0">
               <p className="break-all text-sm font-semibold text-ink">{contact.email}</p>
-              <p className="mt-1 text-sm text-muted">{contact.confirmedAt ? 'Confirmed' : 'Waiting for email confirmation'}</p>
+              <p className="mt-2">
+                <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + (contact.confirmedAt ? 'bg-relay-pale text-relay-deep' : 'bg-seal-pale text-ink')}>
+                  {contact.confirmedAt ? 'Confirmed' : 'Waiting for email confirmation'}
+                </span>
+              </p>
             </div>
-            <div className="flex items-center gap-1">
-              {!contact.confirmedAt && <Button tone="quiet" size="small" onClick={() => void resendContactConfirmation(contact.id)} disabled={Boolean(busy)}>{busy.endsWith('/resend') ? 'Sending…' : 'Resend email'}</Button>}
-              <Button tone="quiet" size="small" className="text-berry" onClick={() => setRemoveContactId(contact.id)} disabled={Boolean(busy)}>Remove</Button>
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              {!contact.confirmedAt && <Button tone="secondary" size="small" aria-label={`Resend confirmation email to ${contact.email}`} onClick={() => void resendContactConfirmation(contact.id)} disabled={Boolean(busy)}>{busy === '/safety-check-ins/contacts/' + encodeURIComponent(contact.id) + '/resend' ? 'Sending…' : 'Resend email'}</Button>}
+              <Button tone="secondary" size="small" aria-label={`Remove ${contact.email}`} className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15" onClick={() => setRemoveContactId(contact.id)} disabled={Boolean(busy)}>Remove</Button>
             </div>
           </li>)}
         </ul>}
@@ -583,13 +587,21 @@ export const SafetyContactConfirmationPage = ({ token }: { token: string }) => {
     }
   };
   return <PublicLayout>
-    <h1 className="font-display text-3xl text-ink">Confirm trusted contact email</h1>
-    <p className="mt-3 max-w-xl text-sm leading-6 text-muted">Confirm that this email address can receive an alert and a time-limited instructions link if someone misses a scheduled check-in.</p>
-    {confirmed ? <div className="mt-6"><Notice tone="success" title="Email confirmed">You can receive check-in updates and a fresh instructions link if the person misses a check-in and their grace period ends.</Notice></div> : <>
-      {error && <div className="mt-5"><Notice tone="error" title="This link could not be confirmed">{messageForError(error, 'The link may have expired. Ask the sender to add your email again.')}</Notice></div>}
-      <Button className="mt-6" onClick={() => void confirm()} disabled={busy || !token}>{busy ? 'Confirming…' : 'Confirm this email'}</Button>
-      <p className="mt-5 text-sm leading-6 text-muted">A missed check-in is a reason to check on someone, not proof of an emergency. RelayVault is not an emergency-response service.</p>
-    </>}
+    <h1 className="font-display text-3xl text-ink">{confirmed ? 'Email confirmed' : token ? 'Confirm trusted contact email' : 'Confirmation link unavailable'}</h1>
+    {confirmed ? (
+      <div className="mt-4 max-w-xl">
+        <Notice tone="success">You can receive an alert and a time-limited instructions link if the person misses a check-in and their grace period ends.</Notice>
+      </div>
+    ) : token ? <>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-muted">If the person misses a check-in and their grace period ends, you’ll receive an alert and a time-limited link to their instructions.</p>
+      {error && <div className="mt-5 max-w-xl"><Notice tone="error" title="This link could not be confirmed">{messageForError(error, 'The link may have expired. Ask the person who invited you to send a new confirmation email.')}</Notice></div>}
+      <Button className="mt-6" onClick={() => void confirm()} disabled={busy} aria-busy={busy}>{busy ? 'Confirming…' : error ? 'Try again' : 'Confirm email'}</Button>
+    </> : (
+      <div className="mt-4 max-w-xl">
+        <Notice tone="warning" title="This link is incomplete">Ask the person who invited you to send a new confirmation email.</Notice>
+      </div>
+    )}
+    <p className="mt-5 max-w-xl text-sm leading-6 text-muted">Treat a missed check-in as a reason to check on the person, not proof of an emergency. RelayVault is not an emergency-response service.</p>
   </PublicLayout>;
 };
 
