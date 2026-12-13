@@ -155,11 +155,11 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
 const selectClass = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
 export const SafetyCheckInManager = ({
-  prepareSharedDraft,
+  prepareScheduledDraft,
   onScheduleResolved,
   onLookupLoadingChange,
 }: {
-  prepareSharedDraft: (requireRecipients: boolean) => InstructionDraft | null;
+  prepareScheduledDraft: (requireTrustedContacts: boolean) => InstructionDraft | null;
   onScheduleResolved: (checkIn: SafetyCheckIn | null) => void;
   onLookupLoadingChange: (loading: boolean) => void;
 }) => {
@@ -220,7 +220,7 @@ export const SafetyCheckInManager = ({
 
   const saveSchedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const prepared = prepareSharedDraft(!checkIn);
+    const prepared = prepareScheduledDraft(!checkIn);
     if (!prepared) return;
     const hasConfirmedContact = Boolean(checkIn?.contacts.some((contact) => contact.confirmedAt));
     const successMessage = checkIn?.status === 'paused'

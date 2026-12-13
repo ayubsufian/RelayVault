@@ -41,8 +41,10 @@ export const HandoffEditorPage = ({
   const [selectedKind, setSelectedKind] = useState<'share' | 'check-in' | null>(kind || null);
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [recipients, setRecipients] = useState<string[]>([]);
-  const [recipientInput, setRecipientInput] = useState('');
+  const [directRecipients, setDirectRecipients] = useState<string[]>([]);
+  const [directRecipientInput, setDirectRecipientInput] = useState('');
+  const [trustedContacts, setTrustedContacts] = useState<string[]>([]);
+  const [trustedContactInput, setTrustedContactInput] = useState('');
   const [sharedErrors, setSharedErrors] = useState<Record<string, string>>({});
   const [maxOpenCount, setMaxOpenCount] = useState(1);
   const [expiresAt, setExpiresAt] = useState(initialExpiry);
@@ -90,6 +92,7 @@ export const HandoffEditorPage = ({
       title: 'instruction-title',
       instructions: 'instruction-body',
       recipients: 'instruction-recipients',
+      trustedContacts: 'checkin-trusted-contacts',
       maxOpenCount: 'handoff-open-limit',
       expiresAt: 'instructions-expires-at',
     };
@@ -110,34 +113,37 @@ export const HandoffEditorPage = ({
     }
   }, []);
 
-  const prepareScheduledDraft = useCallback((requireRecipients: boolean): InstructionDraft | null => {
-    const normalized = normalizeRecipients([...recipients, recipientInput].join('\n'));
+  const prepareScheduledDraft = useCallback((requireTrustedContacts: boolean): InstructionDraft | null => {
+    const normalized = normalizeRecipients([...trustedContacts, trustedContactInput].join('\n'));
+    const trustedContactError = requireTrustedContacts
+      ? normalized.emails.length > 10
+        ? 'Scheduled check-ins support up to 10 trusted contacts.'
+        : normalized.emails.length === 0
+          ? 'Add at least one trusted contact email.'
+          : normalized.error
+      : '';
     const errors = {
       title: title.trim().length < 1 || title.trim().length > 120 ? 'Use a title between 1 and 120 characters.' : '',
       instructions: instructions.trim().length < 1 || instructions.trim().length > 20_000
         ? 'Add instructions up to 20,000 characters.'
         : '',
-      recipients: requireRecipients
-        ? normalized.emails.length > 10
-          ? 'Scheduled check-ins support up to 10 trusted contacts.'
-          : normalized.error
-        : '',
+      trustedContacts: trustedContactError,
     };
     setSharedErrors(errors);
     if (Object.values(errors).some(Boolean)) {
       focusFirstInvalidField(errors);
       return null;
     }
-    if (requireRecipients) {
-      setRecipients(normalized.emails);
-      setRecipientInput('');
+    if (requireTrustedContacts) {
+      setTrustedContacts(normalized.emails);
+      setTrustedContactInput('');
     }
     return {
       title: title.trim(),
       instructions: instructions.trim(),
-      recipientEmails: requireRecipients ? normalized.emails : [],
+      recipientEmails: requireTrustedContacts ? normalized.emails : [],
     };
-  }, [instructions, recipientInput, recipients, title]);
+  }, [instructions, title, trustedContactInput, trustedContacts]);
 
   const onLookupLoadingChange = useCallback((isLoading: boolean) => {
     setScheduleLookupPending(isLoading);
@@ -157,7 +163,7 @@ export const HandoffEditorPage = ({
   const submitDirectShare = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRequestError(null);
-    const recipientText = [...recipients, recipientInput].join('\n');
+    const recipientText = [...directRecipients, directRecipientInput].join('\n');
     const nextErrors: Record<string, string> = validateHandoff(title, instructions, recipientText, expiresAt, true);
     const normalized = normalizeRecipients(recipientText);
     if (maxOpenCount > normalized.emails.length) {
@@ -206,10 +212,12 @@ export const HandoffEditorPage = ({
     ? 'Update the details while these instructions are still a private draft.'
     : editingSchedule
       ? 'Update the instructions and schedule settings.'
-      : 'Add a title, instructions, and recipients, then choose when they can access them.';
-  const checkInRecipientLimitError = selectedKind === 'check-in' && !hasExistingCheckIn && recipients.length > 10
-    ? 'Scheduled check-ins support up to 10 trusted contacts.'
-    : '';
+      : 'Add a title and instructions, then choose how people can receive them.';
+  const sharedDetailsRequirement = selectedKind === 'share'
+    ? 'Title, instructions, and recipient emails are required.'
+    : selectedKind === 'check-in' && hasExistingCheckIn === false
+      ? 'Title, instructions, and at least one trusted contact are required.'
+      : 'Title and instructions are required.';
 
   return (
     <AppShell>
@@ -226,7 +234,7 @@ export const HandoffEditorPage = ({
         <section aria-labelledby="shared-details-heading" className="mt-8 max-w-4xl">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
             <h2 id="shared-details-heading" className="font-display text-2xl text-ink">Shared details</h2>
-            <p className="text-sm text-muted">{editingSchedule ? 'Title and instructions are required.' : 'All three fields are required.'}</p>
+            <p className="text-sm text-muted">{sharedDetailsRequirement}</p>
           </div>
           <div className="mt-5 grid max-w-3xl gap-5">
             <Field
@@ -256,32 +264,6 @@ export const HandoffEditorPage = ({
               error={sharedErrors.instructions}
             />
 
-            {selectedKind === 'check-in' && scheduleLookupPending ? (
-              <div className="min-h-12"><LoadingState compact label="Checking your scheduled check-in" /></div>
-            ) : selectedKind === 'check-in' && hasExistingCheckIn ? (
-              <div className="border-l-2 border-relay pl-4 text-sm leading-6 text-muted">
-                <p>Manage this schedule’s trusted contacts below. Direct-sharing recipients are separate.</p>
-              </div>
-            ) : (
-              <RecipientEmailField
-                id="instruction-recipients"
-                emails={recipients}
-                inputValue={recipientInput}
-                label="Recipient email addresses"
-                hint="Press Enter to add each address. Paste a list separated by commas, semicolons, or line breaks."
-                maxRecipients={selectedKind === 'check-in' ? 10 : 50}
-                onEmailsChange={(emails) => {
-                  setRecipients(emails);
-                  setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
-                  setSharedErrors((current) => ({ ...current, recipients: '' }));
-                }}
-                onInputValueChange={(value) => {
-                  setRecipientInput(value);
-                  setSharedErrors((current) => ({ ...current, recipients: '' }));
-                }}
-                error={sharedErrors.recipients || checkInRecipientLimitError}
-              />
-            )}
           </div>
         </section>
 
@@ -305,9 +287,54 @@ export const HandoffEditorPage = ({
           </div>
         </fieldset>
 
+        {selectedKind === 'check-in' && !scheduleLookupPending && hasExistingCheckIn === false && <section aria-labelledby="initial-contacts-heading" className="mt-6 max-w-4xl">
+          <div className="max-w-2xl">
+            <h2 id="initial-contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
+            <p className="mt-1 text-sm leading-6 text-muted">Add up to 10 contacts to notify if you miss a check-in. We’ll email them a confirmation link; at least one must confirm before check-ins start.</p>
+          </div>
+          <div className="mt-4 max-w-2xl">
+            <RecipientEmailField
+              id="checkin-trusted-contacts"
+              emails={trustedContacts}
+              inputValue={trustedContactInput}
+              label="Trusted contact email addresses"
+              itemName="trusted contact"
+              hint="Press Enter after each address, or paste a list separated by commas, semicolons, or line breaks."
+              maxRecipients={10}
+              onEmailsChange={(emails) => {
+                setTrustedContacts(emails);
+                setSharedErrors((current) => ({ ...current, trustedContacts: '' }));
+              }}
+              onInputValueChange={(value) => {
+                setTrustedContactInput(value);
+                setSharedErrors((current) => ({ ...current, trustedContacts: '' }));
+              }}
+              error={sharedErrors.trustedContacts}
+            />
+          </div>
+        </section>}
+
         {selectedKind === 'share' && <section aria-labelledby="direct-share-heading" className="mt-8 max-w-4xl border-t border-line pt-6">
           <h2 id="direct-share-heading" className="font-display text-2xl text-ink">Sharing settings</h2>
           <form onSubmit={submitDirectShare} className="mt-5 grid gap-5">
+            <RecipientEmailField
+              id="instruction-recipients"
+              emails={directRecipients}
+              inputValue={directRecipientInput}
+              label="Recipient email addresses"
+              hint="Press Enter after each address. Paste a list separated by commas, semicolons, or line breaks."
+              maxRecipients={50}
+              onEmailsChange={(emails) => {
+                setDirectRecipients(emails);
+                setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
+                setSharedErrors((current) => ({ ...current, recipients: '' }));
+              }}
+              onInputValueChange={(value) => {
+                setDirectRecipientInput(value);
+                setSharedErrors((current) => ({ ...current, recipients: '' }));
+              }}
+              error={sharedErrors.recipients}
+            />
             {requestError !== null && (
               <Notice
                 tone="error"
@@ -324,8 +351,8 @@ export const HandoffEditorPage = ({
                 ) : messageForError(requestError, 'Check your connection and try again.')}
               </Notice>
             )}
-            {recipients.length > 0 && <div className="grid max-w-xl gap-1.5">
-              {recipients.length > 1 && <>
+            {directRecipients.length > 0 && <div className="grid max-w-xl gap-1.5">
+              {directRecipients.length > 1 && <>
                 <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">How many recipient links can reveal the instructions?</label>
                 <div className="flex items-center gap-3">
                   <select
@@ -338,14 +365,14 @@ export const HandoffEditorPage = ({
                     aria-describedby="handoff-open-limit-hint"
                     className="min-h-11 w-24 rounded-control border border-line bg-white px-3 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
                   >
-                    {Array.from({ length: recipients.length }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}
+                    {Array.from({ length: directRecipients.length }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}
                   </select>
-                  <span className="text-sm text-muted">of {recipients.length}</span>
+                  <span className="text-sm text-muted">of {directRecipients.length}</span>
                 </div>
                 {sharedErrors.maxOpenCount && <p role="alert" className="text-sm leading-5 text-berry">{sharedErrors.maxOpenCount}</p>}
               </>}
-              <p id={recipients.length > 1 ? 'handoff-open-limit-hint' : undefined} role="status" className="text-sm leading-5 text-muted">
-                {openingPolicyDescription(maxOpenCount, recipients.length)}
+              <p id={directRecipients.length > 1 ? 'handoff-open-limit-hint' : undefined} role="status" className="text-sm leading-5 text-muted">
+                {openingPolicyDescription(maxOpenCount, directRecipients.length)}
               </p>
             </div>}
             <div className="max-w-xl">
@@ -369,7 +396,7 @@ export const HandoffEditorPage = ({
               <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
               <div className="grid justify-items-start gap-3 sm:justify-items-end">
                 <p className="text-sm leading-5 text-muted">Saving this draft does not send email.</p>
-                <Button type="submit" disabled={busy || recipients.length > 50}>
+                <Button type="submit" disabled={busy || directRecipients.length > 50}>
                   {busy ? 'Saving draft…' : 'Save draft'}
                 </Button>
               </div>
@@ -379,7 +406,7 @@ export const HandoffEditorPage = ({
 
         {hasVisitedCheckIn && <div aria-hidden={selectedKind !== 'check-in'} className={selectedKind === 'check-in' ? 'mt-8 max-w-4xl' : 'hidden'}>
           <SafetyCheckInManager
-            prepareSharedDraft={prepareScheduledDraft}
+            prepareScheduledDraft={prepareScheduledDraft}
             onScheduleResolved={onScheduleResolved}
             onLookupLoadingChange={onLookupLoadingChange}
           />

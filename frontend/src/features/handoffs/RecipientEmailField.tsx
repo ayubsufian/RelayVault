@@ -14,6 +14,7 @@ type RecipientEmailFieldProps = {
   label?: string;
   hint?: string;
   maxRecipients?: number;
+  itemName?: string;
 };
 
 export const RecipientEmailField = ({
@@ -26,6 +27,7 @@ export const RecipientEmailField = ({
   label = 'Recipient email addresses',
   hint = 'Required. Type an address and press Enter to add it. Paste a list separated by commas, semicolons, or line breaks. Duplicates count once.',
   maxRecipients = DEFAULT_MAX_RECIPIENTS,
+  itemName = 'recipient',
 }: RecipientEmailFieldProps) => {
   const generatedId = useId();
   const id = providedId || generatedId;
@@ -33,6 +35,7 @@ export const RecipientEmailField = ({
   const [entryError, setEntryError] = useState('');
   const visibleError = error || entryError;
   const recipientCount = emails.length;
+  const itemNamePlural = itemName + 's';
 
   const addAddresses = (values: string[], pending = '') => {
     const nextEmails = [...emails];
@@ -58,7 +61,7 @@ export const RecipientEmailField = ({
     onInputValueChange(remaining.join(', '));
 
     if (invalid.length && overLimit.length) {
-      setEntryError(`Check the email addresses and keep the list to ${maxRecipients} recipients or fewer.`);
+      setEntryError(`Check the email addresses and keep the list to ${maxRecipients} ${itemNamePlural} or fewer.`);
     } else if (invalid.length) {
       setEntryError(
         invalid.length === 1
@@ -66,7 +69,7 @@ export const RecipientEmailField = ({
           : `Check these email addresses: ${invalid.join(', ')}`,
       );
     } else if (overLimit.length) {
-      setEntryError(`You can add up to ${maxRecipients} recipients. Remove an address before adding another.`);
+      setEntryError(`You can add up to ${maxRecipients} ${itemNamePlural}. Remove an address before adding another.`);
     } else {
       setEntryError('');
     }
@@ -141,7 +144,7 @@ export const RecipientEmailField = ({
         ].join(' ')}
       >
         {emails.length > 0 && (
-          <ul aria-label="Selected recipients" className="flex flex-wrap items-center gap-2">
+          <ul aria-label={'Selected ' + itemNamePlural} className="flex flex-wrap items-center gap-2">
             {emails.map((email) => (
               <li key={email} className="max-w-full">
                 <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-paper py-1 pl-3 pr-1.5 text-sm text-ink">
@@ -180,7 +183,7 @@ export const RecipientEmailField = ({
         {hint}
       </p>
       <p id={countId} className="text-right text-sm leading-5 text-muted">
-        {recipientCount} of {maxRecipients} recipient{recipientCount === 1 ? '' : 's'} added
+        {recipientCount} of {maxRecipients} {itemNamePlural} added
       </p>
       {visibleError && (
         <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">
