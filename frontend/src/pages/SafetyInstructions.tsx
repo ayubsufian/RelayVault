@@ -483,11 +483,11 @@ export const SafetyCheckInManager = ({
               <Field label="Grace period (hours)" type="number" min={1} max={168} value={form.gracePeriodHours} onChange={(event) => setForm({ ...form, gracePeriodHours: event.target.value })} hint="1 to 168 hours" required />
               <Field label="Reminder interval (hours)" type="number" min={1} max={24} value={form.reminderIntervalHours} onChange={(event) => setForm({ ...form, reminderIntervalHours: event.target.value })} hint="1 to 24 hours" required />
             </div>
-            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
-              <div className="grid justify-items-start gap-2 sm:justify-items-end">
-                {!checkIn && <p className="text-sm leading-5 text-muted">Sends confirmation emails to your listed contacts.</p>}
-                <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-end sm:justify-between">
+              <Button type="button" tone="secondary" className="w-full sm:w-fit" onClick={() => navigate('/app')}>Cancel</Button>
+              <div className="grid w-full justify-items-start gap-2 sm:w-fit sm:justify-items-end">
+                {!checkIn && <p className="max-w-xs text-sm leading-5 text-muted sm:text-right">Your listed contacts will receive confirmation emails.</p>}
+                <Button type="submit" className="w-full sm:w-fit" disabled={Boolean(busy)}>
                   {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule'}
                 </Button>
               </div>
