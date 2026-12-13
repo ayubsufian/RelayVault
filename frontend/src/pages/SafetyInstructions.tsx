@@ -453,7 +453,7 @@ export const SafetyCheckInManager = ({
             <div className="mt-5 border-l-2 border-relay pl-4">
               <p className="text-sm font-semibold text-ink">No check-in is scheduled yet.</p>
               <p className="mt-1 max-w-xl text-sm leading-6 text-muted">Choose a recurring check-in time. The schedule stays inactive until at least one trusted contact confirms their email.</p>
-              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Set up a check-in schedule</a>
+              <a href="#routine-heading" className="mt-3 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay lg:hidden">Go to schedule settings</a>
             </div>
           )}
         </section>
@@ -483,11 +483,14 @@ export const SafetyCheckInManager = ({
               <Field label="Grace period (hours)" type="number" min={1} max={168} value={form.gracePeriodHours} onChange={(event) => setForm({ ...form, gracePeriodHours: event.target.value })} hint="1 to 168 hours" required />
               <Field label="Reminder interval (hours)" type="number" min={1} max={24} value={form.reminderIntervalHours} onChange={(event) => setForm({ ...form, reminderIntervalHours: event.target.value })} hint="1 to 24 hours" required />
             </div>
-            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
               <Button type="button" tone="secondary" onClick={() => navigate('/app')}>Cancel</Button>
-              <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
-                {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule and invite contacts'}
-              </Button>
+              <div className="grid justify-items-start gap-2 sm:justify-items-end">
+                {!checkIn && <p className="text-sm leading-5 text-muted">Sends confirmation emails to your listed contacts.</p>}
+                <Button type="submit" className="sm:w-fit" disabled={Boolean(busy)}>
+                  {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule'}
+                </Button>
+              </div>
             </div>
           </form>
         </section>
