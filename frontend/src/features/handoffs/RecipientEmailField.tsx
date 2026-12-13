@@ -134,9 +134,14 @@ export const RecipientEmailField = ({
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <label htmlFor={id} className="text-sm font-semibold text-ink">
+          {label}
+        </label>
+        <p id={countId} className="shrink-0 text-right text-sm leading-5 text-muted">
+          {recipientCount} of {maxRecipients} {itemNamePlural} added
+        </p>
+      </div>
       <div
         className={[
           'flex min-h-12 flex-wrap items-center gap-2 rounded-control border bg-white px-3 py-2 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-relay',
@@ -181,9 +186,6 @@ export const RecipientEmailField = ({
       </div>
       <p id={hintId} className="text-sm leading-5 text-muted">
         {hint}
-      </p>
-      <p id={countId} className="text-right text-sm leading-5 text-muted">
-        {recipientCount} of {maxRecipients} {itemNamePlural} added
       </p>
       {visibleError && (
         <p id={errorId} aria-live="polite" className="text-sm leading-5 text-berry">
