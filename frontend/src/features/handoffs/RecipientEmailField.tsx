@@ -139,7 +139,7 @@ export const RecipientEmailField = ({
           {label}
         </label>
         <p id={countId} className="shrink-0 text-right text-sm leading-5 text-muted">
-          {recipientCount} of {maxRecipients} {itemNamePlural} added
+          {recipientCount} of {maxRecipients} added
         </p>
       </div>
       <div

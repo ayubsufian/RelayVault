@@ -290,14 +290,14 @@ export const HandoffEditorPage = ({
         {selectedKind === 'check-in' && !scheduleLookupPending && hasExistingCheckIn === false && <section aria-labelledby="initial-contacts-heading" className="mt-6 max-w-4xl">
           <div className="max-w-2xl">
             <h2 id="initial-contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">If the grace period ends after a missed check-in, only confirmed contacts receive an alert and a time-limited link to your instructions.</p>
+            <p className="mt-1 text-sm leading-6 text-muted">Confirmed contacts receive an alert and a time-limited link to your instructions.</p>
           </div>
           <div className="mt-4 max-w-2xl">
             <RecipientEmailField
               id="checkin-trusted-contacts"
               emails={trustedContacts}
               inputValue={trustedContactInput}
-              label="Trusted contact email addresses"
+              label="Contact email addresses"
               itemName="trusted contact"
               hint="Press Enter after each address, or paste a list separated by commas, semicolons, or line breaks."
               maxRecipients={10}
