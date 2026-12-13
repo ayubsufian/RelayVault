@@ -172,8 +172,8 @@ export const SafetyCheckInManager = ({
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
   const [reauthBusy, setReauthBusy] = useState(false);
-  const [contactInviteNeedsAttention, setContactInviteNeedsAttention] = useState(false);
   const [initialInviteFailures, setInitialInviteFailures] = useState<string[]>([]);
+  const contactInviteNeedsAttention = initialInviteFailures.length > 0;
   const [contactEmail, setContactEmail] = useState('');
   const [snoozeHours, setSnoozeHours] = useState('24');
   const [resumeDate, setResumeDate] = useState('');
@@ -201,7 +201,6 @@ export const SafetyCheckInManager = ({
   const mutate = async (path: string, body: unknown, method: string, successMessage: string): Promise<boolean> => {
     setBusy(path);
     setActionError(null);
-    setContactInviteNeedsAttention(false);
     setInitialInviteFailures([]);
     setNotice('');
     try {
@@ -231,7 +230,6 @@ export const SafetyCheckInManager = ({
         : 'Schedule saved.';
     setBusy('/safety-check-ins');
     setActionError(null);
-    setContactInviteNeedsAttention(false);
     setInitialInviteFailures([]);
     setNotice('');
     try {
@@ -274,7 +272,6 @@ export const SafetyCheckInManager = ({
         if (failedEmails.length) {
           setCheckIn(latestCheckIn);
           setInitialInviteFailures(failedEmails);
-          setContactInviteNeedsAttention(true);
           setActionError(invitationError);
           setNotice('');
         } else {
@@ -301,7 +298,6 @@ export const SafetyCheckInManager = ({
     event.preventDefault();
     setBusy('contact');
     setActionError(null);
-    setContactInviteNeedsAttention(false);
     setInitialInviteFailures([]);
     setNotice('');
     try {
@@ -363,27 +359,41 @@ export const SafetyCheckInManager = ({
       </div>
 
       {notice && <div className="mt-4"><Notice tone="success">{notice}</Notice></div>}
-      {actionError !== null && <div className="mt-4">
+      {actionError !== null && <div className="mt-4 max-w-3xl">
         <Notice
-          tone="error"
-          title={contactInviteNeedsAttention ? 'Schedule saved; invitation needs attention' : recentAuthRequired ? 'Recent sign-in required' : 'That change could not be saved'}
+          tone={contactInviteNeedsAttention || recentAuthRequired ? 'warning' : 'error'}
+          title={contactInviteNeedsAttention
+            ? 'Schedule saved; invitations need review'
+            : recentAuthRequired ? 'Sign in again to continue' : 'That change could not be saved'}
           requestId={actionError instanceof ApiError && !recentAuthRequired ? actionError.requestId : undefined}
         >
-          {contactInviteNeedsAttention && initialInviteFailures.length > 0 ? (
-            <p>
-              The schedule is saved, but we could not confirm whether invitations were queued for {initialInviteFailures.join(', ')}. Review trusted contacts below before retrying. Check-ins stay inactive until at least one contact confirms.
-            </p>
-          ) : contactInviteNeedsAttention ? (
-            <p>Your schedule is saved and stays inactive until a trusted contact confirms. We couldn't verify whether the invitation was added. Refresh this page and check Trusted contacts before retrying.</p>
-          ) : null}
+          {contactInviteNeedsAttention ? (
+            <div className="space-y-3">
+              <div>
+                <p>We couldn’t confirm whether invitations were queued for these addresses:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {initialInviteFailures.map((email) => <li key={email} className="break-all">{email}</li>)}
+                </ul>
+              </div>
+              <p>{recentAuthRequired
+                ? 'Sign in again to review these contacts before retrying. Check-ins stay inactive until at least one contact confirms.'
+                : 'Review these contacts below before retrying. Check-ins stay inactive until at least one contact confirms.'}</p>
+              {recentAuthRequired && <p>Signing out won’t change the saved schedule or current links; it clears unsaved entries.</p>}
+            </div>
+          ) : recentAuthRequired ? (
+            <p>A recent sign-in is required to change the schedule or manage trusted contacts. Signing out won’t change the saved schedule or current links; it clears unsaved entries.</p>
+          ) : (
+            <p>{messageForError(actionError, 'Try again shortly.')}</p>
+          )}
           {recentAuthRequired ? (
-            <>
-              <p>For your security, changing a saved schedule or managing trusted contacts requires a recent sign-in. Your saved schedule and current links are unchanged. Unsaved entries will be cleared when you sign out.</p>
-              <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
-                {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
-              </Button>
-            </>
-          ) : messageForError(actionError, 'Try again shortly.')}
+            <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
+              {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+            </Button>
+          ) : contactInviteNeedsAttention ? (
+            <a href="#trusted-contacts" className="mt-2 inline-flex min-h-11 items-center rounded-control font-semibold text-relay-deep underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+              Review trusted contacts
+            </a>
+          ) : null}
         </Notice>
       </div>}
 
@@ -497,12 +507,25 @@ export const SafetyCheckInManager = ({
       </div>
 
       {checkIn && <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
-        <div className="max-w-2xl">
-          <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before receiving an alert or instructions link. Managing contacts requires a recent sign-in; you can add up to 10.</p>
+        <div className="flex max-w-3xl flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
+            <p className="mt-1 text-sm leading-6 text-muted">If you miss a check-in, only confirmed contacts are alerted and sent a time-limited link to your instructions after the grace period. Contact changes may require a recent sign-in.</p>
+          </div>
+          <p className="shrink-0 pt-1 text-sm text-muted">{checkIn.contacts.length} of 10 contacts</p>
         </div>
         <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <Field label="Contact email address" type="email" autoComplete="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} maxLength={254} required disabled={Boolean(busy) || checkIn.contacts.length >= 10} hint={checkIn.contacts.length >= 10 ? 'You’ve reached the 10-contact limit.' : undefined} />
+          <Field
+            label="Contact email address"
+            type="email"
+            autoComplete="email"
+            value={contactEmail}
+            onChange={(event) => setContactEmail(event.target.value)}
+            maxLength={254}
+            required
+            disabled={Boolean(busy) || checkIn.contacts.length >= 10}
+            hint={checkIn.contacts.length >= 10 ? 'Contact limit reached. Remove one to add another.' : 'We’ll send a confirmation link to this address.'}
+          />
           <Button type="submit" tone="secondary" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
         </form>
         {checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
@@ -517,7 +540,10 @@ export const SafetyCheckInManager = ({
             </div>
           </li>)}
         </ul>}
-        {checkIn.contacts.length === 0 && <p className="mt-5 border-y border-dashed border-line py-5 text-sm text-muted">No trusted contacts yet.</p>}
+        {checkIn.contacts.length === 0 && <div className="mt-5 border-y border-dashed border-line py-5">
+          <p className="text-sm font-semibold text-ink">No trusted contacts yet</p>
+          <p className="mt-1 text-sm leading-5 text-muted">Add an email address above to invite someone.</p>
+        </div>}
       </section>}
 
       <ConfirmDialog
