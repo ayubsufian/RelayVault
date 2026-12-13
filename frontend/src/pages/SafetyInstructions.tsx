@@ -507,14 +507,14 @@ export const SafetyCheckInManager = ({
       </div>
 
       {checkIn && <section id="trusted-contacts" tabIndex={-1} aria-labelledby="contacts-heading" className="mt-10 scroll-mt-6 border-t border-line pt-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">
-        <div className="flex max-w-3xl flex-wrap items-start justify-between gap-2">
-          <div>
+        <div className="max-w-3xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">If you miss a check-in, only confirmed contacts are alerted and sent a time-limited link to your instructions after the grace period. Contact changes may require a recent sign-in.</p>
+            <p className="text-sm text-muted">{checkIn.contacts.length} of 10 contacts</p>
           </div>
-          <p className="shrink-0 pt-1 text-sm text-muted">{checkIn.contacts.length} of 10 contacts</p>
+          <p className="mt-1 text-sm leading-6 text-muted">If you don’t check in before the grace period ends, only confirmed contacts get an alert and a time-limited link to your instructions. Contact changes may require you to sign in again.</p>
         </div>
-        <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <form onSubmit={addContact} className="mt-5 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <Field
             label="Contact email address"
             type="email"
@@ -526,7 +526,7 @@ export const SafetyCheckInManager = ({
             disabled={Boolean(busy) || checkIn.contacts.length >= 10}
             hint={checkIn.contacts.length >= 10 ? 'Contact limit reached. Remove one to add another.' : 'We’ll send a confirmation link to this address.'}
           />
-          <Button type="submit" tone="secondary" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
+          <Button type="submit" tone="secondary" className="w-full sm:mt-[1.625rem] sm:w-auto" disabled={Boolean(busy) || checkIn.contacts.length >= 10}>{busy === 'contact' ? 'Sending…' : 'Add contact'}</Button>
         </form>
         {checkIn.contacts.length > 0 && <ul className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
           {checkIn.contacts.map((contact) => <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -540,10 +540,6 @@ export const SafetyCheckInManager = ({
             </div>
           </li>)}
         </ul>}
-        {checkIn.contacts.length === 0 && <div className="mt-5 border-y border-dashed border-line py-5">
-          <p className="text-sm font-semibold text-ink">No trusted contacts yet</p>
-          <p className="mt-1 text-sm leading-5 text-muted">Add an email address above to invite someone.</p>
-        </div>}
       </section>}
 
       <ConfirmDialog
