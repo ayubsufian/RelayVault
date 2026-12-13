@@ -486,7 +486,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       >
         {action === 'share' ? (
           <p>
-            RelayVault will email each recipient a unique link. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} These instructions expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
+            We’ll email your recipients. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} Links expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
         ) : action === 'resend' ? (
           <p>
