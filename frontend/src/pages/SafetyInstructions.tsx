@@ -601,7 +601,7 @@ export const SafetyContactConfirmationPage = ({ token }: { token: string }) => {
         <Notice tone="warning" title="This link is incomplete">Ask the person who invited you to send a new confirmation email.</Notice>
       </div>
     )}
-    <p className="mt-5 max-w-xl text-sm leading-6 text-muted">Treat a missed check-in as a reason to check on the person, not proof of an emergency. RelayVault is not an emergency-response service.</p>
+    <p className="mt-5 max-w-xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted"><strong className="font-semibold text-ink">A missed check-in is a reason to check on the person, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
   </PublicLayout>;
 };
 
