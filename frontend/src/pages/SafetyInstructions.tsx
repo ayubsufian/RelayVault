@@ -100,7 +100,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
       ? 'Your next check-in time is unavailable.'
       : 'The missed check-in time is unavailable.';
   const graceDetail = checkIn.status === 'active'
-    ? `If missed, reminders arrive every ${checkIn.reminderIntervalHours} hours during your ${checkIn.gracePeriodHours}-hour grace period.`
+    ? `If you miss your check-in, reminders arrive every ${checkIn.reminderIntervalHours === 1 ? 'hour' : `${checkIn.reminderIntervalHours} hours`} during the ${checkIn.gracePeriodHours}-hour grace period.`
     : checkIn.status === 'grace'
       ? graceEndsAt
         ? `Check in or snooze by ${dateInZone(graceEndsAt)}. Contacts are not alerted before then.`
@@ -124,7 +124,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
       title: checkIn.status === 'released' ? 'Alert emails queued' : 'Trusted contacts',
       detail: checkIn.status === 'released'
         ? releaseDetail
-        : 'Confirmed contacts are alerted only if the grace period ends before you check in.',
+        : 'If you haven’t checked in or snoozed by then, confirmed contacts receive an alert and a time-limited link to your instructions.',
     },
   ];
   return (
@@ -443,17 +443,17 @@ export const SafetyCheckInManager = ({
                       </div>
                     </div>
                   </div>
-                  <form onSubmit={pause} className="mt-5 grid gap-3 border-l-2 border-seal pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <form onSubmit={pause} className="mt-5 grid gap-3 border-l-2 border-seal pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                     <Field
-                      label="Pause until"
+                      label="Resume on"
                       type="datetime-local"
                       value={resumeDate}
                       onChange={(event) => setResumeDate(event.target.value)}
                       min={localDateTimeValue(new Date(Math.ceil(Date.now() / 60_000) * 60_000).toISOString())}
                       max={localDateTimeValue(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString())}
-                      hint="Leave blank to resume manually. Uses your device’s time zone; choose a date within the next year."
+                      hint="Choose a date within the next year in your device’s time zone, or leave blank to resume manually."
                     />
-                    <Button tone="secondary" type="submit" disabled={Boolean(busy)}>{busy === '/safety-check-ins/pause' ? 'Pausing…' : 'Pause check-ins'}</Button>
+                    <Button tone="secondary" type="submit" className="w-full sm:mt-[1.625rem] sm:w-auto" disabled={Boolean(busy)}>{busy === '/safety-check-ins/pause' ? 'Pausing…' : 'Pause check-ins'}</Button>
                   </form>
                 </div>
               )}
