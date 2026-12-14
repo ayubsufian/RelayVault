@@ -1,18 +1,12 @@
 import type { HandoffStatus as HandoffState } from '../../types';
+import { StatusBadge, type StatusBadgeTone } from '../feedback/StatusBadge';
 
-const statusDetails: Record<HandoffState, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'border-line bg-paper text-muted' },
-  active: { label: 'Active', className: 'border-relay/35 bg-relay-pale text-relay-deep' },
-  viewed: { label: 'Opened', className: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep' },
-  expired: { label: 'Expired', className: 'border-seal/50 bg-seal-pale text-ink' },
-  revoked: { label: 'Revoked', className: 'border-berry/30 bg-berry-pale text-berry-deep' },
+const statusDetails: Record<HandoffState, { label: string; tone: StatusBadgeTone }> = {
+  draft: { label: 'Draft', tone: 'info' },
+  active: { label: 'Active', tone: 'success' },
+  viewed: { label: 'Opened', tone: 'viewed' },
+  expired: { label: 'Expired', tone: 'warning' },
+  revoked: { label: 'Revoked', tone: 'error' },
 };
 
-export const HandoffStatus = ({ status }: { status: HandoffState }) => {
-  const detail = statusDetails[status];
-  return (
-    <span className={'inline-flex min-h-8 items-center rounded-full border px-2.5 text-sm font-semibold leading-5 ' + detail.className}>
-      {detail.label}
-    </span>
-  );
-};
+export const HandoffStatus = ({ status }: { status: HandoffState }) => <StatusBadge {...statusDetails[status]} />;

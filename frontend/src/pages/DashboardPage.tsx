@@ -5,6 +5,7 @@ import { Button } from '../components/form/Button';
 import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
+import { StatusBadge, type StatusBadgeTone } from '../components/feedback/StatusBadge';
 import { HandoffStatus } from '../components/handoff/HandoffStatus';
 import { formatDateTime } from '../components/handoff/HandoffList';
 import { ApiError, messageForError } from '../lib/errors/api-error';
@@ -15,7 +16,6 @@ import type { Handoff, SafetyCheckIn } from '../types';
 type LoadState = 'loading' | 'ready';
 type InstructionKind = 'share' | 'check-in';
 type SortBy = 'updated' | 'title';
-type StatusTone = 'info' | 'success' | 'warning' | 'error';
 
 type InstructionItem = {
   id: string;
@@ -24,21 +24,15 @@ type InstructionItem = {
   title: string;
   recipients: string;
   status: string;
-  statusTone?: StatusTone;
+  statusTone?: StatusBadgeTone;
   handoffStatus?: Handoff['status'];
   updatedAt: string | null;
-  timing: string;
+  expiry: string;
   href: string;
   searchText: string;
 };
 
 const PAGE_SIZE = 10;
-const toneClasses: Record<StatusTone, string> = {
-  info: 'bg-paper text-muted',
-  success: 'bg-relay-pale text-relay-deep',
-  warning: 'bg-seal-pale text-ink',
-  error: 'bg-berry-pale text-berry-deep',
-};
 
 const formatRoutineDateTime = (value: string, timeZone: string) => {
   try {
@@ -62,14 +56,9 @@ const routineStatus = (checkIn: SafetyCheckIn | null) => {
   return { label: 'Paused', tone: 'info' as const };
 };
 
-const routineTiming = (checkIn: SafetyCheckIn | null) => {
-  if (!checkIn) return 'Choose a schedule to begin';
-  if (checkIn.status === 'active' && checkIn.nextCheckInAt) return 'Check-in ' + formatRoutineDateTime(checkIn.nextCheckInAt, checkIn.timeZone);
-  if (checkIn.status === 'grace' && checkIn.graceEndsAt) return 'Grace ends ' + formatRoutineDateTime(checkIn.graceEndsAt, checkIn.timeZone);
-  if (checkIn.status === 'released' && checkIn.releaseLinksExpireAt) return 'Links expire ' + formatRoutineDateTime(checkIn.releaseLinksExpireAt, checkIn.timeZone);
-  if (checkIn.status === 'paused') return checkIn.resumeAt ? 'Resumes ' + formatRoutineDateTime(checkIn.resumeAt, checkIn.timeZone) : 'Manual resume';
-  return checkIn.contacts.length ? '—' : 'Add a trusted contact to start';
-};
+const routineExpiry = (checkIn: SafetyCheckIn | null) => checkIn?.status === 'released' && checkIn.releaseLinksExpireAt
+  ? formatRoutineDateTime(checkIn.releaseLinksExpireAt, checkIn.timeZone)
+  : '—';
 
 const routineRecipients = (checkIn: SafetyCheckIn | null) => checkIn
   ? String(checkIn.contacts.filter((contact) => contact.confirmedAt).length)
@@ -98,7 +87,7 @@ const toHandoffItem = (handoff: Handoff): InstructionItem => {
     status: status === 'viewed' ? 'Opened' : status.charAt(0).toUpperCase() + status.slice(1),
     handoffStatus: status,
     updatedAt: handoff.updatedAt,
-    timing: 'Expires ' + formatDateTime(handoff.expiresAt),
+    expiry: formatDateTime(handoff.expiresAt),
     href: '/app/handoffs/' + handoff.id,
     searchText: [handoff.title, ...handoff.recipientEmails, 'share directly', status].join(' ').toLocaleLowerCase(),
   };
@@ -117,7 +106,7 @@ const toRoutineItem = (checkIn: SafetyCheckIn | null, error?: unknown): Instruct
     status: statusLabel,
     statusTone: error ? 'error' : status.tone,
     updatedAt: checkIn?.updatedAt || null,
-    timing: error ? '—' : routineTiming(checkIn),
+    expiry: error ? '—' : routineExpiry(checkIn),
     href: '/app/handoffs/new?kind=check-in',
     searchText: [title, checkIn?.contacts.map((contact) => contact.email).join(' ') || '', 'after a missed check-in', statusLabel].join(' ').toLocaleLowerCase(),
   };
@@ -256,7 +245,7 @@ export const DashboardPage = () => {
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Timing</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Expires</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -272,11 +261,11 @@ export const DashboardPage = () => {
                   </th>
                   <td className="px-4 py-4 text-sm leading-5 text-muted">{item.kindLabel}</td>
                   <td className="whitespace-nowrap px-4 py-4">
-                    {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + toneClasses[item.statusTone || 'info']}>{item.status}</span>}
+                    {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <StatusBadge label={item.status} tone={item.statusTone || 'info'} />}
                   </td>
                   <td className="px-4 py-4 text-sm leading-5 text-muted">{item.recipients}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
-                  <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.timing}</td>
+                  <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.expiry}</td>
                 </tr>)}
               </tbody>
             </table>
