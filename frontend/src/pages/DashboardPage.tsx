@@ -60,7 +60,7 @@ type SortableColumnHeaderProps = {
 const SortableColumnHeader = ({ label, column, sortBy, sortDirection, onSort, alignRight = false }: SortableColumnHeaderProps) => {
   const isActive = sortBy === column;
   return (
-    <th scope="col" aria-sort={isActive ? sortDirection : undefined} className={'whitespace-nowrap px-4 py-2.5 font-semibold ' + (alignRight ? 'text-right' : 'text-left')}>
+    <th scope="col" aria-sort={isActive ? sortDirection : undefined} className={'whitespace-nowrap px-4 py-3 align-top font-semibold ' + (alignRight ? 'text-right' : 'text-left')}>
       <button
         type="button"
         onClick={() => onSort(column)}
@@ -283,14 +283,14 @@ export const DashboardPage = () => {
             <thead className="bg-white text-sm leading-5 text-ink">
               <tr className="border-b border-line">
                 <SortableColumnHeader label="Title" column="title" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
-                <th scope="col" className="min-w-[14rem] px-4 py-2.5 text-left font-semibold">
+                <th scope="col" className="min-w-[14rem] px-4 py-3 align-top text-left font-semibold">
                   <div className="grid gap-1.5">
-                    <span>Release method</span>
+                    <span className="flex min-h-10 items-center">Release method</span>
                     <select
                       aria-label="Filter by release method"
                       value={kindFilter}
                       onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
-                      className="min-h-9 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                      className="min-h-10 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
                     >
                       <option value="all">All methods</option>
                       <option value="share">Share directly</option>
@@ -298,14 +298,14 @@ export const DashboardPage = () => {
                     </select>
                   </div>
                 </th>
-                <th scope="col" className="min-w-[15rem] px-4 py-2.5 text-center font-semibold">
+                <th scope="col" className="min-w-[15rem] px-4 py-3 align-top text-center font-semibold">
                   <div className="grid justify-items-center gap-1.5">
-                    <span>Status</span>
+                    <span className="flex min-h-10 items-center">Status</span>
                     <select
                       aria-label="Filter by status"
                       value={statusFilter}
                       onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
-                      className="min-h-9 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-left text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                      className="min-h-10 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-left text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
                     >
                       <option value="all">All statuses</option>
                       {kindFilter !== 'check-in' && <optgroup label="Share directly">
