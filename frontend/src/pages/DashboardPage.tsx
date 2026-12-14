@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
@@ -57,10 +57,37 @@ type SortableColumnHeaderProps = {
   alignRight?: boolean;
 };
 
+type HeaderFilterSelectProps = {
+  label: string;
+  value: string;
+  title: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+};
+
+const HeaderFilterSelect = ({ label, value, title, onChange, children }: HeaderFilterSelectProps) => (
+  <span
+    title={title}
+    className={'relative grid h-10 w-10 shrink-0 place-items-center rounded-control focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (value === 'all' ? 'text-muted hover:bg-paper hover:text-ink' : 'bg-paper text-relay-deep')}
+  >
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4">
+      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    <select
+      aria-label={'Filter by ' + label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+    >
+      {children}
+    </select>
+  </span>
+);
+
 const SortableColumnHeader = ({ label, column, sortBy, sortDirection, onSort, alignRight = false }: SortableColumnHeaderProps) => {
   const isActive = sortBy === column;
   return (
-    <th scope="col" aria-sort={isActive ? sortDirection : undefined} className={'whitespace-nowrap px-4 py-3 align-top font-semibold ' + (alignRight ? 'text-right' : 'text-left')}>
+    <th scope="col" aria-sort={isActive ? sortDirection : undefined} className={'whitespace-nowrap px-4 py-3 align-middle font-semibold ' + (alignRight ? 'text-right' : 'text-left')}>
       <button
         type="button"
         onClick={() => onSort(column)}
@@ -283,38 +310,40 @@ export const DashboardPage = () => {
             <thead className="bg-white text-sm leading-5 text-ink">
               <tr className="border-b border-line">
                 <SortableColumnHeader label="Title" column="title" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
-                <th scope="col" className="min-w-[14rem] px-4 py-3 align-top text-left font-semibold">
-                  <div className="grid gap-1.5">
-                    <span className="flex min-h-10 items-center">Release method</span>
-                    <select
-                      aria-label="Filter by release method"
+                <th scope="col" className="min-w-[14rem] px-4 py-3 align-middle text-left font-semibold">
+                  <div className="flex min-h-10 items-center justify-between gap-2">
+                    <span>Release method</span>
+                    <HeaderFilterSelect
+                      label="release method"
                       value={kindFilter}
-                      onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
-                      className="min-h-10 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                      title={'Release method: ' + (kindFilter === 'all' ? 'All methods' : kindFilter === 'share' ? 'Share directly' : 'After a missed check-in')}
+                      onChange={(value) => { setKindFilter(value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
                     >
                       <option value="all">All methods</option>
                       <option value="share">Share directly</option>
                       <option value="check-in">After a missed check-in</option>
-                    </select>
+                    </HeaderFilterSelect>
                   </div>
                 </th>
-                <th scope="col" className="min-w-[15rem] px-4 py-3 align-top text-center font-semibold">
-                  <div className="grid justify-items-center gap-1.5">
-                    <span className="flex min-h-10 items-center">Status</span>
-                    <select
-                      aria-label="Filter by status"
-                      value={statusFilter}
-                      onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
-                      className="min-h-10 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-left text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
-                    >
-                      <option value="all">All statuses</option>
-                      {kindFilter !== 'check-in' && <optgroup label="Share directly">
-                        {SHARE_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
-                      </optgroup>}
-                      {kindFilter !== 'share' && <optgroup label="After a missed check-in">
-                        {CHECK_IN_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
-                      </optgroup>}
-                    </select>
+                <th scope="col" className="min-w-[15rem] px-4 py-3 align-middle text-center font-semibold">
+                  <div className="relative flex min-h-10 items-center justify-center">
+                    <span>Status</span>
+                    <div className="absolute right-0">
+                      <HeaderFilterSelect
+                        label="status"
+                        value={statusFilter}
+                        title={'Status: ' + (statusFilter === 'all' ? 'All statuses' : statusFilter)}
+                        onChange={(value) => { setStatusFilter(value); setPage(1); }}
+                      >
+                        <option value="all">All statuses</option>
+                        {kindFilter !== 'check-in' && <optgroup label="Share directly">
+                          {SHARE_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </optgroup>}
+                        {kindFilter !== 'share' && <optgroup label="After a missed check-in">
+                          {CHECK_IN_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </optgroup>}
+                      </HeaderFilterSelect>
+                    </div>
                   </div>
                 </th>
                 <SortableColumnHeader label="Recipients" column="recipients" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} alignRight />
