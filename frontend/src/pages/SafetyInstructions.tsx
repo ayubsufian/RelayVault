@@ -629,14 +629,14 @@ export const SafetyReleasePage = ({ token }: { token: string }) => {
     <h1 className="font-display text-3xl text-ink">Check-in instructions</h1>
     {!release && token && <p className="mt-3 max-w-xl text-sm leading-6 text-muted">A trusted contact sent you this time-limited link. Open it only if you’re the intended recipient.</p>}
     {token && <div className="mt-4 max-w-xl">
-      <Notice tone="warning" title="A missed check-in isn’t proof of an emergency">Contact the person directly if you’re concerned. RelayVault isn’t an emergency-response service.</Notice>
+      <Notice tone="warning" title="Check on the person directly">A missed check-in isn’t proof of an emergency. RelayVault isn’t an emergency-response service.</Notice>
     </div>}
     {release ? (
       <section className="mt-4 border border-line bg-white p-5 sm:p-7" aria-labelledby="released-title">
         <p className="text-sm text-muted">Shared by {release.ownerName || 'a RelayVault member'}</p>
         <h2 id="released-title" ref={releasedHeadingRef} tabIndex={-1} className="mt-1 break-words rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">{release.title}</h2>
         <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-ink">{release.instructions}</p>
-        <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted">Anyone with this link can open these instructions until <time dateTime={release.expiresAt}>{formattedDate(release.expiresAt)}</time> (your local time). Don’t share it.</p>
+        <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted"><strong className="font-semibold text-ink">Link expires</strong> <time dateTime={release.expiresAt}>{formattedDate(release.expiresAt)}</time> (your local time). Anyone who has it can view these instructions, so keep it private.</p>
       </section>
     ) : token ? (
       <>
