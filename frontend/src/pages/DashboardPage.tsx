@@ -305,12 +305,20 @@ export const DashboardPage = () => {
         </div>
 
         <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-          <table className="w-full min-w-[68rem] border-collapse text-left">
+          <table className="w-full min-w-[72rem] table-fixed border-collapse text-left">
             <caption className="sr-only">Instruction records</caption>
+            <colgroup>
+              <col className="w-[17%]" />
+              <col className="w-[20%]" />
+              <col className="w-[16%]" />
+              <col className="w-[12%]" />
+              <col className="w-[17%]" />
+              <col className="w-[18%]" />
+            </colgroup>
             <thead className="bg-white text-sm leading-5 text-ink">
               <tr className="border-b border-line">
                 <SortableColumnHeader label="Title" column="title" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
-                <th scope="col" className="min-w-[14rem] px-4 py-3 align-middle text-left font-semibold">
+                <th scope="col" className="px-4 py-3 align-middle text-left font-semibold">
                   <div className="flex min-h-10 items-center justify-between gap-2">
                     <span>Release method</span>
                     <HeaderFilterSelect
@@ -325,7 +333,7 @@ export const DashboardPage = () => {
                     </HeaderFilterSelect>
                   </div>
                 </th>
-                <th scope="col" className="min-w-[15rem] px-4 py-3 align-middle text-center font-semibold">
+                <th scope="col" className="px-4 py-3 align-middle text-center font-semibold">
                   <div className="relative flex min-h-10 items-center justify-center">
                     <span>Status</span>
                     <div className="absolute right-0">
@@ -356,8 +364,8 @@ export const DashboardPage = () => {
                 <tr className="bg-paper">
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">Change or clear a filter to see instructions.</td>
                 </tr>
-              ) : pageItems.map((item) => <tr key={item.id} className="bg-paper align-top">
-                  <th scope="row" className="min-w-[13rem] px-4 py-4 text-left font-normal">
+              ) : pageItems.map((item) => <tr key={item.id} className="bg-paper align-middle">
+                  <th scope="row" className="px-4 py-3 text-left font-normal">
                     <a href={item.href} onClick={(event) => {
                       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -366,13 +374,13 @@ export const DashboardPage = () => {
                       {item.title}
                     </a>
                   </th>
-                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.kindLabel}</td>
-                  <td className="whitespace-nowrap px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-sm leading-5 text-muted">{item.kindLabel}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-center">
                     {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <StatusBadge label={item.status} tone={item.statusTone || 'info'} />}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
-                  <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
-                  <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.expiry}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
+                  <td className="px-4 py-3 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
+                  <td className="px-4 py-3 text-sm leading-5 text-muted">{item.expiry}</td>
               </tr>)}
             </tbody>
           </table>
