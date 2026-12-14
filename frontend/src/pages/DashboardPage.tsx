@@ -254,17 +254,16 @@ export const DashboardPage = () => {
               <caption className="sr-only">Your instructions</caption>
               <thead className="bg-white text-sm leading-5 text-ink">
                 <tr className="border-b border-line">
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Release method</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Title</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Release method</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Next event or expiry</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {pageItems.map((item) => <tr key={item.id} className="bg-paper align-top">
-                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.kindLabel}</td>
                   <th scope="row" className="min-w-[13rem] px-4 py-4 text-left font-normal">
                     <a href={item.href} onClick={(event) => {
                       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -274,10 +273,11 @@ export const DashboardPage = () => {
                       {item.title}
                     </a>
                   </th>
-                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.people}</td>
+                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.kindLabel}</td>
                   <td className="whitespace-nowrap px-4 py-4">
                     {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + toneClasses[item.statusTone || 'info']}>{item.status}</span>}
                   </td>
+                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.people}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
                   <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.nextEvent}</td>
                 </tr>)}
