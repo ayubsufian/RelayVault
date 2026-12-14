@@ -8,6 +8,7 @@ import { LoadingState } from '../components/feedback/LoadingState';
 import { StatusBadge, type StatusBadgeTone } from '../components/feedback/StatusBadge';
 import { HandoffStatus } from '../components/handoff/HandoffStatus';
 import { formatDateTime } from '../components/handoff/HandoffList';
+import { getCheckInStatusBadgeDetails, unavailableCheckInStatusBadge } from '../features/check-ins/status';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
 import { navigate } from '../lib/navigation';
@@ -42,18 +43,6 @@ const formatRoutineDateTime = (value: string, timeZone: string) => {
   } catch {
     return formatDateTime(value);
   }
-};
-
-const routineStatus = (checkIn: SafetyCheckIn | null) => {
-  if (!checkIn) return { label: 'Not set up', tone: 'info' as const };
-  if (checkIn.status === 'setup') return {
-    label: checkIn.contacts.length ? 'Awaiting confirmation' : 'Setup needed',
-    tone: 'info' as const,
-  };
-  if (checkIn.status === 'active') return { label: 'On schedule', tone: 'success' as const };
-  if (checkIn.status === 'grace') return { label: 'Overdue', tone: 'warning' as const };
-  if (checkIn.status === 'released') return { label: 'Released', tone: 'warning' as const };
-  return { label: 'Paused', tone: 'info' as const };
 };
 
 const routineExpiry = (checkIn: SafetyCheckIn | null) => checkIn?.status === 'released' && checkIn.releaseLinksExpireAt
@@ -94,21 +83,20 @@ const toHandoffItem = (handoff: Handoff): InstructionItem => {
 };
 
 const toRoutineItem = (checkIn: SafetyCheckIn | null, error?: unknown): InstructionItem => {
-  const status = routineStatus(checkIn);
+  const status = error ? unavailableCheckInStatusBadge : getCheckInStatusBadgeDetails(checkIn);
   const title = checkIn?.instructionsTitle || 'Scheduled instructions';
-  const statusLabel = error ? 'Status unavailable' : status.label;
   return {
     id: 'scheduled-instructions',
     kind: 'check-in',
     kindLabel: 'After a missed check-in',
     title,
     recipients: error ? 'Unavailable' : routineRecipients(checkIn),
-    status: statusLabel,
-    statusTone: error ? 'error' : status.tone,
+    status: status.label,
+    statusTone: status.tone,
     updatedAt: checkIn?.updatedAt || null,
     expiry: error ? '—' : routineExpiry(checkIn),
     href: '/app/handoffs/new?kind=check-in',
-    searchText: [title, checkIn?.contacts.map((contact) => contact.email).join(' ') || '', 'after a missed check-in', statusLabel].join(' ').toLocaleLowerCase(),
+    searchText: [title, checkIn?.contacts.map((contact) => contact.email).join(' ') || '', 'after a missed check-in', status.label].join(' ').toLocaleLowerCase(),
   };
 };
 

@@ -5,6 +5,8 @@ import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
+import { StatusBadge } from '../components/feedback/StatusBadge';
+import { getCheckInStatusBadgeDetails } from '../features/check-ins/status';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
 import { useSession } from '../app/providers/SessionProvider';
@@ -70,25 +72,6 @@ const graceDeadline = (checkIn: SafetyCheckIn) => {
   if (!Number.isFinite(dueAt)) return null;
   return new Date(dueAt + checkIn.gracePeriodHours * 60 * 60 * 1000).toISOString();
 };
-
-const statusCopy: Record<SafetyCheckIn['status'], { label: string; tone: 'info' | 'success' | 'warning' }> = {
-  setup: { label: 'Setup needed', tone: 'info' },
-  active: { label: 'On schedule', tone: 'success' },
-  grace: { label: 'Overdue', tone: 'warning' },
-  released: { label: 'Released', tone: 'warning' },
-  paused: { label: 'Paused', tone: 'info' },
-};
-
-const statusStyles = {
-  info: { badge: 'bg-paper text-muted', dot: 'bg-muted/65' },
-  success: { badge: 'bg-relay-pale text-relay-deep', dot: 'bg-relay' },
-  warning: { badge: 'bg-seal-pale text-ink', dot: 'bg-seal' },
-};
-
-const statusLabel = (checkIn: SafetyCheckIn) =>
-  checkIn.status === 'setup' && checkIn.contacts.length > 0
-    ? 'Awaiting confirmation'
-    : statusCopy[checkIn.status].label;
 
 const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
   const currentStep = checkIn.status === 'released' ? 2 : checkIn.status === 'grace' ? 1 : 0;
@@ -338,6 +321,7 @@ export const SafetyCheckInManager = ({
       ? 'Saving changes starts a new check-in cycle. Times follow your selected time zone through seasonal clock changes.'
       : '';
   const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
+  const checkInStatus = checkIn ? getCheckInStatusBadgeDetails(checkIn) : null;
 
   if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2><LoadingState label="Loading check-in schedule" /></section>;
   if (loadError) return (
@@ -401,10 +385,7 @@ export const SafetyCheckInManager = ({
         <section aria-labelledby="status-heading">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <h3 id="status-heading" className="font-display text-2xl text-ink">Check-in status</h3>
-            {checkIn && <span role="status" className={'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ' + statusStyles[statusCopy[checkIn.status].tone].badge}>
-              <span aria-hidden="true" className={'h-2 w-2 rounded-full ' + statusStyles[statusCopy[checkIn.status].tone].dot} />
-              {statusLabel(checkIn)}
-            </span>}
+            {checkInStatus && <StatusBadge {...checkInStatus} role="status" />}
           </div>
 
           {checkIn ? (
