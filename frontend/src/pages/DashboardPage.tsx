@@ -47,12 +47,12 @@ const formatRoutineDateTime = (value: string, timeZone: string) => {
 const routineStatus = (checkIn: SafetyCheckIn | null) => {
   if (!checkIn) return { label: 'Not set up', tone: 'info' as const };
   if (checkIn.status === 'setup') return {
-    label: checkIn.contacts.length ? 'Waiting for confirmation' : 'Setup incomplete',
+    label: checkIn.contacts.length ? 'Awaiting confirmation' : 'Setup needed',
     tone: 'info' as const,
   };
   if (checkIn.status === 'active') return { label: 'On schedule', tone: 'success' as const };
-  if (checkIn.status === 'grace') return { label: 'Check-in overdue', tone: 'warning' as const };
-  if (checkIn.status === 'released') return { label: 'Instructions released', tone: 'warning' as const };
+  if (checkIn.status === 'grace') return { label: 'Overdue', tone: 'warning' as const };
+  if (checkIn.status === 'released') return { label: 'Released', tone: 'warning' as const };
   return { label: 'Paused', tone: 'info' as const };
 };
 

@@ -72,10 +72,10 @@ const graceDeadline = (checkIn: SafetyCheckIn) => {
 };
 
 const statusCopy: Record<SafetyCheckIn['status'], { label: string; tone: 'info' | 'success' | 'warning' }> = {
-  setup: { label: 'Setup incomplete', tone: 'info' },
+  setup: { label: 'Setup needed', tone: 'info' },
   active: { label: 'On schedule', tone: 'success' },
-  grace: { label: 'Check-in overdue', tone: 'warning' },
-  released: { label: 'Instructions released', tone: 'warning' },
+  grace: { label: 'Overdue', tone: 'warning' },
+  released: { label: 'Released', tone: 'warning' },
   paused: { label: 'Paused', tone: 'info' },
 };
 
@@ -87,7 +87,7 @@ const statusStyles = {
 
 const statusLabel = (checkIn: SafetyCheckIn) =>
   checkIn.status === 'setup' && checkIn.contacts.length > 0
-    ? 'Waiting for confirmation'
+    ? 'Awaiting confirmation'
     : statusCopy[checkIn.status].label;
 
 const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
