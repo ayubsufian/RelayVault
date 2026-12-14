@@ -627,22 +627,26 @@ export const SafetyReleasePage = ({ token }: { token: string }) => {
   };
   return <PublicLayout>
     <h1 className="font-display text-3xl text-ink">Check-in instructions</h1>
-    {!release ? token ? <>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-muted">A trusted contact sent you this time-limited link. Open it only if you’re the intended recipient.</p>
-      <div className="mt-4 max-w-xl">
-        <Notice tone="warning" title="A missed check-in is a reason to check on the person">It is not proof of an emergency. RelayVault is not an emergency-response service.</Notice>
-      </div>
-      {error && <div className="mt-4 max-w-xl"><Notice tone="error" title="Instructions are unavailable">{messageForError(error, 'This link may have expired or been disabled.')}</Notice></div>}
-      <Button className="mt-6 w-full sm:w-fit" onClick={() => void openInstructions()} disabled={busy} aria-busy={busy}>{busy ? 'Opening…' : error ? 'Try again' : 'Open instructions'}</Button>
-    </> : (
+    {!release && token && <p className="mt-3 max-w-xl text-sm leading-6 text-muted">A trusted contact sent you this time-limited link. Open it only if you’re the intended recipient.</p>}
+    {token && <div className="mt-4 max-w-xl">
+      <Notice tone="warning" title="A missed check-in is a reason to check on the person">It is not proof of an emergency. RelayVault is not an emergency-response service.</Notice>
+    </div>}
+    {release ? (
+      <section className="mt-4 border border-line bg-white p-5 sm:p-7" aria-labelledby="released-title">
+        <p className="text-sm text-muted">Shared by {release.ownerName || 'a RelayVault member'}</p>
+        <h2 id="released-title" ref={releasedHeadingRef} tabIndex={-1} className="mt-1 break-words rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">{release.title}</h2>
+        <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-ink">{release.instructions}</p>
+        <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted">Anyone with this link can view these instructions until {formattedDate(release.expiresAt)} in your local time. Don’t forward it.</p>
+      </section>
+    ) : token ? (
+      <>
+        {error && <div className="mt-4 max-w-xl"><Notice tone="error" title="Instructions are unavailable">{messageForError(error, 'This link may have expired or been disabled.')}</Notice></div>}
+        <Button className="mt-6 w-full sm:w-fit" onClick={() => void openInstructions()} disabled={busy} aria-busy={busy}>{busy ? 'Opening…' : error ? 'Try again' : 'Open instructions'}</Button>
+      </>
+    ) : (
       <div className="mt-4 max-w-xl">
         <Notice tone="warning" title="This link is incomplete">Ask the person who shared the instructions to send you a new link.</Notice>
       </div>
-    ) : <section className="mt-6 border border-line bg-white p-5 sm:p-7" aria-labelledby="released-title">
-      <p className="text-sm text-muted">Shared by {release.ownerName || 'a RelayVault member'}</p>
-      <h2 id="released-title" ref={releasedHeadingRef} tabIndex={-1} className="mt-1 break-words rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">{release.title}</h2>
-      <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-ink">{release.instructions}</p>
-      <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted">This link expires {formattedDate(release.expiresAt)} in your local time. Anyone who has it can view these instructions until then. Don’t forward it.</p>
-    </section>}
+    )}
   </PublicLayout>;
 };
