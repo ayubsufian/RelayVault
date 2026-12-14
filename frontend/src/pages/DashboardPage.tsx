@@ -266,7 +266,7 @@ export const DashboardPage = () => {
           <Field
             label="Search instructions"
             type="search"
-            placeholder="Title or recipient email"
+            placeholder="Title or email address"
             value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
           />
