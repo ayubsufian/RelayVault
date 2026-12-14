@@ -185,7 +185,7 @@ export const DashboardPage = () => {
     <AppShell>
       <PageHeading
         title="Instructions"
-        description="Share instructions directly, or make them available to confirmed contacts after a missed check-in and grace period."
+        description="Share instructions directly or release them to confirmed contacts after a missed check-in and grace period."
         action={<Button onClick={() => navigate('/app/handoffs/new')}>Create instructions</Button>}
       />
       <p className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
@@ -207,11 +207,8 @@ export const DashboardPage = () => {
       </div>}
 
       {state === 'ready' && <section aria-labelledby="instructions-list-heading" className="mt-8">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-          <div>
-            <h2 id="instructions-list-heading" className="font-display text-2xl text-ink">Your instructions</h2>
-            <p className="mt-1 text-sm leading-5 text-muted">Each entry shows when and how people can access it.</p>
-          </div>
+        <div className="mb-4 border-b border-line pb-4">
+          <h2 id="instructions-list-heading" className="font-display text-2xl text-ink">Your instructions</h2>
         </div>
 
         <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(11rem,13rem)_minmax(11rem,13rem)]">
