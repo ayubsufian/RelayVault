@@ -16,7 +16,8 @@ import type { Handoff, SafetyCheckIn } from '../types';
 
 type LoadState = 'loading' | 'ready';
 type InstructionKind = 'share' | 'check-in';
-type SortBy = 'updated' | 'title';
+type SortBy = 'title' | 'recipients' | 'updated' | 'expiry';
+type SortDirection = 'ascending' | 'descending';
 
 type InstructionItem = {
   id: string;
@@ -29,11 +30,69 @@ type InstructionItem = {
   handoffStatus?: Handoff['status'];
   updatedAt: string | null;
   expiry: string;
+  expiryAt: string | null;
   href: string;
   searchText: string;
 };
 
 const PAGE_SIZE = 10;
+const SHARE_STATUS_FILTERS = ['Draft', 'Active', 'Opened', 'Expired', 'Revoked'] as const;
+const CHECK_IN_STATUS_FILTERS = [
+  'Setup needed',
+  'Awaiting confirmation',
+  'On schedule',
+  'Overdue',
+  'Released',
+  'Paused',
+  'Not set up',
+  'Status unavailable',
+] as const;
+
+type SortableColumnHeaderProps = {
+  label: string;
+  column: SortBy;
+  sortBy: SortBy;
+  sortDirection: SortDirection;
+  onSort: (column: SortBy) => void;
+  alignRight?: boolean;
+};
+
+const SortableColumnHeader = ({ label, column, sortBy, sortDirection, onSort, alignRight = false }: SortableColumnHeaderProps) => {
+  const isActive = sortBy === column;
+  return (
+    <th scope="col" aria-sort={isActive ? sortDirection : undefined} className={'whitespace-nowrap px-4 py-2.5 font-semibold ' + (alignRight ? 'text-right' : 'text-left')}>
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={'flex min-h-10 w-full items-center gap-2 rounded-sm hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (alignRight ? 'justify-end text-right' : 'justify-start text-left')}
+      >
+        <span>{label}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={'h-4 w-4 shrink-0 ' + (isActive ? 'text-relay-deep' : 'text-muted')}>
+          {isActive ? (
+            <path
+              d={sortDirection === 'ascending' ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : (
+            <path d="M5 6h6l-2-2m2 6H5l2 2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          )}
+        </svg>
+      </button>
+    </th>
+  );
+};
+
+const compareNumbersWithMissingLast = (left: number, right: number, direction: SortDirection) => {
+  const leftMissing = !Number.isFinite(left);
+  const rightMissing = !Number.isFinite(right);
+  if (leftMissing) return rightMissing ? 0 : 1;
+  if (rightMissing) return -1;
+  return (left - right) * (direction === 'ascending' ? 1 : -1);
+};
 
 const formatRoutineDateTime = (value: string, timeZone: string) => {
   try {
@@ -77,6 +136,7 @@ const toHandoffItem = (handoff: Handoff): InstructionItem => {
     handoffStatus: status,
     updatedAt: handoff.updatedAt,
     expiry: formatDateTime(handoff.expiresAt),
+    expiryAt: handoff.expiresAt,
     href: '/app/handoffs/' + handoff.id,
     searchText: [handoff.title, ...handoff.recipientEmails, 'share directly', status].join(' ').toLocaleLowerCase(),
   };
@@ -95,6 +155,7 @@ const toRoutineItem = (checkIn: SafetyCheckIn | null, error?: unknown): Instruct
     statusTone: status.tone,
     updatedAt: checkIn?.updatedAt || null,
     expiry: error ? '—' : routineExpiry(checkIn),
+    expiryAt: !error && checkIn?.status === 'released' ? checkIn.releaseLinksExpireAt : null,
     href: '/app/handoffs/new?kind=check-in',
     searchText: [title, checkIn?.contacts.map((contact) => contact.email).join(' ') || '', 'after a missed check-in', status.label].join(' ').toLocaleLowerCase(),
   };
@@ -108,7 +169,9 @@ export const DashboardPage = () => {
   const [checkInError, setCheckInError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | InstructionKind>('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState<SortBy>('updated');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('descending');
   const [page, setPage] = useState(1);
 
   const query = search.trim().toLocaleLowerCase();
@@ -119,13 +182,21 @@ export const DashboardPage = () => {
     ];
     return all
       .filter((item) => kindFilter === 'all' || item.kind === kindFilter)
+      .filter((item) => statusFilter === 'all' || item.status === statusFilter)
       .filter((item) => !query || item.searchText.includes(query))
       .sort((left, right) => {
-        return sortBy === 'title'
-          ? left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true })
-          : (Date.parse(right.updatedAt || '') || 0) - (Date.parse(left.updatedAt || '') || 0);
+        if (sortBy === 'title') {
+          return left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true }) * (sortDirection === 'ascending' ? 1 : -1);
+        }
+        const leftValue = sortBy === 'recipients'
+          ? Number(left.recipients)
+          : Date.parse(sortBy === 'updated' ? left.updatedAt || '' : left.expiryAt || '');
+        const rightValue = sortBy === 'recipients'
+          ? Number(right.recipients)
+          : Date.parse(sortBy === 'updated' ? right.updatedAt || '' : right.expiryAt || '');
+        return compareNumbersWithMissingLast(leftValue, rightValue, sortDirection);
       });
-  }, [handoffs, checkIn, checkInError, kindFilter, query, sortBy]);
+  }, [handoffs, checkIn, checkInError, kindFilter, statusFilter, query, sortBy, sortDirection]);
 
   const pageCount = Math.ceil(items.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(pageCount, 1));
@@ -151,8 +222,18 @@ export const DashboardPage = () => {
 
   useEffect(() => { void load(); }, [load]);
 
+  const sortByColumn = (column: SortBy) => {
+    if (sortBy === column) {
+      setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending');
+    } else {
+      setSortBy(column);
+      setSortDirection(column === 'updated' || column === 'expiry' ? 'descending' : 'ascending');
+    }
+    setPage(1);
+  };
+
   const pageSummary = items.length === 0
-    ? 'No instructions match your search.'
+    ? 'No instructions match your search and filters.'
     : 'Showing ' + ((currentPage - 1) * PAGE_SIZE + 1) + '–' + Math.min(currentPage * PAGE_SIZE, items.length) + ' of ' + items.length + (items.length === 1 ? ' instruction' : ' instructions');
 
   return (
@@ -181,59 +262,72 @@ export const DashboardPage = () => {
       </div>}
 
       {state === 'ready' && <div className="mt-8">
-        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(11rem,13rem)_minmax(11rem,13rem)]">
-          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-            <Field
-              label="Search instructions"
-              type="search"
-              placeholder="Title or recipient email"
-              value={search}
-              className="min-w-0"
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <label htmlFor="instruction-kind-filter" className="text-sm font-semibold text-ink">Release method</label>
-            <select id="instruction-kind-filter" value={kindFilter} onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setPage(1); }} className="min-h-11 w-full min-w-0 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
-              <option value="all">All instructions</option>
-              <option value="share">Share directly</option>
-              <option value="check-in">After a missed check-in</option>
-            </select>
-          </div>
-          <div className="grid gap-1.5">
-            <label htmlFor="instruction-sort" className="text-sm font-semibold text-ink">Sort by</label>
-            <select id="instruction-sort" value={sortBy} onChange={(event) => { setSortBy(event.target.value as SortBy); setPage(1); }} className="min-h-11 w-full min-w-0 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
-              <option value="updated">Recently updated</option>
-              <option value="title">Title</option>
-            </select>
-          </div>
+        <div className="mb-5 max-w-3xl">
+          <Field
+            label="Search instructions"
+            type="search"
+            placeholder="Title or recipient email"
+            value={search}
+            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+          />
         </div>
 
         <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
           <p className="text-sm text-muted" role="status" aria-live="polite">{pageSummary}</p>
-          {(query || kindFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setSearch(''); setKindFilter('all'); setPage(1); }}>Clear filters</Button>}
+          {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
         </div>
 
-        {items.length === 0 ? (
-          <div className="border-y border-line bg-white px-5 py-10 text-center">
-            <p className="text-sm text-muted">Try another title, email address, or release method.</p>
-          </div>
-        ) : (
-          <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-            <table className="w-full min-w-[58rem] border-collapse text-left">
-              <caption className="sr-only">Instruction records</caption>
-              <thead className="bg-white text-sm leading-5 text-ink">
-                <tr className="border-b border-line">
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Title</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Release method</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-center font-semibold">Status</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-semibold">Recipients</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Expires</th>
+        <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+          <table className="w-full min-w-[68rem] border-collapse text-left">
+            <caption className="sr-only">Instruction records</caption>
+            <thead className="bg-white text-sm leading-5 text-ink">
+              <tr className="border-b border-line">
+                <SortableColumnHeader label="Title" column="title" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
+                <th scope="col" className="min-w-[14rem] px-4 py-2.5 text-left font-semibold">
+                  <div className="grid gap-1.5">
+                    <span>Release method</span>
+                    <select
+                      aria-label="Filter by release method"
+                      value={kindFilter}
+                      onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
+                      className="min-h-9 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                    >
+                      <option value="all">All methods</option>
+                      <option value="share">Share directly</option>
+                      <option value="check-in">After a missed check-in</option>
+                    </select>
+                  </div>
+                </th>
+                <th scope="col" className="min-w-[15rem] px-4 py-2.5 text-center font-semibold">
+                  <div className="grid justify-items-center gap-1.5">
+                    <span>Status</span>
+                    <select
+                      aria-label="Filter by status"
+                      value={statusFilter}
+                      onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
+                      className="min-h-9 w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-left text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+                    >
+                      <option value="all">All statuses</option>
+                      {kindFilter !== 'check-in' && <optgroup label="Share directly">
+                        {SHARE_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
+                      </optgroup>}
+                      {kindFilter !== 'share' && <optgroup label="After a missed check-in">
+                        {CHECK_IN_STATUS_FILTERS.map((status) => <option key={status} value={status}>{status}</option>)}
+                      </optgroup>}
+                    </select>
+                  </div>
+                </th>
+                <SortableColumnHeader label="Recipients" column="recipients" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} alignRight />
+                <SortableColumnHeader label="Updated" column="updated" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
+                <SortableColumnHeader label="Expires" column="expiry" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {pageItems.length === 0 ? (
+                <tr className="bg-paper">
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">Change or clear a filter to see instructions.</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {pageItems.map((item) => <tr key={item.id} className="bg-paper align-top">
+              ) : pageItems.map((item) => <tr key={item.id} className="bg-paper align-top">
                   <th scope="row" className="min-w-[13rem] px-4 py-4 text-left font-normal">
                     <a href={item.href} onClick={(event) => {
                       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -250,11 +344,10 @@ export const DashboardPage = () => {
                   <td className="whitespace-nowrap px-4 py-4 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
                   <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.expiry}</td>
-                </tr>)}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
         {pageCount > 1 && <nav aria-label="Instructions pages" className="mt-5 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>Page {currentPage} of {pageCount}</p>
           <div className="flex gap-2">
