@@ -242,8 +242,8 @@ export const DashboardPage = () => {
                 <tr className="border-b border-line">
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Title</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Release method</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-center font-semibold">Status</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-semibold">Recipients</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Expires</th>
                 </tr>
@@ -260,10 +260,10 @@ export const DashboardPage = () => {
                     </a>
                   </th>
                   <td className="px-4 py-4 text-sm leading-5 text-muted">{item.kindLabel}</td>
-                  <td className="whitespace-nowrap px-4 py-4">
+                  <td className="whitespace-nowrap px-4 py-4 text-center">
                     {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <StatusBadge label={item.status} tone={item.statusTone || 'info'} />}
                   </td>
-                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.recipients}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
                   <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.expiry}</td>
                 </tr>)}
