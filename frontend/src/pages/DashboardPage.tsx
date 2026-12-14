@@ -180,11 +180,7 @@ export const DashboardPage = () => {
         </Notice>
       </div>}
 
-      {state === 'ready' && <section aria-labelledby="instructions-list-heading" className="mt-8">
-        <div className="mb-4 border-b border-line pb-4">
-          <h2 id="instructions-list-heading" className="font-display text-2xl text-ink">Your instructions</h2>
-        </div>
-
+      {state === 'ready' && <div className="mt-8">
         <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(11rem,13rem)_minmax(11rem,13rem)]">
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <Field
@@ -225,7 +221,7 @@ export const DashboardPage = () => {
         ) : (
           <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
             <table className="w-full min-w-[58rem] border-collapse text-left">
-              <caption className="sr-only">Your instructions</caption>
+              <caption className="sr-only">Instruction records</caption>
               <thead className="bg-white text-sm leading-5 text-ink">
                 <tr className="border-b border-line">
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Title</th>
@@ -266,7 +262,7 @@ export const DashboardPage = () => {
             <Button tone="secondary" size="small" disabled={currentPage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</Button>
           </div>
         </nav>}
-      </section>}
+      </div>}
     </AppShell>
   );
 };
