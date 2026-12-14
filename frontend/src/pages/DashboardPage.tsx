@@ -147,7 +147,6 @@ export const DashboardPage = () => {
       .filter((item) => kindFilter === 'all' || item.kind === kindFilter)
       .filter((item) => !query || item.searchText.includes(query))
       .sort((left, right) => {
-        if (left.kind !== right.kind) return left.kind === 'check-in' ? -1 : 1;
         return sortBy === 'title'
           ? left.title.localeCompare(right.title, undefined, { sensitivity: 'base', numeric: true })
           : (Date.parse(right.updatedAt || '') || 0) - (Date.parse(left.updatedAt || '') || 0);
@@ -215,17 +214,20 @@ export const DashboardPage = () => {
           </div>
         </div>
 
-        <div className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-          <Field
-            label="Search instructions"
-            type="search"
-            placeholder="Title or recipient email"
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-          />
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(11rem,13rem)_minmax(11rem,13rem)]">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+            <Field
+              label="Search instructions"
+              type="search"
+              placeholder="Title or recipient email"
+              value={search}
+              className="min-w-0"
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+            />
+          </div>
           <div className="grid gap-1.5">
             <label htmlFor="instruction-kind-filter" className="text-sm font-semibold text-ink">Release method</label>
-            <select id="instruction-kind-filter" value={kindFilter} onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setPage(1); }} className="min-h-11 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
+            <select id="instruction-kind-filter" value={kindFilter} onChange={(event) => { setKindFilter(event.target.value as typeof kindFilter); setPage(1); }} className="min-h-11 w-full min-w-0 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
               <option value="all">All instructions</option>
               <option value="share">Share directly</option>
               <option value="check-in">After a missed check-in</option>
@@ -233,7 +235,7 @@ export const DashboardPage = () => {
           </div>
           <div className="grid gap-1.5">
             <label htmlFor="instruction-sort" className="text-sm font-semibold text-ink">Sort by</label>
-            <select id="instruction-sort" value={sortBy} onChange={(event) => { setSortBy(event.target.value as SortBy); setPage(1); }} className="min-h-11 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
+            <select id="instruction-sort" value={sortBy} onChange={(event) => { setSortBy(event.target.value as SortBy); setPage(1); }} className="min-h-11 w-full min-w-0 rounded-control border border-line bg-white px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay">
               <option value="updated">Recently updated</option>
               <option value="title">Title</option>
             </select>
@@ -255,12 +257,12 @@ export const DashboardPage = () => {
               <caption className="sr-only">Your instructions</caption>
               <thead className="bg-white text-sm leading-5 text-ink">
                 <tr className="border-b border-line">
-                  <th scope="col" className="px-4 py-3 font-semibold">Release method</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Title</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Recipients</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Updated</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Next event or expiry</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Release method</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Title</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Next event or expiry</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
