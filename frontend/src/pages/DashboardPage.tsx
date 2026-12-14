@@ -22,12 +22,12 @@ type InstructionItem = {
   kind: InstructionKind;
   kindLabel: string;
   title: string;
-  people: string;
+  recipients: string;
   status: string;
   statusTone?: StatusTone;
   handoffStatus?: Handoff['status'];
   updatedAt: string | null;
-  nextEvent: string;
+  timing: string;
   href: string;
   searchText: string;
 };
@@ -62,21 +62,18 @@ const routineStatus = (checkIn: SafetyCheckIn | null) => {
   return { label: 'Paused', tone: 'info' as const };
 };
 
-const routineNextEvent = (checkIn: SafetyCheckIn | null) => {
+const routineTiming = (checkIn: SafetyCheckIn | null) => {
   if (!checkIn) return 'Choose a schedule to begin';
-  if (checkIn.status === 'active' && checkIn.nextCheckInAt) return 'Next check-in ' + formatRoutineDateTime(checkIn.nextCheckInAt, checkIn.timeZone);
-  if (checkIn.status === 'grace' && checkIn.graceEndsAt) return 'Grace period ends ' + formatRoutineDateTime(checkIn.graceEndsAt, checkIn.timeZone);
+  if (checkIn.status === 'active' && checkIn.nextCheckInAt) return 'Check-in ' + formatRoutineDateTime(checkIn.nextCheckInAt, checkIn.timeZone);
+  if (checkIn.status === 'grace' && checkIn.graceEndsAt) return 'Grace ends ' + formatRoutineDateTime(checkIn.graceEndsAt, checkIn.timeZone);
   if (checkIn.status === 'released' && checkIn.releaseLinksExpireAt) return 'Links expire ' + formatRoutineDateTime(checkIn.releaseLinksExpireAt, checkIn.timeZone);
-  if (checkIn.status === 'paused') return checkIn.resumeAt ? 'Paused until ' + formatRoutineDateTime(checkIn.resumeAt, checkIn.timeZone) : 'Paused until resumed';
-  return checkIn.contacts.length ? 'Starts after a contact confirms' : 'Add a trusted contact to start';
+  if (checkIn.status === 'paused') return checkIn.resumeAt ? 'Resumes ' + formatRoutineDateTime(checkIn.resumeAt, checkIn.timeZone) : 'Manual resume';
+  return checkIn.contacts.length ? '—' : 'Add a trusted contact to start';
 };
 
-const routinePeople = (checkIn: SafetyCheckIn | null) => {
-  if (!checkIn) return 'Add contacts after saving';
-  const confirmed = checkIn.contacts.filter((contact) => contact.confirmedAt).length;
-  if (!checkIn.contacts.length) return 'No trusted contacts';
-  return confirmed + ' confirmed of ' + checkIn.contacts.length + ' contacts';
-};
+const routineRecipients = (checkIn: SafetyCheckIn | null) => checkIn
+  ? String(checkIn.contacts.filter((contact) => contact.confirmedAt).length)
+  : '—';
 
 export const EmptyDashboardState = () => (
   <section className="grid min-h-[320px] place-items-center border border-dashed border-line bg-white px-5 py-12 text-center">
@@ -97,11 +94,11 @@ const toHandoffItem = (handoff: Handoff): InstructionItem => {
     kind: 'share',
     kindLabel: 'Share directly',
     title: handoff.title,
-    people: handoff.recipientEmails.length + (handoff.recipientEmails.length === 1 ? ' recipient' : ' recipients'),
+    recipients: String(handoff.recipientEmails.length),
     status: status === 'viewed' ? 'Opened' : status.charAt(0).toUpperCase() + status.slice(1),
     handoffStatus: status,
     updatedAt: handoff.updatedAt,
-    nextEvent: 'Expires ' + formatDateTime(handoff.expiresAt),
+    timing: 'Expires ' + formatDateTime(handoff.expiresAt),
     href: '/app/handoffs/' + handoff.id,
     searchText: [handoff.title, ...handoff.recipientEmails, 'share directly', status].join(' ').toLocaleLowerCase(),
   };
@@ -116,11 +113,11 @@ const toRoutineItem = (checkIn: SafetyCheckIn | null, error?: unknown): Instruct
     kind: 'check-in',
     kindLabel: 'After a missed check-in',
     title,
-    people: error ? 'Unavailable' : routinePeople(checkIn),
+    recipients: error ? 'Unavailable' : routineRecipients(checkIn),
     status: statusLabel,
     statusTone: error ? 'error' : status.tone,
     updatedAt: checkIn?.updatedAt || null,
-    nextEvent: error ? 'Try again to load this schedule' : routineNextEvent(checkIn),
+    timing: error ? '—' : routineTiming(checkIn),
     href: '/app/handoffs/new?kind=check-in',
     searchText: [title, checkIn?.contacts.map((contact) => contact.email).join(' ') || '', 'after a missed check-in', statusLabel].join(' ').toLocaleLowerCase(),
   };
@@ -259,7 +256,7 @@ export const DashboardPage = () => {
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Recipients</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Updated</th>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Next event or expiry</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">Timing</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -277,9 +274,9 @@ export const DashboardPage = () => {
                   <td className="whitespace-nowrap px-4 py-4">
                     {item.handoffStatus ? <HandoffStatus status={item.handoffStatus} /> : <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + toneClasses[item.statusTone || 'info']}>{item.status}</span>}
                   </td>
-                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.people}</td>
+                  <td className="px-4 py-4 text-sm leading-5 text-muted">{item.recipients}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
-                  <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.nextEvent}</td>
+                  <td className="min-w-[12rem] px-4 py-4 text-sm leading-5 text-muted">{item.timing}</td>
                 </tr>)}
               </tbody>
             </table>
