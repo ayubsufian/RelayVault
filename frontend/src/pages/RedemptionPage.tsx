@@ -6,6 +6,7 @@ import { LoadingState } from '../components/feedback/LoadingState';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
+import { packetCategories } from '../features/handoffs/PacketSectionBuilder';
 import type { RedeemedHandoff } from '../types';
 
 type RedemptionState = 'ready' | 'loading' | 'success' | 'invalid' | 'unavailable' | 'open-error' | 'network-error';
@@ -17,10 +18,25 @@ const friendlyDate = (value: string) => {
     : 'Date unavailable';
 };
 
+const redactHandoff = (value: RedeemedHandoff) => {
+  value.instructions = '';
+  value.sections?.forEach((section) => {
+    section.title = '';
+    section.content = '';
+    section.category = '';
+  });
+  value.attachments?.forEach((attachment) => {
+    attachment.name = '';
+    attachment.downloadToken = '';
+  });
+};
+
 export const RedemptionPage = ({ token }: { token: string }) => {
   const [state, setState] = useState<RedemptionState>('ready');
   const [handoff, setHandoff] = useState<RedeemedHandoff | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [downloadErrors, setDownloadErrors] = useState<Record<string, unknown>>({});
+  const [downloading, setDownloading] = useState<string[]>([]);
   const sensitiveRef = useRef<RedeemedHandoff | null>(null);
   const requestGeneration = useRef(0);
 
@@ -29,10 +45,12 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     setState('ready');
     setHandoff(null);
     setError(null);
+    setDownloadErrors({});
+    setDownloading([]);
     sensitiveRef.current = null;
     const redactPage = () => {
       requestGeneration.current += 1;
-      if (sensitiveRef.current) sensitiveRef.current.instructions = '';
+      if (sensitiveRef.current) redactHandoff(sensitiveRef.current);
       sensitiveRef.current = null;
       setHandoff(null);
       setState('unavailable');
@@ -41,10 +59,35 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     return () => {
       window.removeEventListener('pagehide', redactPage);
       requestGeneration.current += 1;
-      if (sensitiveRef.current) sensitiveRef.current.instructions = '';
+      if (sensitiveRef.current) redactHandoff(sensitiveRef.current);
       sensitiveRef.current = null;
     };
   }, [token]);
+
+  const downloadAttachment = async (attachment: NonNullable<RedeemedHandoff['attachments']>[number]) => {
+    setDownloadErrors((current) => {
+      const next = { ...current };
+      delete next[attachment.id];
+      return next;
+    });
+    setDownloading((current) => [...current, attachment.id]);
+    try {
+      const file = await apiRequest<Blob>(
+        '/handoffs/attachments/' + encodeURIComponent(attachment.downloadToken),
+        { method: 'GET', auth: false, noStore: true, responseType: 'blob' },
+      );
+      const href = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = attachment.name;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
+    } catch (requestError) {
+      setDownloadErrors((current) => ({ ...current, [attachment.id]: requestError }));
+    } finally {
+      setDownloading((current) => current.filter((id) => id !== attachment.id));
+    }
+  };
 
   const openHandoff = async () => {
     const operation = ++requestGeneration.current;
@@ -65,7 +108,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
         },
       );
       if (operation !== requestGeneration.current) {
-        response.handoff.instructions = '';
+        redactHandoff(response.handoff);
         return;
       }
       sensitiveRef.current = response.handoff;
@@ -99,12 +142,55 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             <p className="text-sm text-muted">Link opened</p>
           </div>
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
-          <section aria-labelledby="instructions-heading" className="mt-7 border-l-4 border-seal bg-seal-pale px-4 py-5 sm:px-6">
-            <h2 id="instructions-heading" className="mb-3 text-sm font-semibold text-ink">Instructions</h2>
-            <div className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-base leading-7 text-ink">
-              {handoff.instructions}
-            </div>
-          </section>
+          {handoff.sections?.length ? (
+            <section aria-labelledby="packet-heading" className="mt-7">
+              <h2 id="packet-heading" className="mb-2 font-display text-2xl text-ink">Information for you</h2>
+              <div className="max-h-[64vh] overflow-auto pr-1">
+                {handoff.sections.map((section, index) => {
+                  const files = handoff.attachments?.filter((item) => item.sectionId === section.sectionId) || [];
+                  const categoryLabel = packetCategories.find((item) => item.value === section.category)?.label || 'Information';
+                  return (
+                    <section key={section.title + index} aria-labelledby={'packet-section-' + index} className="border-t border-line py-5 first:border-t-0">
+                      <p className="text-sm font-semibold text-relay">{categoryLabel}</p>
+                      <h3 id={'packet-section-' + index} className="mt-1 font-display text-xl leading-snug text-ink">{section.title}</h3>
+                      <div className="mt-3 whitespace-pre-wrap break-words text-base leading-7 text-ink">{section.content}</div>
+                      {files.length > 0 && (
+                        <ul className="mt-4 grid gap-2" aria-label={'Files for ' + section.title}>
+                          {files.map((attachment) => (
+                            <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-seal pl-3">
+                              <span className="min-w-0 break-all text-sm text-ink">
+                                {attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span>
+                              </span>
+                              <Button
+                                size="small"
+                                tone="secondary"
+                                disabled={downloading.includes(attachment.id)}
+                                onClick={() => void downloadAttachment(attachment)}
+                              >
+                                {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
+                              </Button>
+                              {Boolean(downloadErrors[attachment.id]) && (
+                                <p role="alert" className="w-full text-sm text-berry">
+                                  {messageForError(downloadErrors[attachment.id], 'This file could not be downloaded. Ask the sender for a new link.')}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            </section>
+          ) : (
+            <section aria-labelledby="instructions-heading" className="mt-7 border-l-4 border-seal bg-seal-pale px-4 py-5 sm:px-6">
+              <h2 id="instructions-heading" className="mb-3 text-sm font-semibold text-ink">Instructions</h2>
+              <div className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-base leading-7 text-ink">
+                {handoff.instructions}
+              </div>
+            </section>
+          )}
           <dl className="mt-6 grid gap-2 border-t border-line pt-4 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-muted">Expires</dt>

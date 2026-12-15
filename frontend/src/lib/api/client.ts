@@ -38,7 +38,7 @@ const fetchResponse = async <T>(
 ): Promise<ParsedResponse<T>> => {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers);
-  headers.set('Accept', options.responseType === 'blob' ? 'image/webp' : 'application/json');
+  headers.set('Accept', options.responseType === 'blob' ? '*/*' : 'application/json');
   const isBinaryBody = options.body instanceof Blob || options.body instanceof ArrayBuffer;
   if (options.body !== undefined && !isBinaryBody) headers.set('Content-Type', 'application/json');
   if (options.auth === true && token) headers.set('Authorization', 'Bearer ' + token);

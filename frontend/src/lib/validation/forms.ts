@@ -56,19 +56,30 @@ export const validateHandoff = (
   expiresAt: string,
   requireInstructions = true,
 ) => {
-  const recipients = normalizeRecipients(recipientsText);
-  const expiryTime = new Date(expiresAt).getTime();
+  const details = validateHandoffDetails(title, recipientsText, expiresAt);
   return {
-    title:
-      title.trim().length < 1 || title.trim().length > 120
-        ? 'Use a title between 1 and 120 characters.'
-        : '',
+    ...details,
     instructions:
       (requireInstructions && instructions.trim().length < 1) ||
       instructions.trim().length > 20000
         ? requireInstructions
           ? 'Add instructions up to 20,000 characters.'
           : 'Instructions must be 20,000 characters or fewer.'
+        : '',
+  };
+};
+
+export const validateHandoffDetails = (
+  title: string,
+  recipientsText: string,
+  expiresAt: string,
+) => {
+  const recipients = normalizeRecipients(recipientsText);
+  const expiryTime = new Date(expiresAt).getTime();
+  return {
+    title:
+      title.trim().length < 1 || title.trim().length > 120
+        ? 'Use a title between 1 and 120 characters.'
         : '',
     recipients: recipients.error,
     expiresAt: !expiresAt || !Number.isFinite(expiryTime) || expiryTime <= Date.now()

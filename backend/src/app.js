@@ -20,7 +20,7 @@ app.use(observability);
 app.use(securityHeaders);
 app.use(cors);
 app.use('/health', healthRouter);
-app.use(express.json({ limit: '100kb', strict: true }));
+app.use(express.json({ limit: '300kb', strict: true }));
 app.use(cookieParser());
 app.use(requireTrustedOrigin);
 app.use('/api', globalApiLimiter);

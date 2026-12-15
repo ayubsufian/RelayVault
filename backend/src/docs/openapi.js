@@ -27,6 +27,70 @@ const openapi = {
     '/handoffs/{id}/resend': handoffAction('Generate unique recipient links and resend a handoff', 'resendHandoff'),
     '/handoffs/{id}/revoke': handoffAction('Revoke a handoff', 'revokeHandoff'),
     '/handoffs/{id}/delivery': { parameters: [pathId()], get: { tags: ['Handoffs'], summary: 'Get per-recipient email delivery status', operationId: 'getHandoffDelivery', responses: { '200': response('Delivery status returned', 'DeliveryResponse'), ...errorResponses() } } },
+    '/handoffs/{id}/sections/{sectionId}/attachments': {
+      parameters: [pathId(), { name: 'sectionId', in: 'path', required: true, schema: { type: 'string', maxLength: 64 } }],
+      post: {
+        tags: ['Handoffs'],
+        summary: 'Upload an encrypted file to a private draft section',
+        operationId: 'uploadHandoffAttachment',
+        parameters: [
+          { name: 'X-Attachment-Name', in: 'header', required: true, description: 'URL-encoded original file name; encrypted before storage.', schema: { type: 'string', maxLength: 2048 } },
+          { name: 'X-Upload-Id', in: 'header', required: true, description: 'Stable client-generated UUID used to make upload retries idempotent.', schema: { type: 'string', format: 'uuid' } },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Encrypted attachment saved',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    message: { type: 'string' },
+                    attachment: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        sectionId: { type: 'string' },
+                        size: { type: 'integer' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ...errorResponses(),
+        },
+      },
+    },
+    '/handoffs/attachments/{token}': {
+      parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string', minLength: 40 } }],
+      get: {
+        security: [],
+        tags: ['Handoffs'],
+        summary: 'Download an attachment using a recipient-scoped, time-limited token',
+        operationId: 'downloadHandoffAttachment',
+        responses: {
+          '200': {
+            description: 'Decrypted attachment returned as a download',
+            headers: {
+              'Cache-Control': { schema: { type: 'string', example: 'no-store' } },
+              'X-Content-Type-Options': { schema: { type: 'string', example: 'nosniff' } },
+            },
+            content: {
+              'application/pdf': { schema: { type: 'string', format: 'binary' } },
+              'image/png': { schema: { type: 'string', format: 'binary' } },
+              'image/jpeg': { schema: { type: 'string', format: 'binary' } },
+            },
+          },
+          ...errorResponses(),
+        },
+      },
+    },
     '/handoffs/redeem/{token}': { parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string', minLength: 40 } }], post: { security: [], tags: ['Handoffs'], summary: 'Redeem a one-time handoff token', operationId: 'redeemHandoff', responses: { '200': response('Handoff instructions returned', 'RedeemedHandoff'), ...errorResponses() } } },
     '/safety-check-ins': {
       get: { tags: ['Safety check-ins'], summary: 'Get the authenticated user’s check-in schedule', operationId: 'getSafetyCheckIn', responses: { '200': response('Check-in schedule returned', 'SafetyCheckInResponse'), ...errorResponses() } },
@@ -46,9 +110,10 @@ const openapi = {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, cookieAuth: { type: 'apiKey', in: 'cookie', name: 'refreshToken', description: 'HttpOnly, Secure in production, SameSite=Strict refresh-token cookie. The browser sends it automatically; clients cannot read it from JavaScript.' }, googleLoginExchange: { type: 'apiKey', in: 'cookie', name: 'googleLoginExchange', description: 'Short-lived HttpOnly browser-binding cookie required to exchange a one-time Google login code.' } },
     schemas: {
       Error: { type: 'object', required: ['error'], properties: { error: { type: 'object', required: ['code', 'message', 'requestId'], properties: { code: { type: 'string' }, message: { type: 'string' }, requestId: { type: 'string' } } } } },
-      Handoff: { type: 'object', required: ['id', 'title', 'recipientEmails', 'maxOpenCount', 'openedRecipients', 'expiresAt', 'status', 'viewedRecipientIndex', 'recipientTrackingEnabled'], properties: { id: { type: 'string', pattern: '^[a-f0-9]{24}$' }, title: { type: 'string' }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum number of distinct recipient links that can reveal the instructions.' }, openedRecipients: { type: 'array', items: { type: 'object', required: ['recipientIndex', 'openedAt'], properties: { recipientIndex: { type: ['integer', 'null'], minimum: 0, maximum: 49 }, openedAt: { type: 'string', format: 'date-time' } } } }, expiresAt: { type: 'string', format: 'date-time' }, status: { type: 'string', enum: ['draft', 'active', 'viewed', 'revoked', 'expired'] }, viewedAt: { type: ['string', 'null'], format: 'date-time', description: 'Time the first recipient link was opened.' }, viewedRecipientIndex: { type: ['integer', 'null'], minimum: 0, maximum: 49, description: 'Legacy index of the first recipient link used.' }, recipientTrackingEnabled: { type: 'boolean', description: 'Whether each recipient has an individually trackable opening link.' }, sharedAt: { type: ['string', 'null'], format: 'date-time' }, revokedAt: { type: ['string', 'null'], format: 'date-time' }, createdAt: { type: 'string', format: 'date-time' }, updatedAt: { type: 'string', format: 'date-time' } } },
-      CreateHandoffRequest: { type: 'object', required: ['title', 'instructions', 'recipientEmails', 'expiresAt'], additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50, default: 1, description: 'Number of distinct recipient links allowed to reveal the instructions.' }, expiresAt: { type: 'string', format: 'date-time' } } },
-      UpdateHandoffRequest: { type: 'object', minProperties: 1, additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50, description: 'Number of distinct recipient links allowed to reveal the instructions.' }, expiresAt: { type: 'string', format: 'date-time' } } },
+      Handoff: { type: 'object', required: ['id', 'title', 'recipientEmails', 'maxOpenCount', 'openedRecipients', 'expiresAt', 'status', 'viewedRecipientIndex', 'recipientTrackingEnabled', 'sectionIds', 'sectionCount', 'attachmentCount'], properties: { id: { type: 'string', pattern: '^[a-f0-9]{24}$' }, title: { type: 'string' }, sectionIds: { type: 'array', description: 'Opaque IDs used to upload files to a draft section. Section contents and labels are never returned to the owner API.', items: { type: 'string' } }, sectionCount: { type: 'integer', minimum: 0, maximum: 12 }, attachmentCount: { type: 'integer', minimum: 0, maximum: 5 }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50, description: 'Maximum number of distinct recipient links that can reveal instructions. Structured packets require one opening per recipient.' }, openedRecipients: { type: 'array', items: { type: 'object', required: ['recipientIndex', 'openedAt'], properties: { recipientIndex: { type: ['integer', 'null'], minimum: 0, maximum: 49 }, openedAt: { type: 'string', format: 'date-time' } } } }, expiresAt: { type: 'string', format: 'date-time' }, status: { type: 'string', enum: ['draft', 'active', 'viewed', 'revoked', 'expired'] }, viewedAt: { type: ['string', 'null'], format: 'date-time', description: 'Time the first recipient link was opened.' }, viewedRecipientIndex: { type: ['integer', 'null'], minimum: 0, maximum: 49, description: 'Legacy index of the first recipient link used.' }, recipientTrackingEnabled: { type: 'boolean', description: 'Whether each recipient has an individually trackable opening link.' }, sharedAt: { type: ['string', 'null'], format: 'date-time' }, revokedAt: { type: ['string', 'null'], format: 'date-time' }, createdAt: { type: 'string', format: 'date-time' }, updatedAt: { type: 'string', format: 'date-time' } } },
+      PacketSectionInput: { type: 'object', required: ['category', 'title', 'content', 'recipientEmails'], additionalProperties: false, properties: { category: { type: 'string', enum: ['medications', 'allergies', 'pet-care', 'home-access', 'contacts', 'care-notes', 'other'] }, title: { type: 'string', minLength: 1, maxLength: 80 }, content: { type: 'string', minLength: 1, maxLength: 5000, writeOnly: true }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } } } },
+      CreateHandoffRequest: { type: 'object', required: ['title', 'recipientEmails', 'expiresAt'], additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true, description: 'Legacy shared instructions.' }, sections: { type: 'array', minItems: 1, maxItems: 12, items: { $ref: '#/components/schemas/PacketSectionInput' } }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50, description: 'Structured packets always allow one opening by each recipient.' }, expiresAt: { type: 'string', format: 'date-time' } }, oneOf: [{ required: ['instructions'], not: { required: ['sections'] } }, { required: ['sections'], not: { required: ['instructions'] } }] },
+      UpdateHandoffRequest: { type: 'object', minProperties: 1, additionalProperties: false, properties: { title: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true }, sections: { type: 'array', minItems: 1, maxItems: 12, items: { $ref: '#/components/schemas/PacketSectionInput' }, description: 'Replaces all sealed sections and their attachments.' }, recipientEmails: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: { type: 'string', format: 'email' } }, maxOpenCount: { type: 'integer', minimum: 1, maximum: 50 }, expiresAt: { type: 'string', format: 'date-time' } } },
       HandoffResponse: { type: 'object', required: ['message', 'handoff'], properties: { message: { type: 'string' }, handoff: { $ref: '#/components/schemas/Handoff' } } },
       PublicUser: { type: 'object', required: ['id', 'email', 'name', 'profilePictureVersion'], properties: { id: { type: 'string' }, email: { type: 'string', format: 'email' }, name: { type: ['string', 'null'], maxLength: 80 }, profilePictureVersion: { type: ['string', 'null'], description: 'Changes when the profile picture is replaced; null when no picture is set.' } } },
       CurrentUserResponse: { type: 'object', required: ['user'], properties: { user: { $ref: '#/components/schemas/PublicUser' } } },
@@ -80,7 +145,9 @@ const openapi = {
       SingleHandoffResponse: { type: 'object', required: ['handoff'], properties: { handoff: { $ref: '#/components/schemas/Handoff' } } },
       DeliveryResponse: { type: 'object', properties: { delivery: { type: 'object', properties: { status: { type: 'string', enum: ['not-shared'] }, recipients: { type: 'array', items: { $ref: '#/components/schemas/RecipientDelivery' } } } } } },
       RecipientDelivery: { type: 'object', required: ['recipientEmail', 'recipientIndex', 'status'], properties: { recipientEmail: { type: 'string', format: 'email' }, recipientIndex: { type: 'integer', minimum: 0, maximum: 49 }, status: { type: 'string', enum: ['pending', 'processing', 'sent', 'failed'] }, attempts: { type: 'integer' }, nextAttemptAt: { type: ['string', 'null'], format: 'date-time' }, sentAt: { type: ['string', 'null'], format: 'date-time' }, completedAt: { type: ['string', 'null'], format: 'date-time' }, lastError: { type: ['string', 'null'] }, providerMessageId: { type: ['string', 'null'] } } },
-      RedeemedHandoff: { type: 'object', required: ['message', 'handoff'], properties: { message: { type: 'string' }, handoff: { type: 'object', properties: { title: { type: 'string' }, instructions: { type: 'string' }, expiresAt: { type: 'string', format: 'date-time' }, viewedAt: { type: 'string', format: 'date-time' } } } } },
+      RedeemedPacketSection: { type: 'object', required: ['category', 'title', 'content', 'sectionId'], properties: { category: { type: 'string', enum: ['medications', 'allergies', 'pet-care', 'home-access', 'contacts', 'care-notes', 'other'] }, title: { type: 'string' }, content: { type: 'string' }, sectionId: { type: 'string' } } },
+      RedeemedPacketAttachment: { type: 'object', required: ['id', 'name', 'contentType', 'size', 'downloadToken', 'sectionId'], properties: { id: { type: 'string' }, name: { type: 'string' }, contentType: { type: 'string', enum: ['application/pdf', 'image/png', 'image/jpeg'] }, size: { type: 'integer', minimum: 1, maximum: 5242880 }, downloadToken: { type: 'string', minLength: 40, writeOnly: true, description: 'Recipient-scoped bearer token expiring with the handoff.' }, sectionId: { type: 'string' } } },
+      RedeemedHandoff: { type: 'object', required: ['message', 'handoff'], properties: { message: { type: 'string' }, handoff: { type: 'object', properties: { title: { type: 'string' }, instructions: { type: 'string', description: 'Set for a legacy shared-text handoff; empty for a structured packet.' }, sections: { type: 'array', items: { $ref: '#/components/schemas/RedeemedPacketSection' } }, attachments: { type: 'array', items: { $ref: '#/components/schemas/RedeemedPacketAttachment' } }, expiresAt: { type: 'string', format: 'date-time' }, viewedAt: { type: 'string', format: 'date-time' } } } } },
       SafetyCheckInConfig: { type: 'object', required: ['cadence', 'checkInTime', 'timeZone', 'gracePeriodHours', 'reminderIntervalHours', 'instructionsTitle', 'instructions'], additionalProperties: false, properties: { cadence: { type: 'string', enum: ['daily', 'weekly'] }, dayOfWeek: { type: ['integer', 'null'], minimum: 0, maximum: 6, description: 'Required for weekly schedules; Sunday is 0.' }, checkInTime: { type: 'string', pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$' }, timeZone: { type: 'string', maxLength: 64, description: 'IANA time zone, for example Africa/Addis_Ababa.' }, gracePeriodHours: { type: 'integer', minimum: 1, maximum: 168 }, reminderIntervalHours: { type: 'integer', minimum: 1, maximum: 24 }, instructionsTitle: { type: 'string', minLength: 1, maxLength: 120 }, instructions: { type: 'string', minLength: 1, maxLength: 20000, writeOnly: true } } },
       SafetyCheckInResponse: {
         type: 'object', required: ['checkIn'], properties: {

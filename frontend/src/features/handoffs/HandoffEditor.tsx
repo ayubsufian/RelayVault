@@ -9,6 +9,11 @@ import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
 import { normalizeRecipients, validateHandoff } from '../../lib/validation/forms';
 import { RecipientEmailField } from './RecipientEmailField';
+import {
+  PacketSectionBuilder,
+  validatePacketSections,
+  type PacketSectionDraft,
+} from './PacketSectionBuilder';
 import { openingPolicyDescription } from './opening-policy';
 import type { Handoff } from '../../types';
 
@@ -36,6 +41,15 @@ export const HandoffEditor = ({
   const session = useSession();
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [packetSections, setPacketSections] = useState<PacketSectionDraft[]>([]);
+  const [packetError, setPacketError] = useState('');
+  const [savedPacketDraft, setSavedPacketDraft] = useState<{
+    id: string;
+    sectionIds: string[];
+    sections: PacketSectionDraft[];
+  } | null>(null);
+  const [uploadedFileIds, setUploadedFileIds] = useState<string[]>([]);
+  const [uploadErrors, setUploadErrors] = useState<Record<string, unknown>>({});
   const [recipients, setRecipients] = useState<string[]>([]);
   const [recipientInput, setRecipientInput] = useState('');
   const [maxOpenCount, setMaxOpenCount] = useState(1);
@@ -74,8 +88,27 @@ export const HandoffEditor = ({
     event.preventDefault();
     setRequestError(null);
     setSaved(false);
+    if (savedPacketDraft) {
+      setBusy(true);
+      try { await uploadPacketFiles(savedPacketDraft); }
+      finally { setBusy(false); }
+      return;
+    }
     setErrors(validation);
-    if (Object.values(validation).some(Boolean)) return;
+    const nextPacketError = validatePacketSections(packetSections, recipients, false);
+    const recipientsChanged = Boolean(handoff &&
+      parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
+    const replacesWithBoth = Boolean(instructions.trim() && packetSections.length);
+    const requiresSectionRefresh = Boolean(
+      handoff?.sectionCount && recipientsChanged && !packetSections.length,
+    );
+    const sectionMessage = replacesWithBoth
+      ? 'Choose either shared instructions or recipient-specific sections.'
+      : requiresSectionRefresh
+        ? 'Re-enter the full section set when changing recipients so each person keeps the right access.'
+        : nextPacketError;
+    setPacketError(sectionMessage);
+    if (Object.values(validation).some(Boolean) || sectionMessage) return;
     const expiryIso = new Date(expiresAt).toISOString();
     setBusy(true);
     try {
@@ -102,11 +135,21 @@ export const HandoffEditor = ({
       if (parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n')) {
         updates.recipientEmails = parsedRecipients.emails;
       }
-      if (maxOpenCount !== (handoff.maxOpenCount ?? 1)) updates.maxOpenCount = maxOpenCount;
+      const structuredPacket = Boolean(handoff.sectionCount || packetSections.length);
+      const nextOpeningLimit = structuredPacket ? parsedRecipients.emails.length : maxOpenCount;
+      if (nextOpeningLimit !== (handoff.maxOpenCount ?? 1)) updates.maxOpenCount = nextOpeningLimit;
       if (new Date(expiryIso).getTime() !== new Date(handoff.expiresAt).getTime()) {
         updates.expiresAt = expiryIso;
       }
       if (instructions.trim()) updates.instructions = instructions.trim();
+      if (packetSections.length) {
+        updates.sections = packetSections.map(({ category, title: sectionTitle, content, recipientEmails }) => ({
+          category,
+          title: sectionTitle.trim(),
+          content: content.trim(),
+          recipientEmails,
+        }));
+      }
       if (!Object.keys(updates).length) {
         setSaved(true);
         return;
@@ -115,6 +158,16 @@ export const HandoffEditor = ({
         '/handoffs/' + handoff.id,
         { method: 'PATCH', auth: true, body: updates },
       );
+      if (packetSections.length) {
+        const draft = {
+          id: response.handoff.id,
+          sectionIds: response.handoff.sectionIds || [],
+          sections: packetSections,
+        };
+        setSavedPacketDraft(draft);
+        await uploadPacketFiles(draft);
+        return;
+      }
       setInstructions('');
       navigate('/app/handoffs/' + response.handoff.id);
     } catch (error) {
@@ -125,6 +178,62 @@ export const HandoffEditor = ({
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const uploadPacketFiles = async (draft: {
+    id: string;
+    sectionIds: string[];
+    sections: PacketSectionDraft[];
+  }) => {
+    const completed = new Set(uploadedFileIds);
+    const failures: Record<string, unknown> = {};
+    for (const [sectionIndex, section] of draft.sections.entries()) {
+      const sectionId = draft.sectionIds[sectionIndex];
+      if (!sectionId && section.files.length) {
+        failures[section.key] = new Error('This section could not be matched to its saved copy.');
+        continue;
+      }
+      for (const { id: fileId, file } of section.files) {
+        if (completed.has(fileId)) continue;
+        try {
+          await apiRequest('/handoffs/' + draft.id + '/sections/' + sectionId + '/attachments', {
+            method: 'POST',
+            auth: true,
+            headers: {
+              'X-Attachment-Name': encodeURIComponent(file.name),
+              'X-Upload-Id': fileId,
+            },
+            body: new Blob([file], { type: 'application/octet-stream' }),
+          });
+          completed.add(fileId);
+          setUploadedFileIds([...completed]);
+          setUploadErrors((current) => {
+            const next = { ...current };
+            delete next[fileId];
+            return next;
+          });
+        } catch (error) {
+          failures[fileId] = error;
+        }
+      }
+    }
+    setUploadErrors((current) => ({ ...current, ...failures }));
+    if (Object.keys(failures).length) return;
+    setInstructions('');
+    navigate('/app/handoffs/' + draft.id);
+  };
+
+  const updatePacketSections = (nextSections: PacketSectionDraft[]) => {
+    setPacketSections(nextSections);
+    if (nextSections.length) setMaxOpenCount(recipients.length);
+    setPacketError('');
+    const activeFileIds = new Set(nextSections.flatMap((section) => section.files.map(({ id }) => id)));
+    setUploadErrors((current) => Object.fromEntries(
+      Object.entries(current).filter(([id]) => activeFileIds.has(id)),
+    ));
+    if (savedPacketDraft) {
+      setSavedPacketDraft({ ...savedPacketDraft, sections: nextSections });
     }
   };
 
@@ -173,6 +282,7 @@ export const HandoffEditor = ({
         onChange={(event) => setTitle(event.target.value)}
         maxLength={120}
         required
+        disabled={Boolean(savedPacketDraft)}
         autoFocus
         error={errors.title}
       />
@@ -182,6 +292,7 @@ export const HandoffEditor = ({
         onChange={(event) => setInstructions(event.target.value)}
         maxLength={20000}
         required={mode === 'create'}
+        disabled={Boolean(savedPacketDraft)}
         hint={
           mode === 'create'
             ? 'These instructions stay sealed and are never shown in your instructions list.'
@@ -189,22 +300,57 @@ export const HandoffEditor = ({
         }
         error={errors.instructions}
       />
-      <RecipientEmailField
-        emails={recipients}
-        inputValue={recipientInput}
-        onEmailsChange={(emails) => {
-          setRecipients(emails);
-          setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
-          setErrors((current) => ({ ...current, recipients: '' }));
-        }}
-        onInputValueChange={(value) => {
-          setRecipientInput(value);
-          setErrors((current) => ({ ...current, recipients: '' }));
-        }}
-        error={errors.recipients}
-      />
+      {mode === 'edit' && (
+        <>
+          {handoff?.sectionCount ? (
+            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+              Existing sections and files stay sealed and are not loaded into the editor. Leave this empty to keep them. Adding a new section set replaces all existing sections and files.
+            </p>
+          ) : (
+            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+              Leave the section builder empty to keep existing content. Adding sections replaces the current shared instructions.
+            </p>
+          )}
+          <PacketSectionBuilder
+            sections={packetSections}
+            recipients={recipients}
+            onChange={updatePacketSections}
+            error={packetError}
+            required={false}
+            uploadsLocked={Boolean(savedPacketDraft)}
+          />
+          {Object.keys(uploadErrors).length > 0 && (
+            <Notice tone="error" title="Your draft is saved, but some files did not upload">
+              <p>Retry the upload or remove a file that was not accepted.</p>
+              <ul className="mt-2 list-disc pl-5">
+                {packetSections.flatMap((section) => section.files
+                  .filter(({ id }) => uploadErrors[id])
+                  .map(({ id, file }) => (
+                    <li key={id}>{file.name}: {messageForError(uploadErrors[id], 'The file could not be uploaded.')}</li>
+                  )))}
+              </ul>
+            </Notice>
+          )}
+        </>
+      )}
+      <fieldset disabled={Boolean(savedPacketDraft)}>
+        <RecipientEmailField
+          emails={recipients}
+          inputValue={recipientInput}
+          onEmailsChange={(emails) => {
+            setRecipients(emails);
+            setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
+            setErrors((current) => ({ ...current, recipients: '' }));
+          }}
+          onInputValueChange={(value) => {
+            setRecipientInput(value);
+            setErrors((current) => ({ ...current, recipients: '' }));
+          }}
+          error={errors.recipients}
+        />
+      </fieldset>
       <div className="grid max-w-xl gap-1.5">
-        {recipients.length > 1 ? (
+        {recipients.length > 1 && !Boolean(handoff?.sectionCount || packetSections.length) ? (
           <>
             <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">
               How many recipient links can reveal the instructions?
@@ -237,6 +383,10 @@ export const HandoffEditor = ({
               {openingPolicyDescription(maxOpenCount, recipients.length)}
             </p>
           </>
+        ) : Boolean(handoff?.sectionCount || packetSections.length) ? (
+          <p role="status" className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+            Each recipient gets one private link to their assigned sections. One person opening a link does not use another person’s link.
+          </p>
         ) : (
           <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted" role="status" aria-live="polite">
             <p className="font-semibold text-ink">Opening limit</p>
@@ -249,6 +399,7 @@ export const HandoffEditor = ({
         type="datetime-local"
         value={expiresAt}
         onChange={(event) => setExpiresAt(event.target.value)}
+        disabled={Boolean(savedPacketDraft)}
         min={localDateTimeValue(new Date().toISOString())}
         max={latestExpiry()}
         required
@@ -265,7 +416,7 @@ export const HandoffEditor = ({
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy ? 'Saving…' : mode === 'create' ? 'Save draft' : 'Save changes'}
+          {busy ? savedPacketDraft ? 'Encrypting attachments…' : 'Saving…' : mode === 'create' ? 'Save draft' : savedPacketDraft ? 'Retry attachment upload' : 'Save changes'}
         </Button>
       </div>
     </form>

@@ -7,6 +7,8 @@ import {
   shareHandoffService,
   revokeHandoffService,
   redeemHandoffService,
+  uploadHandoffAttachmentService,
+  downloadHandoffAttachmentService,
 } from '../services/handoff.service.js';
 import getRequestMetadata from '../utils/request-metadata.js';
 import { schemas, parseBody } from '../validation/schemas.js';
@@ -18,6 +20,7 @@ const createHandoff = async (req, res) => {
     ownerId: req.userId,
     title: body.title,
     instructions: body.instructions,
+    sections: body.sections,
     recipientEmails: body.recipientEmails ?? body.recipientEmail,
     maxOpenCount: body.maxOpenCount,
     expiresAt: body.expiresAt,
@@ -106,6 +109,38 @@ const redeemHandoff = async (req, res) => {
   });
 };
 
+const uploadHandoffAttachment = async (req, res) => {
+  const encodedName = req.get('X-Attachment-Name') || '';
+  let name;
+  try { name = decodeURIComponent(encodedName); }
+  catch { name = ''; }
+  const attachment = await uploadHandoffAttachmentService({
+    ownerId: req.userId,
+    handoffId: req.params.id,
+    sectionId: req.params.sectionId,
+    uploadId: req.get('X-Upload-Id'),
+    name,
+    bytes: req.body,
+  });
+  return res.status(201).json({ message: 'Attachment encrypted and saved', attachment });
+};
+
+const downloadHandoffAttachment = async (req, res) => {
+  const attachment = await downloadHandoffAttachmentService(req.params.token);
+  const encodedName = encodeURIComponent(attachment.name).replace(/[!'()*]/g, (character) =>
+    '%' + character.charCodeAt(0).toString(16).toUpperCase());
+  return res
+    .status(200)
+    .set({
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Disposition': 'attachment; filename*=UTF-8' + String.fromCharCode(39, 39) + encodedName,
+    })
+    .type(attachment.contentType)
+    .send(attachment.bytes);
+};
+
 export {
   createHandoff,
   getHandoffs,
@@ -115,4 +150,6 @@ export {
   shareHandoff,
   revokeHandoff,
   redeemHandoff,
+  uploadHandoffAttachment,
+  downloadHandoffAttachment,
 };

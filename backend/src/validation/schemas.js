@@ -11,6 +11,12 @@ const password = z.string().min(6).refine((value) => Buffer.byteLength(value, 'u
 const mfaCode = z.string().regex(/^\d{6}$/);
 const token = z.string().min(1).max(256);
 const objectOptions = { error: () => 'A JSON object body is required' };
+const emergencySection = z.object({
+  category: z.enum(['medications', 'allergies', 'pet-care', 'home-access', 'contacts', 'care-notes', 'other']),
+  title: z.string().trim().min(1).max(80),
+  content: z.string().trim().min(1).max(5_000),
+  recipientEmails: z.array(email).min(1).max(50),
+}).strict();
 
 export const schemas = {
   register: z.object({ name: name.optional(), email, password }).strict(),
@@ -43,7 +49,8 @@ export const schemas = {
   disableMfa: z.object({ currentPassword: password.optional(), code: mfaCode }).strict(),
   createHandoff: z.object({
     title: z.string().trim().min(1).max(120),
-    instructions: z.string().trim().min(1).max(20_000),
+    instructions: z.string().trim().min(1).max(20_000).optional(),
+    sections: z.array(emergencySection).min(1).max(12).optional(),
     recipientEmails: z.array(email).min(1).max(50).optional(),
     recipientEmail: email.optional(),
     maxOpenCount: z.number().int().min(1).max(50).optional(),
@@ -52,10 +59,13 @@ export const schemas = {
     message: 'At least one recipient email is required', path: ['recipientEmails'],
   }).refine((value) => !(value.recipientEmails && value.recipientEmail), {
     message: 'Use recipientEmails instead of recipientEmail', path: ['recipientEmails'],
+  }).refine((value) => Boolean(value.instructions) !== Boolean(value.sections?.length), {
+    message: 'Provide either shared instructions or recipient-specific sections', path: ['sections'],
   }),
   updateHandoff: z.object({
     title: z.string().trim().min(1).max(120).optional(),
     instructions: z.string().trim().min(1).max(20_000).optional(),
+    sections: z.array(emergencySection).min(1).max(12).optional(),
     recipientEmails: z.array(email).min(1).max(50).optional(),
     recipientEmail: email.optional(),
     maxOpenCount: z.number().int().min(1).max(50).optional(),
@@ -64,6 +74,9 @@ export const schemas = {
     .refine((value) => Object.keys(value).length > 0, { message: 'No editable fields were provided' })
     .refine((value) => !(value.recipientEmails && value.recipientEmail), {
       message: 'Use recipientEmails instead of recipientEmail', path: ['recipientEmails'],
+    })
+    .refine((value) => !(value.instructions && value.sections), {
+      message: 'Replace either shared instructions or packet sections, not both', path: ['sections'],
     }),
   updateSafetyCheckIn: z.object({
     cadence: z.enum(['daily', 'weekly']),

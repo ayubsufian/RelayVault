@@ -6,14 +6,18 @@ import { Field, TextareaField } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { HandoffEditor } from '../features/handoffs/HandoffEditor';
-import { openingPolicyDescription } from '../features/handoffs/opening-policy';
 import { RecipientEmailField } from '../features/handoffs/RecipientEmailField';
+import {
+  PacketSectionBuilder,
+  validatePacketSections,
+  type PacketSectionDraft,
+} from '../features/handoffs/PacketSectionBuilder';
 import type { InstructionDraft } from '../features/instructions/types';
 import { SafetyCheckInManager } from './SafetyInstructions';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
-import { normalizeRecipients, validateHandoff } from '../lib/validation/forms';
+import { normalizeRecipients, validateHandoffDetails } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
 import type { Handoff, SafetyCheckIn } from '../types';
 
@@ -41,12 +45,20 @@ export const HandoffEditorPage = ({
   const [selectedKind, setSelectedKind] = useState<'share' | 'check-in' | null>(kind || null);
   const [title, setTitle] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [packetSections, setPacketSections] = useState<PacketSectionDraft[]>([]);
+  const [packetError, setPacketError] = useState('');
+  const [savedPacketDraft, setSavedPacketDraft] = useState<{
+    id: string;
+    sectionIds: string[];
+    sections: PacketSectionDraft[];
+  } | null>(null);
+  const [uploadedFileIds, setUploadedFileIds] = useState<string[]>([]);
+  const [uploadErrors, setUploadErrors] = useState<Record<string, unknown>>({});
   const [directRecipients, setDirectRecipients] = useState<string[]>([]);
   const [directRecipientInput, setDirectRecipientInput] = useState('');
   const [trustedContacts, setTrustedContacts] = useState<string[]>([]);
   const [trustedContactInput, setTrustedContactInput] = useState('');
   const [sharedErrors, setSharedErrors] = useState<Record<string, string>>({});
-  const [maxOpenCount, setMaxOpenCount] = useState(1);
   const [expiresAt, setExpiresAt] = useState(initialExpiry);
   const [requestError, setRequestError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -163,15 +175,23 @@ export const HandoffEditorPage = ({
   const submitDirectShare = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRequestError(null);
-    const recipientText = [...directRecipients, directRecipientInput].join('\n');
-    const nextErrors: Record<string, string> = validateHandoff(title, instructions, recipientText, expiresAt, true);
-    const normalized = normalizeRecipients(recipientText);
-    if (maxOpenCount > normalized.emails.length) {
-      nextErrors.maxOpenCount = 'Choose an opening limit no higher than the number of recipients.';
+    if (savedPacketDraft) {
+      setBusy(true);
+      try { await uploadPacketFiles(savedPacketDraft); }
+      finally { setBusy(false); }
+      return;
     }
+    const recipientText = [...directRecipients, directRecipientInput].join('\n');
+    const nextErrors: Record<string, string> = validateHandoffDetails(title, recipientText, expiresAt);
+    const normalized = normalizeRecipients(recipientText);
+    const nextPacketError = validatePacketSections(packetSections, normalized.emails);
     setSharedErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
+    setPacketError(nextPacketError);
+    if (Object.values(nextErrors).some(Boolean) || nextPacketError) {
       focusFirstInvalidField(nextErrors);
+      if (!Object.values(nextErrors).some(Boolean) && nextPacketError) {
+        document.getElementById('packet-sections-heading')?.focus();
+      }
       return;
     }
 
@@ -182,17 +202,82 @@ export const HandoffEditorPage = ({
         auth: true,
         body: {
           title: title.trim(),
-          instructions: instructions.trim(),
+          sections: packetSections.map(({ category, title: sectionTitle, content, recipientEmails }) => ({
+            category,
+            title: sectionTitle.trim(),
+            content: content.trim(),
+            recipientEmails,
+          })),
           recipientEmails: normalized.emails,
-          maxOpenCount,
+          maxOpenCount: normalized.emails.length,
           expiresAt: new Date(expiresAt).toISOString(),
         },
       });
-      navigate('/app/handoffs/' + response.handoff.id);
+      const draft = {
+        id: response.handoff.id,
+        sectionIds: response.handoff.sectionIds || [],
+        sections: packetSections,
+      };
+      setSavedPacketDraft(draft);
+      await uploadPacketFiles(draft);
     } catch (requestError) {
       setRequestError(requestError);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const uploadPacketFiles = async (draft: {
+    id: string;
+    sectionIds: string[];
+    sections: PacketSectionDraft[];
+  }) => {
+    const completed = new Set(uploadedFileIds);
+    const failures: Record<string, unknown> = {};
+    for (const [sectionIndex, section] of draft.sections.entries()) {
+      const sectionId = draft.sectionIds[sectionIndex];
+      if (!sectionId && section.files.length) {
+        failures[section.key] = new Error('This section could not be matched to its saved copy.');
+        continue;
+      }
+      for (const { id: fileId, file } of section.files) {
+        if (completed.has(fileId)) continue;
+        try {
+          await apiRequest('/handoffs/' + draft.id + '/sections/' + sectionId + '/attachments', {
+            method: 'POST',
+            auth: true,
+            headers: {
+              'X-Attachment-Name': encodeURIComponent(file.name),
+              'X-Upload-Id': fileId,
+            },
+            body: new Blob([file], { type: 'application/octet-stream' }),
+          });
+          completed.add(fileId);
+          setUploadedFileIds([...completed]);
+          setUploadErrors((current) => {
+            const next = { ...current };
+            delete next[fileId];
+            return next;
+          });
+        } catch (error) {
+          failures[fileId] = error;
+        }
+      }
+    }
+    setUploadErrors((current) => ({ ...current, ...failures }));
+    if (Object.keys(failures).length) return;
+    navigate('/app/handoffs/' + draft.id);
+  };
+
+  const updatePacketSections = (nextSections: PacketSectionDraft[]) => {
+    setPacketSections(nextSections);
+    setPacketError('');
+    const activeFileIds = new Set(nextSections.flatMap((section) => section.files.map(({ id }) => id)));
+    setUploadErrors((current) => Object.fromEntries(
+      Object.entries(current).filter(([id]) => activeFileIds.has(id)),
+    ));
+    if (savedPacketDraft) {
+      setSavedPacketDraft({ ...savedPacketDraft, sections: nextSections });
     }
   };
 
@@ -207,17 +292,27 @@ export const HandoffEditorPage = ({
     ? 'Edit instructions draft'
     : editingSchedule
       ? 'Update scheduled instructions'
-      : 'Create instructions';
+      : selectedKind === 'share'
+        ? 'Create emergency packet'
+        : selectedKind === 'check-in'
+          ? 'Create instructions'
+          : 'Prepare emergency information';
   const pageDescription = mode === 'edit'
     ? 'Update the details while these instructions are still a private draft.'
     : editingSchedule
       ? 'Update the instructions and schedule settings.'
-      : 'Add a title and instructions, then choose how people can receive them.';
+      : selectedKind === 'share'
+        ? 'Give each contact only the information they need.'
+        : selectedKind === 'check-in'
+          ? 'Write the shared instructions for your confirmed contacts.'
+          : 'Choose whether to share a packet directly or release shared instructions after a missed check-in.';
   const sharedDetailsRequirement = selectedKind === 'share'
-    ? 'Title, instructions, and recipient emails are required.'
+    ? 'Title, information sections, and recipient emails are required.'
     : selectedKind === 'check-in' && hasExistingCheckIn === false
       ? 'Title, instructions, and at least one trusted contact are required.'
-      : 'Title and instructions are required.';
+      : selectedKind === null
+        ? 'Choose a delivery method below.'
+        : 'Title and instructions are required.';
 
   return (
     <AppShell>
@@ -233,7 +328,9 @@ export const HandoffEditorPage = ({
       {mode === 'create' && <>
         <section aria-labelledby="shared-details-heading" className="mt-8 max-w-4xl">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-            <h2 id="shared-details-heading" className="font-display text-2xl text-ink">Shared details</h2>
+            <h2 id="shared-details-heading" className="font-display text-2xl text-ink">
+              {selectedKind === 'share' ? 'Packet details' : 'Shared details'}
+            </h2>
             <p className="text-sm text-muted">{sharedDetailsRequirement}</p>
           </div>
           <div className="mt-5 grid max-w-3xl gap-5">
@@ -247,10 +344,11 @@ export const HandoffEditorPage = ({
               }}
               maxLength={120}
               required
+              disabled={Boolean(savedPacketDraft)}
               autoFocus
               error={sharedErrors.title}
             />
-            <TextareaField
+            {selectedKind === 'check-in' && <TextareaField
               id="instruction-body"
               label="Instructions"
               value={instructions}
@@ -262,12 +360,17 @@ export const HandoffEditorPage = ({
               required
               hint="Your instructions are encrypted while stored."
               error={sharedErrors.instructions}
-            />
+            />}
+            {selectedKind === null && (
+              <p className="max-w-2xl text-sm leading-6 text-muted">
+                Direct packets use separate sections for each contact. Scheduled check-ins use one shared set of instructions.
+              </p>
+            )}
 
           </div>
         </section>
 
-        <fieldset className="mt-8 max-w-4xl border-t border-line pt-6">
+          <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-4xl border-t border-line pt-6">
           <legend className="pb-1 text-base font-semibold text-ink">How should people receive these instructions?</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className={'flex min-h-24 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale/50' : 'border-line bg-white')}>
@@ -317,24 +420,51 @@ export const HandoffEditorPage = ({
         {selectedKind === 'share' && <section aria-labelledby="direct-share-heading" className="mt-8 max-w-4xl border-t border-line pt-6">
           <h2 id="direct-share-heading" className="font-display text-2xl text-ink">Sharing settings</h2>
           <form onSubmit={submitDirectShare} className="mt-5 grid gap-5">
-            <RecipientEmailField
-              id="instruction-recipients"
-              emails={directRecipients}
-              inputValue={directRecipientInput}
-              label="Recipient email addresses"
-              hint="Press Enter after each address. Paste a list separated by commas, semicolons, or line breaks."
-              maxRecipients={50}
-              onEmailsChange={(emails) => {
-                setDirectRecipients(emails);
-                setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
-                setSharedErrors((current) => ({ ...current, recipients: '' }));
-              }}
-              onInputValueChange={(value) => {
-                setDirectRecipientInput(value);
-                setSharedErrors((current) => ({ ...current, recipients: '' }));
-              }}
-              error={sharedErrors.recipients}
+            <fieldset disabled={Boolean(savedPacketDraft)}>
+              <RecipientEmailField
+                id="instruction-recipients"
+                emails={directRecipients}
+                inputValue={directRecipientInput}
+                label="Recipient email addresses"
+                hint="Press Enter after each address. Paste a list separated by commas, semicolons, or line breaks."
+                maxRecipients={50}
+                onEmailsChange={(emails) => {
+                  setDirectRecipients(emails);
+                  updatePacketSections(packetSections.map((section) => ({
+                    ...section,
+                    recipientEmails: section.recipientEmails.filter((email) => emails.includes(email)),
+                  })));
+                  setSharedErrors((current) => ({ ...current, recipients: '' }));
+                }}
+                onInputValueChange={(value) => {
+                  setDirectRecipientInput(value);
+                  setSharedErrors((current) => ({ ...current, recipients: '' }));
+                }}
+                error={sharedErrors.recipients}
+              />
+            </fieldset>
+            <PacketSectionBuilder
+              sections={packetSections}
+              recipients={directRecipients}
+              onChange={updatePacketSections}
+              error={packetError}
+              uploadsLocked={Boolean(savedPacketDraft)}
             />
+            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+              Text and files are encrypted before storage. Each emailed link reveals only the sections assigned to that recipient.
+            </p>
+            {Object.keys(uploadErrors).length > 0 && (
+              <Notice tone="error" title="Your draft is saved, but some files did not upload">
+                <p>Retry the upload or remove a file that was not accepted.</p>
+                <ul className="mt-2 list-disc pl-5">
+                  {packetSections.flatMap((section) => section.files
+                    .filter(({ id }) => uploadErrors[id])
+                    .map(({ id, file }) => (
+                      <li key={id}>{file.name}: {messageForError(uploadErrors[id], 'The file could not be uploaded.')}</li>
+                    )))}
+                </ul>
+              </Notice>
+            )}
             {requestError !== null && (
               <Notice
                 tone="error"
@@ -351,30 +481,11 @@ export const HandoffEditorPage = ({
                 ) : messageForError(requestError, 'Check your connection and try again.')}
               </Notice>
             )}
-            {directRecipients.length > 0 && <div className="grid max-w-xl gap-1.5">
-              {directRecipients.length > 1 && <>
-                <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">How many recipient links can reveal the instructions?</label>
-                <div className="flex items-center gap-3">
-                  <select
-                    id="handoff-open-limit"
-                    value={maxOpenCount}
-                    onChange={(event) => {
-                      setMaxOpenCount(Number(event.target.value));
-                      setSharedErrors((current) => ({ ...current, maxOpenCount: '' }));
-                    }}
-                    aria-describedby="handoff-open-limit-hint"
-                    className="min-h-11 w-24 rounded-control border border-line bg-white px-3 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
-                  >
-                    {Array.from({ length: directRecipients.length }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}
-                  </select>
-                  <span className="text-sm text-muted">of {directRecipients.length}</span>
-                </div>
-                {sharedErrors.maxOpenCount && <p role="alert" className="text-sm leading-5 text-berry">{sharedErrors.maxOpenCount}</p>}
-              </>}
-              <p id={directRecipients.length > 1 ? 'handoff-open-limit-hint' : undefined} role="status" className="text-sm leading-5 text-muted">
-                {openingPolicyDescription(maxOpenCount, directRecipients.length)}
+            {directRecipients.length > 0 && (
+              <p role="status" className="max-w-2xl text-sm leading-6 text-muted">
+                Each recipient gets a private, single-use link. Opening one does not block the other contacts from opening their assigned sections.
               </p>
-            </div>}
+            )}
             <div className="max-w-xl">
               <Field
                 id="instructions-expires-at"
@@ -385,6 +496,7 @@ export const HandoffEditorPage = ({
                   setExpiresAt(event.target.value);
                   setSharedErrors((current) => ({ ...current, expiresAt: '' }));
                 }}
+                disabled={Boolean(savedPacketDraft)}
                 min={localDateTimeValue(new Date().toISOString())}
                 max={latestExpiry()}
                 required
@@ -397,7 +509,7 @@ export const HandoffEditorPage = ({
               <div className="grid justify-items-start gap-3 sm:justify-items-end">
                 <p className="text-sm leading-5 text-muted">Saving this draft does not send email.</p>
                 <Button type="submit" disabled={busy || directRecipients.length > 50}>
-                  {busy ? 'Saving draft…' : 'Save draft'}
+                  {busy ? savedPacketDraft ? 'Encrypting attachments…' : 'Saving draft…' : savedPacketDraft ? 'Retry attachment upload' : 'Save private draft'}
                 </Button>
               </div>
             </div>

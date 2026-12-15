@@ -16,7 +16,32 @@ const handoffSchema = new Schema(
     },
     instructionsEncrypted: {
       type: String,
-      required: true,
+      default: null,
+    },
+    sections: {
+      type: [{
+        _id: false,
+        sectionId: { type: String, required: true, maxlength: 64 },
+        recipientHashes: {
+          type: [String],
+          required: true,
+          validate: { validator: (values) => values.length >= 1 && values.length <= 50 },
+        },
+        contentEncrypted: { type: String, required: true },
+      }],
+      default: [],
+    },
+    attachmentCount: {
+      type: Number,
+      min: 0,
+      max: 5,
+      default: 0,
+    },
+    attachmentBytes: {
+      type: Number,
+      min: 0,
+      max: 20 * 1024 * 1024,
+      default: 0,
     },
     recipientEmails: {
       type: [String],

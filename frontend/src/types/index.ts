@@ -10,6 +10,9 @@ export type HandoffStatus = 'draft' | 'active' | 'viewed' | 'expired' | 'revoked
 export interface Handoff {
   id: string;
   title: string;
+  sectionIds?: string[];
+  sectionCount?: number;
+  attachmentCount?: number;
   recipientEmails: string[];
   maxOpenCount?: number;
   openedRecipients?: OpenedRecipient[];
@@ -54,8 +57,26 @@ export interface ApiErrorBody {
 export interface RedeemedHandoff {
   title: string;
   instructions: string;
+  sections?: RedeemedPacketSection[];
+  attachments?: RedeemedPacketAttachment[];
   expiresAt: string;
   viewedAt: string;
+}
+
+export interface RedeemedPacketSection {
+  category: string;
+  title: string;
+  content: string;
+  sectionId: string;
+}
+
+export interface RedeemedPacketAttachment {
+  id: string;
+  name: string;
+  contentType: 'application/pdf' | 'image/png' | 'image/jpeg';
+  size: number;
+  downloadToken: string;
+  sectionId: string;
 }
 
 export type SafetyCheckInStatus = 'setup' | 'active' | 'grace' | 'released' | 'paused';

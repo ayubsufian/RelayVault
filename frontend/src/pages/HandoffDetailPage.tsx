@@ -358,6 +358,14 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                   <dt className="text-sm text-muted">Expires</dt>
                   <dd className="text-sm leading-6 text-ink">{formatDateTime(handoff.expiresAt)}</dd>
                 </div>
+                {Boolean(handoff.sectionCount) && (
+                  <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-sm text-muted">Sealed packet</dt>
+                    <dd className="text-sm leading-6 text-ink">
+                      {handoff.sectionCount} {handoff.sectionCount === 1 ? 'section' : 'sections'} · {handoff.attachmentCount || 0} {handoff.attachmentCount === 1 ? 'file' : 'files'}
+                    </dd>
+                  </div>
+                )}
                 {handoff.sharedAt && (
                   <div className="grid gap-1 py-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
                     <dt className="text-sm text-muted">Shared</dt>
