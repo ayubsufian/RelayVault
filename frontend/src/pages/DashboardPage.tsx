@@ -44,7 +44,6 @@ const CHECK_IN_STATUS_FILTERS = [
   'Overdue',
   'Released',
   'Paused',
-  'Not set up',
   'Status unavailable',
 ] as const;
 
@@ -205,7 +204,7 @@ export const DashboardPage = () => {
   const items = useMemo(() => {
     const all = [
       ...handoffs.map(toHandoffItem),
-      toRoutineItem(checkIn, checkInError || undefined),
+      ...(checkIn || checkInError ? [toRoutineItem(checkIn, checkInError || undefined)] : []),
     ];
     return all
       .filter((item) => kindFilter === 'all' || item.kind === kindFilter)
@@ -228,6 +227,7 @@ export const DashboardPage = () => {
   const pageCount = Math.ceil(items.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(pageCount, 1));
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const hasActiveFilters = Boolean(query) || kindFilter !== 'all' || statusFilter !== 'all';
 
   const load = useCallback(async () => {
     setState('loading');
@@ -260,7 +260,11 @@ export const DashboardPage = () => {
   };
 
   const pageSummary = items.length === 0
-    ? 'No instructions match your search and filters.'
+    ? hasActiveFilters
+      ? 'No instructions match your search and filters.'
+      : handoffError !== null
+        ? 'Shared instructions are unavailable.'
+        : 'No instructions yet.'
     : 'Showing ' + ((currentPage - 1) * PAGE_SIZE + 1) + '–' + Math.min(currentPage * PAGE_SIZE, items.length) + ' of ' + items.length + (items.length === 1 ? ' instruction' : ' instructions');
 
   return (
@@ -362,7 +366,13 @@ export const DashboardPage = () => {
             <tbody className="divide-y divide-line">
               {pageItems.length === 0 ? (
                 <tr className="bg-paper">
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">Change or clear a filter to see instructions.</td>
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
+                    {hasActiveFilters
+                      ? 'Change or clear a filter to see instructions.'
+                      : handoffError !== null
+                        ? 'Shared instructions could not be loaded.'
+                        : 'Create instructions to add them to this list.'}
+                  </td>
                 </tr>
               ) : pageItems.map((item) => <tr key={item.id} className="bg-paper align-middle">
                   <th scope="row" className="px-4 py-3 text-left font-normal">
