@@ -125,7 +125,7 @@ const formatRoutineDateTime = (value: string, timeZone: string) => {
   try {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return 'Date unavailable';
-    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(date) + ' (' + timeZone + ')';
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(date);
   } catch {
     return formatDateTime(value);
   }
