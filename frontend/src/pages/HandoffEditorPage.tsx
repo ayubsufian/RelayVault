@@ -304,15 +304,13 @@ export const HandoffEditorPage = ({
       : selectedKind === 'share'
         ? 'Give each contact only the information they need.'
         : selectedKind === 'check-in'
-          ? 'Write the shared instructions for your confirmed contacts.'
-          : 'Choose whether to share a packet directly or release shared instructions after a missed check-in.';
+          ? 'Write one set of instructions for all confirmed contacts.'
+          : undefined;
   const sharedDetailsRequirement = selectedKind === 'share'
-    ? 'Title, information sections, and recipient emails are required.'
+    ? 'Required: title, information sections, and recipient emails.'
     : selectedKind === 'check-in' && hasExistingCheckIn === false
-      ? 'Title, instructions, and at least one trusted contact are required.'
-      : selectedKind === null
-        ? 'Choose a delivery method below.'
-        : 'Title and instructions are required.';
+      ? 'Required: title, instructions, and at least one trusted contact.'
+      : 'Required: title and instructions.';
 
   return (
     <AppShell>
@@ -326,12 +324,32 @@ export const HandoffEditorPage = ({
       )}
 
       {mode === 'create' && <>
-        <section aria-labelledby="shared-details-heading" className="mt-8 max-w-4xl">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-4xl">
+          <legend className="mb-4 font-display text-2xl text-ink">Choose a delivery method</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale' : 'border-line bg-white hover:border-relay-deep')}>
+              <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
+              <span>
+                <span className="block text-sm font-semibold text-ink">Share directly</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Save a private packet, then share it when you are ready.</span>
+              </span>
+            </label>
+            <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale' : 'border-line bg-white hover:border-relay-deep')}>
+              <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
+              <span>
+                <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Release shared instructions after reminders and a grace period.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        {selectedKind && <section aria-labelledby="shared-details-heading" className="mt-9 max-w-4xl border-t border-line pt-7">
+          <div className="max-w-3xl">
             <h2 id="shared-details-heading" className="font-display text-2xl text-ink">
               {selectedKind === 'share' ? 'Packet details' : 'Shared details'}
             </h2>
-            <p className="text-sm text-muted">{sharedDetailsRequirement}</p>
+            <p className="mt-1 text-sm leading-5 text-muted">{sharedDetailsRequirement}</p>
           </div>
           <div className="mt-5 grid max-w-3xl gap-5">
             <Field
@@ -361,34 +379,8 @@ export const HandoffEditorPage = ({
               hint="Your instructions are encrypted while stored."
               error={sharedErrors.instructions}
             />}
-            {selectedKind === null && (
-              <p className="max-w-2xl text-sm leading-6 text-muted">
-                Direct packets use separate sections for each contact. Scheduled check-ins use one shared set of instructions.
-              </p>
-            )}
-
           </div>
-        </section>
-
-          <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-4xl border-t border-line pt-6">
-          <legend className="pb-1 text-base font-semibold text-ink">How should people receive these instructions?</legend>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className={'flex min-h-24 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale/50' : 'border-line bg-white')}>
-              <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
-              <span>
-                <span className="block text-sm font-semibold text-ink">Share directly</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Share manually when you are ready.</span>
-              </span>
-            </label>
-            <label className={'flex min-h-24 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale/50' : 'border-line bg-white')}>
-              <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
-              <span>
-                <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Reminders and a grace period come first.</span>
-              </span>
-            </label>
-          </div>
-        </fieldset>
+        </section>}
 
         {selectedKind === 'check-in' && !scheduleLookupPending && hasExistingCheckIn === false && <section aria-labelledby="initial-contacts-heading" className="mt-6 max-w-4xl">
           <div className="max-w-2xl">
