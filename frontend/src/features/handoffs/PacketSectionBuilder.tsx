@@ -116,12 +116,12 @@ export const PacketSectionBuilder = ({
             Keep each section focused on one topic.
           </p>
         </div>
-        <p className="text-sm text-muted">Up to 12 sections. Up to 5 files and 20 MB total per packet.</p>
+        <p className="text-sm text-muted">Limits per packet: 12 sections, 5 files, 20 MB total.</p>
       </div>
 
       {!recipients.length && (
         <p className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-          Add recipients above to enable section access and file attachments.
+          Add recipients above to choose who can see each section.
         </p>
       )}
 
@@ -159,7 +159,7 @@ export const PacketSectionBuilder = ({
               </div>
               <Field
                 id={id + '-title'}
-                label="Section name"
+                label="Section title"
                 value={section.title}
                 onChange={(event) => update(section.key, { title: event.target.value })}
                 maxLength={80}
@@ -213,7 +213,7 @@ export const PacketSectionBuilder = ({
                 type="file"
                 multiple
                 accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                disabled={uploadsLocked || !recipients.length}
+                disabled={uploadsLocked}
                 onChange={(event) => {
                   addFiles(section, event.currentTarget.files);
                   event.currentTarget.value = '';
@@ -247,7 +247,7 @@ export const PacketSectionBuilder = ({
       {!uploadsLocked && sections.length < 12 && (
         <div>
           <Button tone="secondary" onClick={() => onChange([...sections, emptySection()])}>
-            Add a section
+            {sections.length ? 'Add another section' : 'Add a section'}
           </Button>
         </div>
       )}
