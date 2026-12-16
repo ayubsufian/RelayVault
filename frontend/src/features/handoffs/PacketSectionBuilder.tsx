@@ -113,7 +113,7 @@ export const PacketSectionBuilder = ({
         <div>
           <h2 id="packet-sections-heading" tabIndex={-1} className="font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-relay">Information sections</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-            Write only what a contact needs. Each person sees the sections you assign to them.
+            Each recipient sees only their assigned sections.
           </p>
         </div>
         <p className="text-sm text-muted">Up to 12 sections</p>
@@ -121,7 +121,7 @@ export const PacketSectionBuilder = ({
 
       {!recipients.length && (
         <p className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-          Add recipient email addresses before choosing who can see each section.
+          Add recipient emails to assign section access and attach files.
         </p>
       )}
 
@@ -170,19 +170,17 @@ export const PacketSectionBuilder = ({
             </div>
             <TextareaField
               id={id + '-content'}
-              label="What should this person know?"
+              label="What should recipients know?"
               value={section.content}
               onChange={(event) => update(section.key, { content: event.target.value })}
               maxLength={5_000}
               required={required && !uploadsLocked}
               disabled={uploadsLocked}
-              hint="Up to 5,000 characters. Stored encrypted."
+              hint="Up to 5,000 characters."
             />
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-semibold text-ink">Who can see this section?</legend>
-              {recipients.length === 0 ? (
-                <p className="text-sm text-muted">Add recipients above first.</p>
-              ) : (
+            {recipients.length > 0 && (
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-semibold text-ink">Who can see this section?</legend>
                 <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   {recipients.map((email, recipientIndex) => {
                     const checkId = id + '-recipient-' + recipientIndex;
@@ -206,8 +204,8 @@ export const PacketSectionBuilder = ({
                     );
                   })}
                 </div>
-              )}
-            </fieldset>
+              </fieldset>
+            )}
             <div className="grid gap-2">
               <label htmlFor={id + '-files'} className="text-sm font-semibold text-ink">Attachments</label>
               <p className="text-sm leading-5 text-muted">Optional. PDF, PNG, or JPEG; up to 5 MB each.</p>

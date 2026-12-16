@@ -443,7 +443,7 @@ export const HandoffEditorPage = ({
               uploadsLocked={Boolean(savedPacketDraft)}
             />
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Text and files are encrypted before storage. Each emailed link reveals only the sections assigned to that recipient.
+              Sections and attachments are encrypted before storage.
             </p>
             {Object.keys(uploadErrors).length > 0 && (
               <Notice tone="error" title="Your draft is saved, but some files did not upload">
@@ -475,7 +475,7 @@ export const HandoffEditorPage = ({
             )}
             {directRecipients.length > 0 && (
               <p role="status" className="max-w-2xl text-sm leading-6 text-muted">
-                Each recipient gets a private, single-use link. Opening one does not block the other contacts from opening their assigned sections.
+                Each recipient gets a private, single-use link. Opening one leaves the other links available.
               </p>
             )}
             <div className="max-w-xl">
