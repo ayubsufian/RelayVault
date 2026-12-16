@@ -324,21 +324,21 @@ export const HandoffEditorPage = ({
       )}
 
       {mode === 'create' && <>
-        <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-4xl">
+        <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-3xl">
           <legend className="mb-4 font-display text-2xl text-ink">Choose a delivery method</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale' : 'border-line bg-white hover:border-relay-deep')}>
               <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">Share directly</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Save a private packet, then share it when you are ready.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Choose sections and files for each recipient. Share when you are ready.</span>
               </span>
             </label>
             <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale' : 'border-line bg-white hover:border-relay-deep')}>
               <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Release shared instructions after reminders and a grace period.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Confirmed contacts receive one shared set after reminders and a grace period.</span>
               </span>
             </label>
           </div>
