@@ -331,7 +331,7 @@ export const HandoffEditorPage = ({
               <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">Share directly</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Choose sections and files for each recipient. Share when you are ready.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Choose which sections and files each person can see.</span>
               </span>
             </label>
             <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale' : 'border-line bg-white hover:border-relay-deep')}>
