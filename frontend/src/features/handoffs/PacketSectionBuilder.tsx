@@ -113,7 +113,7 @@ export const PacketSectionBuilder = ({
         <div>
           <h2 id="packet-sections-heading" tabIndex={-1} className="font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-relay">Information sections</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-            Each recipient sees only their assigned sections.
+            Group related details, such as medications, pet care, or home access.
           </p>
         </div>
         <p className="text-sm text-muted">Up to 12 sections</p>
@@ -121,7 +121,7 @@ export const PacketSectionBuilder = ({
 
       {!recipients.length && (
         <p className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-          Add recipient emails to assign section access and attach files.
+          Add recipients above to enable section access and file attachments.
         </p>
       )}
 

@@ -307,7 +307,7 @@ export const HandoffEditorPage = ({
           ? 'Write one set of instructions for all confirmed contacts.'
           : undefined;
   const sharedDetailsRequirement = selectedKind === 'share'
-    ? 'Required: title, information sections, and recipient emails.'
+    ? 'Required: title, recipients, and at least one section.'
     : selectedKind === 'check-in' && hasExistingCheckIn === false
       ? 'Required: title, instructions, and at least one trusted contact.'
       : 'Required: title and instructions.';
@@ -418,7 +418,7 @@ export const HandoffEditorPage = ({
                 emails={directRecipients}
                 inputValue={directRecipientInput}
                 label="Recipient email addresses"
-                hint="Press Enter after each address. Paste a list separated by commas, semicolons, or line breaks."
+                hint="Add people who should receive a private link. Press Enter after each email or paste a comma-, semicolon-, or line-separated list."
                 maxRecipients={50}
                 onEmailsChange={(emails) => {
                   setDirectRecipients(emails);
