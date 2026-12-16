@@ -418,7 +418,7 @@ export const HandoffEditorPage = ({
                 emails={directRecipients}
                 inputValue={directRecipientInput}
                 label="Recipient email addresses"
-                hint="Add people who should receive a private link. Press Enter after each email or paste a comma-, semicolon-, or line-separated list."
+                hint="Press Enter after each email, or paste a list separated by commas, semicolons, or line breaks."
                 maxRecipients={50}
                 onEmailsChange={(emails) => {
                   setDirectRecipients(emails);
