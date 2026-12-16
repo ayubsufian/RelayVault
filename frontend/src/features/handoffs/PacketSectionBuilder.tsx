@@ -113,10 +113,10 @@ export const PacketSectionBuilder = ({
         <div>
           <h2 id="packet-sections-heading" tabIndex={-1} className="font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-relay">Information sections</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-            Group related details, such as medications, pet care, or home access.
+            Keep each section focused on one topic.
           </p>
         </div>
-        <p className="text-sm text-muted">Up to 12 sections</p>
+        <p className="text-sm text-muted">Up to 12 sections. Up to 5 files and 20 MB total per packet.</p>
       </div>
 
       {!recipients.length && (
@@ -144,7 +144,7 @@ export const PacketSectionBuilder = ({
             </legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <label htmlFor={id + '-category'} className="text-sm font-semibold text-ink">Type</label>
+                <label htmlFor={id + '-category'} className="text-sm font-semibold text-ink">Category</label>
                 <select
                   id={id + '-category'}
                   value={section.category}
@@ -162,7 +162,6 @@ export const PacketSectionBuilder = ({
                 label="Section name"
                 value={section.title}
                 onChange={(event) => update(section.key, { title: event.target.value })}
-                placeholder="For example, Miso’s daily care"
                 maxLength={80}
                 required={required && !uploadsLocked}
                 disabled={uploadsLocked}
