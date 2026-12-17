@@ -261,9 +261,9 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                               <div className="w-full overflow-hidden rounded-panel border border-line bg-paper p-3">
                                 {preview.contentType === 'application/pdf' ? (
                                   <iframe
-                                    src={preview.url}
+                                    src={preview.url + '#toolbar=0&navpanes=0'}
                                     title={'Preview of ' + preview.name}
-                                    className="h-[70vh] min-h-80 w-full bg-white"
+                                    className="h-[65vh] max-h-[42rem] min-h-80 w-full bg-white"
                                   />
                                 ) : (
                                   <img
