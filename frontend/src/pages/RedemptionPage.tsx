@@ -143,7 +143,12 @@ export const RedemptionPage = ({ token }: { token: string }) => {
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
           {handoff.sections?.length ? (
             <section aria-labelledby="packet-heading" className="mt-7">
-              <h2 id="packet-heading" className="mb-2 font-display text-2xl text-ink">Information for you</h2>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2 id="packet-heading" className="font-display text-2xl text-ink">Information for you</h2>
+                {handoff.attachments?.length ? (
+                  <p className="text-sm text-muted">Attachments available until {friendlyDate(handoff.expiresAt)}</p>
+                ) : null}
+              </div>
               {handoff.sections.map((section, index) => {
                 const files = handoff.attachments?.filter((item) => item.sectionId === section.sectionId) || [];
                 const categoryLabel = packetCategories.find((item) => item.value === section.category)?.label || 'Information';
@@ -153,7 +158,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                     <h3 id={'packet-section-' + index} className="mt-1 font-display text-xl leading-snug text-ink">{section.title}</h3>
                     <div className="mt-3 whitespace-pre-wrap break-words text-base leading-7 text-ink">{section.content}</div>
                     {files.length > 0 && (
-                      <ul className="mt-4 grid gap-2" aria-label={'Files for ' + section.title}>
+                      <ul className="mt-4 grid gap-2" aria-label={'Attachments for ' + section.title}>
                         {files.map((attachment) => (
                           <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-seal pl-3">
                             <span className="min-w-0 break-all text-sm text-ink">
@@ -163,6 +168,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                               size="small"
                               tone="secondary"
                               disabled={downloading.includes(attachment.id)}
+                                aria-label={downloading.includes(attachment.id) ? 'Preparing ' + attachment.name : 'Download ' + attachment.name}
                               onClick={() => void downloadAttachment(attachment)}
                             >
                               {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
@@ -188,11 +194,6 @@ export const RedemptionPage = ({ token }: { token: string }) => {
               </div>
             </section>
           )}
-          {handoff.attachments?.length ? (
-            <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted">
-              Attachments can be downloaded until {friendlyDate(handoff.expiresAt)}.
-            </p>
-          ) : null}
         </article>
       </main>
     );
