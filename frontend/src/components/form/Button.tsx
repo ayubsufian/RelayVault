@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   tone?: 'primary' | 'secondary' | 'quiet' | 'danger';
-  size?: 'normal' | 'small';
+  size?: 'normal' | 'small' | 'icon';
 };
 
 const tones = {
@@ -24,7 +24,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
     type={type}
     className={[
       'inline-flex min-h-11 items-center justify-center gap-2 rounded-control font-sans font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none',
-      size === 'small' ? 'px-3 py-2 text-sm' : 'px-4 py-2.5 text-sm',
+      size === 'icon' ? 'h-11 w-11 p-0' : size === 'small' ? 'px-3 py-2 text-sm' : 'px-4 py-2.5 text-sm',
       tones[tone],
       className,
     ]

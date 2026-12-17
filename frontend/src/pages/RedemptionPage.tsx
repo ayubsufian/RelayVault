@@ -11,6 +11,38 @@ import type { RedeemedHandoff } from '../types';
 type RedemptionState = 'ready' | 'loading' | 'success' | 'invalid' | 'unavailable' | 'open-error' | 'network-error';
 type RedeemedAttachment = NonNullable<RedeemedHandoff['attachments']>[number];
 type AttachmentPreview = Pick<RedeemedAttachment, 'id' | 'name' | 'contentType'> & { url: string };
+type AttachmentActionIconName = 'preview' | 'hide-preview' | 'download' | 'loading';
+
+const AttachmentActionIcon = ({ name }: { name: AttachmentActionIconName }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    className={'h-5 w-5 ' + (name === 'loading' ? 'animate-spin motion-reduce:animate-none' : '')}
+    fill="none"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeWidth="1.8"
+  >
+    {name === 'loading' ? (
+      <>
+        <circle cx="12" cy="12" r="9" strokeOpacity="0.25" strokeWidth="2" />
+        <path d="M21 12a9 9 0 0 0-9-9" strokeWidth="2" />
+      </>
+    ) : name === 'download' ? (
+      <>
+        <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+        <path d="M5 16v4h14v-4" />
+      </>
+    ) : (
+      <>
+        <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+        <circle cx="12" cy="12" r="2.7" />
+        {name === 'hide-preview' && <path d="m4 4 16 16" />}
+      </>
+    )}
+  </svg>
+);
 
 const friendlyDate = (value: string) => {
   const date = new Date(value);
@@ -221,32 +253,45 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                             <span className="min-w-0 break-all text-sm text-ink">
                               {attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span>
                             </span>
-                            <Button
-                              size="small"
-                              tone="secondary"
-                              disabled={previewLoading === attachment.id}
-                              aria-label={previewLoading === attachment.id
-                                ? 'Loading preview of ' + attachment.name
-                                : preview?.id === attachment.id
-                                  ? 'Hide preview of ' + attachment.name
-                                  : 'View ' + attachment.name}
-                              onClick={() => void toggleAttachmentPreview(attachment)}
-                            >
-                              {previewLoading === attachment.id
-                                ? 'Loading preview…'
-                                : preview?.id === attachment.id
-                                  ? 'Hide preview'
-                                  : 'View'}
-                            </Button>
-                            <Button
-                              size="small"
-                              tone="secondary"
-                              disabled={downloading.includes(attachment.id)}
-                              aria-label={downloading.includes(attachment.id) ? 'Preparing ' + attachment.name : 'Download ' + attachment.name}
-                              onClick={() => void downloadAttachment(attachment)}
-                            >
-                              {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
-                            </Button>
+                            <div role="group" aria-label={'Actions for ' + attachment.name} className="flex shrink-0 items-center gap-2">
+                              <Button
+                                size="icon"
+                                tone="secondary"
+                                disabled={previewLoading === attachment.id}
+                                aria-expanded={preview?.id === attachment.id}
+                                aria-label={previewLoading === attachment.id
+                                  ? 'Loading preview of ' + attachment.name
+                                  : preview?.id === attachment.id
+                                    ? 'Hide preview of ' + attachment.name
+                                    : 'Preview ' + attachment.name}
+                                title={previewLoading === attachment.id
+                                  ? 'Loading preview'
+                                  : preview?.id === attachment.id
+                                    ? 'Hide preview'
+                                    : 'Preview'}
+                                onClick={() => void toggleAttachmentPreview(attachment)}
+                              >
+                                <AttachmentActionIcon
+                                  name={previewLoading === attachment.id
+                                    ? 'loading'
+                                    : preview?.id === attachment.id
+                                      ? 'hide-preview'
+                                      : 'preview'}
+                                />
+                              </Button>
+                              <Button
+                                size="icon"
+                                tone="secondary"
+                                disabled={downloading.includes(attachment.id)}
+                                aria-label={downloading.includes(attachment.id)
+                                  ? 'Preparing download of ' + attachment.name
+                                  : 'Download ' + attachment.name}
+                                title={downloading.includes(attachment.id) ? 'Preparing download' : 'Download'}
+                                onClick={() => void downloadAttachment(attachment)}
+                              >
+                                <AttachmentActionIcon name={downloading.includes(attachment.id) ? 'loading' : 'download'} />
+                              </Button>
+                            </div>
                             {previewError?.attachmentId === attachment.id && (
                               <p role="alert" className="w-full text-sm text-berry">
                                 {messageForError(previewError.error, 'This file could not be previewed. Try downloading it instead.')}
