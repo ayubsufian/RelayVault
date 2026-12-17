@@ -291,28 +291,24 @@ export const HandoffEditor = ({
         error={errors.title}
       />
       <TextareaField
-        label="Instructions"
+        label={handoff?.sectionCount ? 'Replace packet with shared instructions' : 'Instructions'}
         value={instructions}
         onChange={(event) => setInstructions(event.target.value)}
         maxLength={20000}
         required={mode === 'create'}
         disabled={Boolean(savedPacketDraft)}
-        hint={
-          mode === 'create'
-            ? 'These instructions stay sealed and are never shown in your instructions list.'
-            : 'Existing instructions are never returned to the app. Leave this blank to keep them; add text only to replace them.'
-        }
+        hint={mode === 'create' ? 'These instructions stay sealed and are never shown in your instructions list.' : undefined}
         error={errors.instructions}
       />
       {mode === 'edit' && (
         <>
           {handoff?.sectionCount ? (
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Existing sections and files stay sealed and are not loaded into the editor. Leave this empty to keep them. Adding a new section set replaces all existing sections and files.
+              Existing sections and files stay sealed and are not loaded here. Leave both editors empty to keep this packet. Choose shared instructions to replace the packet and remove its attachments, or add a new section set to replace its sections and files. Changing recipients requires re-entering the full section set to review access.
             </p>
           ) : (
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Leave the section builder empty to keep existing content. Adding sections replaces the current shared instructions.
+              Existing instructions stay sealed and are not loaded into the editor. Leave both editors empty to keep them. To replace them, enter new instructions or add a section set; choose one.
             </p>
           )}
           <PacketSectionBuilder
@@ -370,7 +366,7 @@ export const HandoffEditor = ({
         )}
       </div>
       <Field
-        label="Expires on"
+        label="Recipient links expire"
         type="datetime-local"
         value={expiresAt}
         onChange={(event) => setExpiresAt(event.target.value)}
@@ -378,7 +374,9 @@ export const HandoffEditor = ({
         min={localDateTimeValue(new Date().toISOString())}
         max={latestExpiry()}
         required
-        hint="The recipient link stops working at this time."
+        hint={recipients.length === 1
+          ? 'The recipient link stops working at this time.'
+          : 'All recipient links stop working at this time.'}
         error={errors.expiresAt}
       />
       <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">

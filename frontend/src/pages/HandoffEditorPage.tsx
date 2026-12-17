@@ -291,7 +291,9 @@ export const HandoffEditorPage = ({
 
   const editingSchedule = mode === 'create' && selectedKind === 'check-in' && hasExistingCheckIn === true;
   const pageTitle = mode === 'edit'
-    ? 'Edit instructions draft'
+    ? handoff?.sectionCount
+      ? 'Edit emergency packet draft'
+      : 'Edit instructions draft'
     : editingSchedule
       ? 'Update scheduled instructions'
       : selectedKind === 'share'
@@ -300,7 +302,9 @@ export const HandoffEditorPage = ({
           ? 'Create instructions'
           : 'Prepare emergency information';
   const pageDescription = mode === 'edit'
-    ? 'Update the details while these instructions are still a private draft.'
+    ? handoff?.sectionCount
+      ? 'Update this packet while it is still a private draft.'
+      : 'Update the details while these instructions are still a private draft.'
     : editingSchedule
       ? 'Update the instructions and schedule settings.'
       : selectedKind === 'share'
