@@ -31,6 +31,8 @@ const initialExpiry = () => {
 };
 
 const latestExpiry = () => localDateTimeValue(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
+const sameRecipientSet = (left: string[], right: string[]) =>
+  left.length === right.length && left.every((email) => right.includes(email));
 
 export const HandoffEditor = ({
   mode,
@@ -80,7 +82,7 @@ export const HandoffEditor = ({
   const recipientText = [...recipients, recipientInput].join('\n');
   const parsedRecipients = normalizeRecipients(recipientText);
   const recipientsChanged = Boolean(handoff &&
-    parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
+    !sameRecipientSet(parsedRecipients.emails, handoff.recipientEmails));
   const structuredPacket = Boolean(packetSections.length || handoff?.sectionCount);
   const validation = useMemo(
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
@@ -139,7 +141,7 @@ export const HandoffEditor = ({
       if (!handoff) return;
       const updates: Record<string, unknown> = {};
       if (title.trim() !== handoff.title) updates.title = title.trim();
-      if (parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n')) {
+      if (recipientsChanged) {
         updates.recipientEmails = parsedRecipients.emails;
       }
       const nextOpeningLimit = maxOpenCount ?? parsedRecipients.emails.length;
@@ -333,7 +335,7 @@ export const HandoffEditor = ({
       </fieldset>
       {Boolean(handoff?.sectionCount && recipientsChanged && !packetSections.length) && (
         <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-          Changing recipients requires re-entering the full section set to review access.
+          To add or remove recipients, enter the complete section set again to review access.
         </p>
       )}
       <div className="grid max-w-xl gap-1.5">
@@ -356,7 +358,7 @@ export const HandoffEditor = ({
         <>
           {Boolean(handoff?.sectionCount) && (
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Existing sections and attachments are not loaded into this editor. Leave the section builder empty to keep them; adding a new section set replaces them.
+              Sections and attachments are encrypted before storage. Existing content isn’t loaded here; leave the builder empty to keep it. Adding a section replaces the full set.
             </p>
           )}
           <PacketSectionBuilder
@@ -367,9 +369,11 @@ export const HandoffEditor = ({
             required={false}
             uploadsLocked={Boolean(savedPacketDraft)}
           />
-          <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-            Sections and attachments are encrypted before storage.
-          </p>
+          {!handoff?.sectionCount && (
+            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+              Sections and attachments are encrypted before storage.
+            </p>
+          )}
           {Object.keys(uploadErrors).length > 0 && (
             <Notice tone="error" title="Your draft is saved, but some files did not upload">
               <p>Retry the upload or remove a file that was not accepted.</p>
