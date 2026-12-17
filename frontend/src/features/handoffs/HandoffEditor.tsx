@@ -79,6 +79,9 @@ export const HandoffEditor = ({
 
   const recipientText = [...recipients, recipientInput].join('\n');
   const parsedRecipients = normalizeRecipients(recipientText);
+  const structuredPacket = Boolean(
+    packetSections.length || (handoff?.sectionCount && !instructions.trim()),
+  );
   const validation = useMemo(
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
     [title, instructions, recipientText, expiresAt, mode],
@@ -106,7 +109,7 @@ export const HandoffEditor = ({
       parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
     const replacesWithBoth = Boolean(instructions.trim() && packetSections.length);
     const requiresSectionRefresh = Boolean(
-      handoff?.sectionCount && recipientsChanged && !packetSections.length,
+      handoff?.sectionCount && recipientsChanged && !instructions.trim() && !packetSections.length,
     );
     const sectionMessage = replacesWithBoth
       ? 'Choose either shared instructions or recipient-specific sections.'
@@ -304,39 +307,24 @@ export const HandoffEditor = ({
         <>
           {handoff?.sectionCount ? (
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Existing sections and files stay sealed and are not loaded here. Leave both editors empty to keep this packet. Choose shared instructions to replace the packet and remove its attachments, or add a new section set to replace its sections and files. Changing recipients requires re-entering the full section set to review access.
+              Existing sections and files stay sealed and are not loaded here. Leave both editors empty to keep this packet. Choose shared instructions to replace the packet and remove its attachments, or add a new section set to replace its sections and files. Keeping section-based content while changing recipients requires re-entering the full section set to review access.
             </p>
           ) : (
             <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
               Existing instructions stay sealed and are not loaded into the editor. Leave both editors empty to keep them. To replace them, enter new instructions or add a section set; choose one.
             </p>
           )}
-          <PacketSectionBuilder
-            sections={packetSections}
-            recipients={recipients}
-            onChange={updatePacketSections}
-            error={packetError}
-            required={false}
-            uploadsLocked={Boolean(savedPacketDraft)}
-          />
-          {Object.keys(uploadErrors).length > 0 && (
-            <Notice tone="error" title="Your draft is saved, but some files did not upload">
-              <p>Retry the upload or remove a file that was not accepted.</p>
-              <ul className="mt-2 list-disc pl-5">
-                {packetSections.flatMap((section) => section.files
-                  .filter(({ id }) => uploadErrors[id])
-                  .map(({ id, file }) => (
-                    <li key={id}>{file.name}: {messageForError(uploadErrors[id], 'The file could not be uploaded.')}</li>
-                  )))}
-              </ul>
-            </Notice>
-          )}
         </>
+      )}
+      {mode === 'edit' && (
+        <h2 className="border-t border-line pt-6 font-display text-2xl text-ink">Sharing settings</h2>
       )}
       <fieldset disabled={Boolean(savedPacketDraft)}>
         <RecipientEmailField
           emails={recipients}
           inputValue={recipientInput}
+          label="Recipient email addresses"
+          hint="Press Enter after each email, or paste a list separated by commas, semicolons, or line breaks. Duplicates count once."
           onEmailsChange={(emails) => {
             setRecipients(emails);
             setMaxOpenCount((current) => clampOpeningLimit(current, emails.length));
@@ -360,11 +348,38 @@ export const HandoffEditor = ({
             recipientCount={recipients.length}
             value={maxOpenCount}
             onChange={setMaxOpenCount}
-            structuredPacket={Boolean(handoff?.sectionCount || packetSections.length)}
+            structuredPacket={structuredPacket}
             disabled={Boolean(savedPacketDraft)}
           />
         )}
       </div>
+      {mode === 'edit' && (
+        <>
+          <PacketSectionBuilder
+            sections={packetSections}
+            recipients={recipients}
+            onChange={updatePacketSections}
+            error={packetError}
+            required={false}
+            uploadsLocked={Boolean(savedPacketDraft)}
+          />
+          <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+            Sections and attachments are encrypted before storage.
+          </p>
+          {Object.keys(uploadErrors).length > 0 && (
+            <Notice tone="error" title="Your draft is saved, but some files did not upload">
+              <p>Retry the upload or remove a file that was not accepted.</p>
+              <ul className="mt-2 list-disc pl-5">
+                {packetSections.flatMap((section) => section.files
+                  .filter(({ id }) => uploadErrors[id])
+                  .map(({ id, file }) => (
+                    <li key={id}>{file.name}: {messageForError(uploadErrors[id], 'The file could not be uploaded.')}</li>
+                  )))}
+              </ul>
+            </Notice>
+          )}
+        </>
+      )}
       <Field
         label="Recipient links expire"
         type="datetime-local"
@@ -374,15 +389,13 @@ export const HandoffEditor = ({
         min={localDateTimeValue(new Date().toISOString())}
         max={latestExpiry()}
         required
-        hint={recipients.length === 1
-          ? 'The recipient link stops working at this time.'
-          : 'All recipient links stop working at this time.'}
+        hint="Choose a date and time in your device’s time zone, up to 30 days from now."
         error={errors.expiresAt}
       />
       <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         {mode === 'create'
           ? 'Saving creates a private draft. No one is emailed until you share it.'
-          : 'This draft remains private until you share it. Saving does not send email.'}
+          : 'Saving changes does not send email.'}
       </div>
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
         <Button tone="secondary" onClick={() => navigate(mode === 'edit' && handoff ? '/app/handoffs/' + handoff.id : '/app')}>

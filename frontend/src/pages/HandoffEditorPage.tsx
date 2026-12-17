@@ -424,7 +424,7 @@ export const HandoffEditorPage = ({
                 emails={directRecipients}
                 inputValue={directRecipientInput}
                 label="Recipient email addresses"
-                hint="Press Enter after each email, or paste a list separated by commas, semicolons, or line breaks."
+                hint="Press Enter after each email, or paste a list separated by commas, semicolons, or line breaks. Duplicates count once."
                 maxRecipients={50}
                 onEmailsChange={(emails) => {
                   setDirectRecipients(emails);
