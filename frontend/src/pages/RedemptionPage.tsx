@@ -202,7 +202,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     state === 'invalid'
       ? 'This link is invalid'
       : state === 'unavailable'
-        ? 'These instructions are unavailable'
+        ? 'This link is unavailable'
         : state === 'open-error'
           ? 'The instructions could not be opened'
           : 'Open instructions';
@@ -216,7 +216,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
           : state === 'invalid'
             ? 'Check that you have the complete opening link. Ask the sender to share a new one if this link is incomplete.'
             : state === 'unavailable'
-              ? 'The link may have expired, been revoked, or already been opened. Contact the sender if you still need the instructions.'
+              ? 'It may have expired, been revoked, or already been opened.'
               : state === 'open-error'
                 ? 'RelayVault could not decrypt the instructions. Contact the sender for help; the link may still be available.'
                 : 'If the instructions still won’t open after you try again, contact the sender.'
@@ -237,14 +237,14 @@ export const RedemptionPage = ({ token }: { token: string }) => {
             requestId={error?.requestId}
           >
             {state === 'unavailable'
-              ? 'This link can no longer be used.'
+              ? 'Ask the sender to share a new link.'
               : state === 'open-error'
                 ? 'The instructions could not be decrypted. The opening did not complete, so the link may still be available.'
                 : state === 'invalid'
                   ? 'No instructions were shown. Ask the sender to check the link.'
                   : messageForError(error, 'RelayVault could not reach the service. Check your connection and try again.')}
           </Notice>
-          {state === 'network-error' && (
+          {(state === 'network-error' || state === 'open-error') && (
             <Button className="mt-5 w-full" onClick={() => void openHandoff()}>Try again</Button>
           )}
         </>
