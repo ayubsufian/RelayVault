@@ -9,6 +9,8 @@ import { packetCategories } from '../features/handoffs/PacketSectionBuilder';
 import type { RedeemedHandoff } from '../types';
 
 type RedemptionState = 'ready' | 'loading' | 'success' | 'invalid' | 'unavailable' | 'open-error' | 'network-error';
+type RedeemedAttachment = NonNullable<RedeemedHandoff['attachments']>[number];
+type AttachmentPreview = Pick<RedeemedAttachment, 'id' | 'name' | 'contentType'> & { url: string };
 
 const friendlyDate = (value: string) => {
   const date = new Date(value);
@@ -36,11 +38,30 @@ export const RedemptionPage = ({ token }: { token: string }) => {
   const [error, setError] = useState<ApiError | null>(null);
   const [downloadErrors, setDownloadErrors] = useState<Record<string, unknown>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
+  const [preview, setPreview] = useState<AttachmentPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<{ attachmentId: string; error: unknown } | null>(null);
   const sensitiveRef = useRef<RedeemedHandoff | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const previewGeneration = useRef(0);
   const requestGeneration = useRef(0);
+
+  const revokePreviewUrl = () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+  };
+
+  const clearPreview = () => {
+    previewGeneration.current += 1;
+    revokePreviewUrl();
+    setPreview(null);
+    setPreviewLoading(null);
+    setPreviewError(null);
+  };
 
   useEffect(() => {
     requestGeneration.current += 1;
+    clearPreview();
     setState('ready');
     setHandoff(null);
     setError(null);
@@ -49,6 +70,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     sensitiveRef.current = null;
     const redactPage = () => {
       requestGeneration.current += 1;
+      clearPreview();
       if (sensitiveRef.current) redactHandoff(sensitiveRef.current);
       sensitiveRef.current = null;
       setHandoff(null);
@@ -58,12 +80,19 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     return () => {
       window.removeEventListener('pagehide', redactPage);
       requestGeneration.current += 1;
+      previewGeneration.current += 1;
+      revokePreviewUrl();
       if (sensitiveRef.current) redactHandoff(sensitiveRef.current);
       sensitiveRef.current = null;
     };
   }, [token]);
 
-  const downloadAttachment = async (attachment: NonNullable<RedeemedHandoff['attachments']>[number]) => {
+  const getAttachmentFile = (attachment: RedeemedAttachment) => apiRequest<Blob>(
+    '/handoffs/attachments/' + encodeURIComponent(attachment.downloadToken),
+    { method: 'GET', auth: false, noStore: true, responseType: 'blob' },
+  );
+
+  const downloadAttachment = async (attachment: RedeemedAttachment) => {
     setDownloadErrors((current) => {
       const next = { ...current };
       delete next[attachment.id];
@@ -71,10 +100,7 @@ export const RedemptionPage = ({ token }: { token: string }) => {
     });
     setDownloading((current) => [...current, attachment.id]);
     try {
-      const file = await apiRequest<Blob>(
-        '/handoffs/attachments/' + encodeURIComponent(attachment.downloadToken),
-        { method: 'GET', auth: false, noStore: true, responseType: 'blob' },
-      );
+      const file = await getAttachmentFile(attachment);
       const href = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = href;
@@ -85,6 +111,37 @@ export const RedemptionPage = ({ token }: { token: string }) => {
       setDownloadErrors((current) => ({ ...current, [attachment.id]: requestError }));
     } finally {
       setDownloading((current) => current.filter((id) => id !== attachment.id));
+    }
+  };
+
+  const toggleAttachmentPreview = async (attachment: RedeemedAttachment) => {
+    if (preview?.id === attachment.id) {
+      clearPreview();
+      return;
+    }
+
+    const operation = ++previewGeneration.current;
+    revokePreviewUrl();
+    setPreview(null);
+    setPreviewError(null);
+    setPreviewLoading(attachment.id);
+    try {
+      const file = await getAttachmentFile(attachment);
+      if (operation !== previewGeneration.current) return;
+      const url = URL.createObjectURL(file);
+      previewUrlRef.current = url;
+      setPreview({
+        id: attachment.id,
+        name: attachment.name,
+        contentType: attachment.contentType,
+        url,
+      });
+    } catch (requestError) {
+      if (operation === previewGeneration.current) {
+        setPreviewError({ attachmentId: attachment.id, error: requestError });
+      }
+    } finally {
+      if (operation === previewGeneration.current) setPreviewLoading(null);
     }
   };
 
@@ -167,16 +224,55 @@ export const RedemptionPage = ({ token }: { token: string }) => {
                             <Button
                               size="small"
                               tone="secondary"
+                              disabled={previewLoading === attachment.id}
+                              aria-label={previewLoading === attachment.id
+                                ? 'Loading preview of ' + attachment.name
+                                : preview?.id === attachment.id
+                                  ? 'Hide preview of ' + attachment.name
+                                  : 'View ' + attachment.name}
+                              onClick={() => void toggleAttachmentPreview(attachment)}
+                            >
+                              {previewLoading === attachment.id
+                                ? 'Loading preview…'
+                                : preview?.id === attachment.id
+                                  ? 'Hide preview'
+                                  : 'View'}
+                            </Button>
+                            <Button
+                              size="small"
+                              tone="secondary"
                               disabled={downloading.includes(attachment.id)}
-                                aria-label={downloading.includes(attachment.id) ? 'Preparing ' + attachment.name : 'Download ' + attachment.name}
+                              aria-label={downloading.includes(attachment.id) ? 'Preparing ' + attachment.name : 'Download ' + attachment.name}
                               onClick={() => void downloadAttachment(attachment)}
                             >
                               {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
                             </Button>
+                            {previewError?.attachmentId === attachment.id && (
+                              <p role="alert" className="w-full text-sm text-berry">
+                                {messageForError(previewError.error, 'This file could not be previewed. Try downloading it instead.')}
+                              </p>
+                            )}
                             {Boolean(downloadErrors[attachment.id]) && (
                               <p role="alert" className="w-full text-sm text-berry">
                                 {messageForError(downloadErrors[attachment.id], 'This file could not be downloaded. Ask the sender for a new link.')}
                               </p>
+                            )}
+                            {preview?.id === attachment.id && (
+                              <div className="w-full overflow-hidden rounded-panel border border-line bg-paper p-3">
+                                {preview.contentType === 'application/pdf' ? (
+                                  <iframe
+                                    src={preview.url}
+                                    title={'Preview of ' + preview.name}
+                                    className="h-[70vh] min-h-80 w-full bg-white"
+                                  />
+                                ) : (
+                                  <img
+                                    src={preview.url}
+                                    alt={'Preview of ' + preview.name}
+                                    className="mx-auto max-h-[70vh] max-w-full bg-white object-contain"
+                                  />
+                                )}
+                              </div>
                             )}
                           </li>
                         ))}
