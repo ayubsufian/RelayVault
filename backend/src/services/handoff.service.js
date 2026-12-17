@@ -510,8 +510,7 @@ const updateHandoffService = async (ownerId, handoffId, updates) => {
   }
   if (updates.expiresAt !== undefined) updateData.expiresAt = parseFutureExpiry(updates.expiresAt);
 
-  if (updates.recipientEmails !== undefined && currentSections.length &&
-    updates.sections === undefined && updates.instructions === undefined) {
+  if (updates.recipientEmails !== undefined && currentSections.length && updates.sections === undefined) {
     throw new ServiceError(
       'Replace the packet sections when changing its recipients',
       'HANDOFF_SECTION_RECIPIENTS_REQUIRED',

@@ -80,7 +80,7 @@ export const HandoffEditor = ({
   const recipientText = [...recipients, recipientInput].join('\n');
   const parsedRecipients = normalizeRecipients(recipientText);
   const structuredPacket = Boolean(
-    packetSections.length || (handoff?.sectionCount && !instructions.trim()),
+    packetSections.length || handoff?.sectionCount,
   );
   const validation = useMemo(
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
@@ -109,7 +109,7 @@ export const HandoffEditor = ({
       parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
     const replacesWithBoth = Boolean(instructions.trim() && packetSections.length);
     const requiresSectionRefresh = Boolean(
-      handoff?.sectionCount && recipientsChanged && !instructions.trim() && !packetSections.length,
+      handoff?.sectionCount && recipientsChanged && !packetSections.length,
     );
     const sectionMessage = replacesWithBoth
       ? 'Choose either shared instructions or recipient-specific sections.'
@@ -293,28 +293,26 @@ export const HandoffEditor = ({
         autoFocus
         error={errors.title}
       />
-      <TextareaField
-        label={handoff?.sectionCount ? 'Replace packet with shared instructions' : 'Instructions'}
-        value={instructions}
-        onChange={(event) => setInstructions(event.target.value)}
-        maxLength={20000}
-        required={mode === 'create'}
-        disabled={Boolean(savedPacketDraft)}
-        hint={mode === 'create' ? 'These instructions stay sealed and are never shown in your instructions list.' : undefined}
-        error={errors.instructions}
-      />
+      {(mode === 'create' || !handoff?.sectionCount) && (
+        <TextareaField
+          label="Instructions"
+          value={instructions}
+          onChange={(event) => setInstructions(event.target.value)}
+          maxLength={20000}
+          required={mode === 'create'}
+          disabled={Boolean(savedPacketDraft)}
+          hint={mode === 'create'
+            ? 'These instructions stay sealed and are never shown in your instructions list.'
+            : undefined}
+          error={errors.instructions}
+        />
+      )}
       {mode === 'edit' && (
-        <>
-          {handoff?.sectionCount ? (
-            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Existing sections and files stay sealed and are not loaded here. Leave both editors empty to keep this packet. Choose shared instructions to replace the packet and remove its attachments, or add a new section set to replace its sections and files. Keeping section-based content while changing recipients requires re-entering the full section set to review access.
-            </p>
-          ) : (
-            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-              Existing instructions stay sealed and are not loaded into the editor. Leave both editors empty to keep them. To replace them, enter new instructions or add a section set; choose one.
-            </p>
-          )}
-        </>
+        <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+          {handoff?.sectionCount
+            ? 'Existing sections and attachments remain encrypted and are not loaded here. Leave the section builder empty to keep them; adding a section set replaces them. Changing recipients requires re-entering the full section set to review access.'
+            : 'Existing instructions stay encrypted and are not loaded here. Leave the field empty to keep them, or enter new instructions to replace them. Adding a section set replaces the shared instructions.'}
+        </p>
       )}
       {mode === 'edit' && (
         <h2 className="border-t border-line pt-6 font-display text-2xl text-ink">Sharing settings</h2>
