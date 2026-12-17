@@ -5,7 +5,6 @@ import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
-import { navigate } from '../lib/navigation';
 import { packetCategories } from '../features/handoffs/PacketSectionBuilder';
 import type { RedeemedHandoff } from '../types';
 
@@ -139,71 +138,61 @@ export const RedemptionPage = ({ token }: { token: string }) => {
           <div className="flex items-center gap-3 border-b border-line pb-5">
             <p className="text-sm font-semibold text-relay">RelayVault</p>
             <span className="h-4 w-px bg-line" aria-hidden="true" />
-            <p className="text-sm text-muted">Link opened</p>
+            <p className="text-sm text-muted">One-time link used</p>
           </div>
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
           {handoff.sections?.length ? (
             <section aria-labelledby="packet-heading" className="mt-7">
               <h2 id="packet-heading" className="mb-2 font-display text-2xl text-ink">Information for you</h2>
-              <div className="max-h-[64vh] overflow-auto pr-1">
-                {handoff.sections.map((section, index) => {
-                  const files = handoff.attachments?.filter((item) => item.sectionId === section.sectionId) || [];
-                  const categoryLabel = packetCategories.find((item) => item.value === section.category)?.label || 'Information';
-                  return (
-                    <section key={section.title + index} aria-labelledby={'packet-section-' + index} className="border-t border-line py-5 first:border-t-0">
-                      <p className="text-sm font-semibold text-relay">{categoryLabel}</p>
-                      <h3 id={'packet-section-' + index} className="mt-1 font-display text-xl leading-snug text-ink">{section.title}</h3>
-                      <div className="mt-3 whitespace-pre-wrap break-words text-base leading-7 text-ink">{section.content}</div>
-                      {files.length > 0 && (
-                        <ul className="mt-4 grid gap-2" aria-label={'Files for ' + section.title}>
-                          {files.map((attachment) => (
-                            <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-seal pl-3">
-                              <span className="min-w-0 break-all text-sm text-ink">
-                                {attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span>
-                              </span>
-                              <Button
-                                size="small"
-                                tone="secondary"
-                                disabled={downloading.includes(attachment.id)}
-                                onClick={() => void downloadAttachment(attachment)}
-                              >
-                                {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
-                              </Button>
-                              {Boolean(downloadErrors[attachment.id]) && (
-                                <p role="alert" className="w-full text-sm text-berry">
-                                  {messageForError(downloadErrors[attachment.id], 'This file could not be downloaded. Ask the sender for a new link.')}
-                                </p>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
+              {handoff.sections.map((section, index) => {
+                const files = handoff.attachments?.filter((item) => item.sectionId === section.sectionId) || [];
+                const categoryLabel = packetCategories.find((item) => item.value === section.category)?.label || 'Information';
+                return (
+                  <section key={section.sectionId} aria-labelledby={'packet-section-' + index} className="border-t border-line py-5 first:border-t-0">
+                    <p className="text-sm font-semibold text-relay">{categoryLabel}</p>
+                    <h3 id={'packet-section-' + index} className="mt-1 font-display text-xl leading-snug text-ink">{section.title}</h3>
+                    <div className="mt-3 whitespace-pre-wrap break-words text-base leading-7 text-ink">{section.content}</div>
+                    {files.length > 0 && (
+                      <ul className="mt-4 grid gap-2" aria-label={'Files for ' + section.title}>
+                        {files.map((attachment) => (
+                          <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-seal pl-3">
+                            <span className="min-w-0 break-all text-sm text-ink">
+                              {attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span>
+                            </span>
+                            <Button
+                              size="small"
+                              tone="secondary"
+                              disabled={downloading.includes(attachment.id)}
+                              onClick={() => void downloadAttachment(attachment)}
+                            >
+                              {downloading.includes(attachment.id) ? 'Preparing file…' : 'Download'}
+                            </Button>
+                            {Boolean(downloadErrors[attachment.id]) && (
+                              <p role="alert" className="w-full text-sm text-berry">
+                                {messageForError(downloadErrors[attachment.id], 'This file could not be downloaded. Ask the sender for a new link.')}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                );
+              })}
             </section>
           ) : (
             <section aria-labelledby="instructions-heading" className="mt-7 border-l-4 border-seal bg-seal-pale px-4 py-5 sm:px-6">
               <h2 id="instructions-heading" className="mb-3 text-sm font-semibold text-ink">Instructions</h2>
-              <div className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-base leading-7 text-ink">
+              <div className="whitespace-pre-wrap break-words text-base leading-7 text-ink">
                 {handoff.instructions}
               </div>
             </section>
           )}
-          <dl className="mt-6 grid gap-2 border-t border-line pt-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-muted">Expires</dt>
-              <dd className="mt-1 text-ink">{friendlyDate(handoff.expiresAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Opened</dt>
-              <dd className="mt-1 text-ink">{friendlyDate(handoff.viewedAt)}</dd>
-            </div>
-          </dl>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button tone="secondary" onClick={() => navigate('/login')}>Go to sign-in</Button>
-          </div>
+          {handoff.attachments?.length ? (
+            <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted">
+              Attachments can be downloaded until {friendlyDate(handoff.expiresAt)}.
+            </p>
+          ) : null}
         </article>
       </main>
     );
