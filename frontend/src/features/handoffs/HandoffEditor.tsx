@@ -79,9 +79,9 @@ export const HandoffEditor = ({
 
   const recipientText = [...recipients, recipientInput].join('\n');
   const parsedRecipients = normalizeRecipients(recipientText);
-  const structuredPacket = Boolean(
-    packetSections.length || handoff?.sectionCount,
-  );
+  const recipientsChanged = Boolean(handoff &&
+    parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
+  const structuredPacket = Boolean(packetSections.length || handoff?.sectionCount);
   const validation = useMemo(
     () => validateHandoff(title, instructions, recipientText, expiresAt, mode === 'create'),
     [title, instructions, recipientText, expiresAt, mode],
@@ -105,8 +105,6 @@ export const HandoffEditor = ({
     }
     setErrors(validation);
     const nextPacketError = validatePacketSections(packetSections, recipients, false);
-    const recipientsChanged = Boolean(handoff &&
-      parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n'));
     const replacesWithBoth = Boolean(instructions.trim() && packetSections.length);
     const requiresSectionRefresh = Boolean(
       handoff?.sectionCount && recipientsChanged && !packetSections.length,
@@ -114,7 +112,7 @@ export const HandoffEditor = ({
     const sectionMessage = replacesWithBoth
       ? 'Choose either shared instructions or recipient-specific sections.'
       : requiresSectionRefresh
-        ? 'Re-enter the full section set when changing recipients so each person keeps the right access.'
+        ? 'Add the full section set before saving these recipient changes.'
         : nextPacketError;
     setPacketError(sectionMessage);
     if (Object.values(validation).some(Boolean) || sectionMessage) return;
@@ -307,11 +305,9 @@ export const HandoffEditor = ({
           error={errors.instructions}
         />
       )}
-      {mode === 'edit' && (
+      {mode === 'edit' && !handoff?.sectionCount && (
         <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-          {handoff?.sectionCount
-            ? 'Existing sections and attachments remain encrypted and are not loaded here. Leave the section builder empty to keep them; adding a section set replaces them. Changing recipients requires re-entering the full section set to review access.'
-            : 'Existing instructions stay encrypted and are not loaded here. Leave the field empty to keep them, or enter new instructions to replace them. Adding a section set replaces the shared instructions.'}
+          Existing instructions stay encrypted and are not loaded here. Leave the field empty to keep them, or enter new instructions to replace them. Adding a section set replaces the shared instructions.
         </p>
       )}
       {mode === 'edit' && (
@@ -335,6 +331,11 @@ export const HandoffEditor = ({
           error={errors.recipients}
         />
       </fieldset>
+      {Boolean(handoff?.sectionCount && recipientsChanged && !packetSections.length) && (
+        <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+          Changing recipients requires re-entering the full section set to review access.
+        </p>
+      )}
       <div className="grid max-w-xl gap-1.5">
         {recipients.length === 0 && !Boolean(handoff?.sectionCount || packetSections.length) ? (
           <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted" role="status" aria-live="polite">
@@ -353,6 +354,11 @@ export const HandoffEditor = ({
       </div>
       {mode === 'edit' && (
         <>
+          {Boolean(handoff?.sectionCount) && (
+            <p className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
+              Existing sections and attachments are not loaded into this editor. Leave the section builder empty to keep them; adding a new section set replaces them.
+            </p>
+          )}
           <PacketSectionBuilder
             sections={packetSections}
             recipients={recipients}
