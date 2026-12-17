@@ -110,12 +110,7 @@ export const PacketSectionBuilder = ({
   return (
     <section aria-labelledby="packet-sections-heading" className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="packet-sections-heading" tabIndex={-1} className="font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-relay">Information sections</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-            Keep each section focused on one topic.
-          </p>
-        </div>
+        <h2 id="packet-sections-heading" tabIndex={-1} className="font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-relay">Information sections</h2>
         <p className="text-sm text-muted">Limits per packet: 12 sections, 5 files, 20 MB total.</p>
       </div>
 

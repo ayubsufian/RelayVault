@@ -302,9 +302,7 @@ export const HandoffEditorPage = ({
           ? 'Create instructions'
           : 'Prepare emergency information';
   const pageDescription = mode === 'edit'
-    ? handoff?.sectionCount
-      ? 'Update this packet while it is still a private draft.'
-      : 'Update the details while these instructions are still a private draft.'
+    ? undefined
     : editingSchedule
       ? 'Update the instructions and schedule settings.'
       : selectedKind === 'share'
