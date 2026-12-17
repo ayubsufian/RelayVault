@@ -62,6 +62,7 @@ const enqueueHandoffEmail = ({ handoffId, ...options }) =>
       expiresAt: options.expiresAt,
       maxOpenCount: options.maxOpenCount,
       recipientCount: options.recipientCount,
+      hasSections: options.hasSections === true,
     },
   });
 

@@ -122,15 +122,6 @@ const prepareSections = (input, recipientEmails, handoffId) => {
   return encryptedSections;
 };
 
-const assertPacketOpeningPolicy = (sections, maxOpenCount, recipientCount) => {
-  if (sections?.length && maxOpenCount !== recipientCount) {
-    throw new ServiceError(
-      'Every recipient must be allowed to open their assigned packet once',
-      'HANDOFF_VALIDATION_FAILED',
-    );
-  }
-};
-
 const inspectAttachment = (bytes, name) => {
   if (!Buffer.isBuffer(bytes) || bytes.length < 1 || bytes.length > MAX_ATTACHMENT_BYTES) {
     throw new ServiceError('Choose a file up to 5 MB', 'HANDOFF_ATTACHMENT_INVALID');
@@ -274,7 +265,6 @@ const createHandoffService = async ({
   const encryptedSections = sections?.length
     ? prepareSections(sections, normalizedEmails, handoffId.toString())
     : [];
-  assertPacketOpeningPolicy(encryptedSections, selectedOpeningLimit, normalizedEmails.length);
 
   const dbSession = await mongoose.startSession();
   let handoff;
@@ -539,20 +529,15 @@ const updateHandoffService = async (ownerId, handoffId, updates) => {
     updateData.sections = prepareSections(updates.sections, nextEmails, canonicalHandoffId);
   }
 
-  const nextSections = updates.sections !== undefined
-    ? updateData.sections
-    : updates.instructions !== undefined
-      ? []
-      : currentSections;
   const nextRecipientCount = nextEmails.length;
-  const nextOpeningLimit = updates.maxOpenCount === undefined
-    ? nextSections.length
-      ? nextRecipientCount
-      : getOpeningLimit(handoff)
-    : updates.maxOpenCount;
+  const currentOpeningLimit = getOpeningLimit(handoff);
+  const nextOpeningLimit = updates.maxOpenCount !== undefined
+    ? updates.maxOpenCount
+    : updates.recipientEmails !== undefined
+      ? Math.min(currentOpeningLimit, nextRecipientCount)
+      : currentOpeningLimit;
   validateOpeningLimit(nextOpeningLimit, nextRecipientCount);
-  assertPacketOpeningPolicy(nextSections, nextOpeningLimit, nextRecipientCount);
-  if (updates.maxOpenCount !== undefined || (nextSections.length && updates.sections !== undefined)) {
+  if (updates.maxOpenCount !== undefined || nextOpeningLimit !== currentOpeningLimit) {
     updateData.maxOpenCount = nextOpeningLimit;
   }
   const replacingSections = updates.sections !== undefined ||
@@ -651,6 +636,7 @@ const shareHandoffService = async (ownerId, handoffId, metadata = {}) => {
         ),
         expiresAt: handoff.expiresAt,
         maxOpenCount,
+        hasSections: Boolean(handoff.sections?.length),
         idempotencyKey: `${handoff._id}:${tokenBatchKey}`,
         dbSession,
       });

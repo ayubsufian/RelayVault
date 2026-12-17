@@ -182,7 +182,7 @@ const sendMfaChangedEmail = async (email, action, options = {}) => {
 
 const sendHandoffEmail = async (
   email,
-  { title, redemptionUrl, expiresAt, maxOpenCount = 1, recipientCount = 1, idempotencyKey },
+  { title, redemptionUrl, expiresAt, maxOpenCount = 1, recipientCount = 1, hasSections = false, idempotencyKey },
 ) => {
   const expiryDate = new Date(expiresAt);
   const expiryDateText = new Intl.DateTimeFormat('en-US', {
@@ -197,11 +197,12 @@ const sendHandoffEmail = async (
   const safeTitle = escapeHtml(title);
   const safeRedemptionUrl = escapeHtml(redemptionUrl);
   const safeExpiryText = escapeHtml(expiryText);
+  const content = hasSections ? 'their assigned sections' : 'the instructions';
   const openingPolicy = maxOpenCount >= recipientCount
-    ? 'Each recipient link can reveal the instructions once.'
+    ? `Each recipient link can reveal ${content} once.`
     : maxOpenCount === 1
-      ? 'Each link works once. The first link opened reveals the instructions; all remaining links then stop working.'
-      : `Each link works once. The first ${maxOpenCount} links opened can reveal the instructions; all remaining links stop working when the limit is reached.`;
+      ? `Each link works once. The first link opened reveals ${content}; all remaining links then stop working.`
+      : `Each link works once. The first ${maxOpenCount} links opened can reveal ${content}; all remaining links stop working when the limit is reached.`;
   const safeOpeningPolicy = escapeHtml(openingPolicy);
 
   return sendBrevoEmail({

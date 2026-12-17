@@ -7,6 +7,8 @@ import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { HandoffEditor } from '../features/handoffs/HandoffEditor';
 import { RecipientEmailField } from '../features/handoffs/RecipientEmailField';
+import { OpeningLimitField } from '../features/handoffs/OpeningLimitField';
+import { clampOpeningLimit } from '../features/handoffs/opening-policy';
 import {
   PacketSectionBuilder,
   validatePacketSections,
@@ -56,6 +58,7 @@ export const HandoffEditorPage = ({
   const [uploadErrors, setUploadErrors] = useState<Record<string, unknown>>({});
   const [directRecipients, setDirectRecipients] = useState<string[]>([]);
   const [directRecipientInput, setDirectRecipientInput] = useState('');
+  const [maxOpenCount, setMaxOpenCount] = useState<number | null>(null);
   const [trustedContacts, setTrustedContacts] = useState<string[]>([]);
   const [trustedContactInput, setTrustedContactInput] = useState('');
   const [sharedErrors, setSharedErrors] = useState<Record<string, string>>({});
@@ -105,7 +108,6 @@ export const HandoffEditorPage = ({
       instructions: 'instruction-body',
       recipients: 'instruction-recipients',
       trustedContacts: 'checkin-trusted-contacts',
-      maxOpenCount: 'handoff-open-limit',
       expiresAt: 'instructions-expires-at',
     };
     const firstInvalidId = Object.keys(fieldErrors).find((name) => fieldErrors[name] && fieldIds[name]);
@@ -209,7 +211,7 @@ export const HandoffEditorPage = ({
             recipientEmails,
           })),
           recipientEmails: normalized.emails,
-          maxOpenCount: normalized.emails.length,
+          maxOpenCount: maxOpenCount ?? normalized.emails.length,
           expiresAt: new Date(expiresAt).toISOString(),
         },
       });
@@ -422,6 +424,7 @@ export const HandoffEditorPage = ({
                 maxRecipients={50}
                 onEmailsChange={(emails) => {
                   setDirectRecipients(emails);
+                  setMaxOpenCount((current) => clampOpeningLimit(current, emails.length));
                   updatePacketSections(packetSections.map((section) => ({
                     ...section,
                     recipientEmails: section.recipientEmails.filter((email) => emails.includes(email)),
@@ -435,6 +438,13 @@ export const HandoffEditorPage = ({
                 error={sharedErrors.recipients}
               />
             </fieldset>
+            <OpeningLimitField
+              recipientCount={directRecipients.length}
+              value={maxOpenCount}
+              onChange={setMaxOpenCount}
+              structuredPacket
+              disabled={Boolean(savedPacketDraft)}
+            />
             <PacketSectionBuilder
               sections={packetSections}
               recipients={directRecipients}
@@ -472,11 +482,6 @@ export const HandoffEditorPage = ({
                   </>
                 ) : messageForError(requestError, 'Check your connection and try again.')}
               </Notice>
-            )}
-            {directRecipients.length > 0 && (
-              <p role="status" className="max-w-2xl text-sm leading-6 text-muted">
-                Each recipient gets a private, single-use link. Opening one leaves the other links available.
-              </p>
             )}
             <div className="max-w-xl">
               <Field

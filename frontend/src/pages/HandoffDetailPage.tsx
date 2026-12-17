@@ -256,7 +256,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
           <PageHeading
             title={handoff.title}
             description={handoff.recipientTrackingEnabled
-              ? openingPolicyDescription(maxOpenCount, handoff.recipientEmails.length)
+              ? openingPolicyDescription(maxOpenCount, handoff.recipientEmails.length, Boolean(handoff.sectionCount))
               : status === 'draft' && !handoff.sharedAt
                 ? 'Each recipient will get a unique opening link when you share these instructions.'
                 : status === 'active'
@@ -494,11 +494,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       >
         {action === 'share' ? (
           <p>
-            We’ll email your recipients. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''} Links expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
+            We’ll email your recipients. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length, Boolean(handoff.sectionCount)) : ''} Links expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
         ) : action === 'resend' ? (
           <p>
-            RelayVault will email each recipient a new unique link. Previous links will stop working. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length) : ''}
+            RelayVault will email each recipient a new unique link. Previous links will stop working. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length, Boolean(handoff.sectionCount)) : ''}
           </p>
         ) : status === 'draft' ? (
           <p>This draft will no longer be shareable. You can’t undo this.</p>

@@ -14,7 +14,8 @@ import {
   validatePacketSections,
   type PacketSectionDraft,
 } from './PacketSectionBuilder';
-import { openingPolicyDescription } from './opening-policy';
+import { clampOpeningLimit } from './opening-policy';
+import { OpeningLimitField } from './OpeningLimitField';
 import type { Handoff } from '../../types';
 
 const localDateTimeValue = (value: string) => {
@@ -52,7 +53,7 @@ export const HandoffEditor = ({
   const [uploadErrors, setUploadErrors] = useState<Record<string, unknown>>({});
   const [recipients, setRecipients] = useState<string[]>([]);
   const [recipientInput, setRecipientInput] = useState('');
-  const [maxOpenCount, setMaxOpenCount] = useState(1);
+  const [maxOpenCount, setMaxOpenCount] = useState<number | null>(1);
   const [expiresAt, setExpiresAt] = useState(initialExpiry());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [requestError, setRequestError] = useState<unknown>(null);
@@ -65,7 +66,12 @@ export const HandoffEditor = ({
     if (mode !== 'edit' || !handoff) return;
     setTitle(handoff.title);
     setRecipients(handoff.recipientEmails);
-    setMaxOpenCount(handoff.maxOpenCount ?? 1);
+    const openingLimit = handoff.maxOpenCount ?? 1;
+    setMaxOpenCount(
+      handoff.sectionCount && openingLimit >= handoff.recipientEmails.length
+        ? null
+        : openingLimit,
+    );
     setRecipientInput('');
     setExpiresAt(localDateTimeValue(handoff.expiresAt));
     setFormReady(true);
@@ -120,7 +126,7 @@ export const HandoffEditor = ({
             title: title.trim(),
             instructions: instructions.trim(),
             recipientEmails: parsedRecipients.emails,
-            maxOpenCount,
+            maxOpenCount: maxOpenCount ?? Math.max(1, parsedRecipients.emails.length),
             expiresAt: expiryIso,
           },
         });
@@ -135,8 +141,7 @@ export const HandoffEditor = ({
       if (parsedRecipients.emails.join('\n') !== handoff.recipientEmails.join('\n')) {
         updates.recipientEmails = parsedRecipients.emails;
       }
-      const structuredPacket = Boolean(handoff.sectionCount || packetSections.length);
-      const nextOpeningLimit = structuredPacket ? parsedRecipients.emails.length : maxOpenCount;
+      const nextOpeningLimit = maxOpenCount ?? parsedRecipients.emails.length;
       if (nextOpeningLimit !== (handoff.maxOpenCount ?? 1)) updates.maxOpenCount = nextOpeningLimit;
       if (new Date(expiryIso).getTime() !== new Date(handoff.expiresAt).getTime()) {
         updates.expiresAt = expiryIso;
@@ -226,7 +231,6 @@ export const HandoffEditor = ({
 
   const updatePacketSections = (nextSections: PacketSectionDraft[]) => {
     setPacketSections(nextSections);
-    if (nextSections.length) setMaxOpenCount(recipients.length);
     setPacketError('');
     const activeFileIds = new Set(nextSections.flatMap((section) => section.files.map(({ id }) => id)));
     setUploadErrors((current) => Object.fromEntries(
@@ -339,7 +343,7 @@ export const HandoffEditor = ({
           inputValue={recipientInput}
           onEmailsChange={(emails) => {
             setRecipients(emails);
-            setMaxOpenCount((current) => Math.min(current, Math.max(1, emails.length)));
+            setMaxOpenCount((current) => clampOpeningLimit(current, emails.length));
             setErrors((current) => ({ ...current, recipients: '' }));
           }}
           onInputValueChange={(value) => {
@@ -350,48 +354,19 @@ export const HandoffEditor = ({
         />
       </fieldset>
       <div className="grid max-w-xl gap-1.5">
-        {recipients.length > 1 && !Boolean(handoff?.sectionCount || packetSections.length) ? (
-          <>
-            <label htmlFor="handoff-open-limit" className="cursor-pointer text-sm font-semibold text-ink">
-              How many recipient links can reveal the instructions?
-            </label>
-            <div className="flex items-center gap-3">
-              <div className="relative w-24">
-                <select
-                  id="handoff-open-limit"
-                  value={maxOpenCount}
-                  onChange={(event) => setMaxOpenCount(Number(event.target.value))}
-                  aria-describedby="handoff-open-limit-hint"
-                  className="min-h-11 w-full appearance-none rounded-control border border-line bg-white py-2.5 pl-3 pr-9 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
-                >
-                  {Array.from({ length: recipients.length }, (_, index) => index + 1).map((count) => (
-                    <option key={count} value={count}>{count}</option>
-                  ))}
-                </select>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                >
-                  <path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <span className="text-sm text-muted">of {recipients.length}</span>
-            </div>
-            <p id="handoff-open-limit-hint" className="text-sm leading-5 text-muted">
-              {openingPolicyDescription(maxOpenCount, recipients.length)}
-            </p>
-          </>
-        ) : Boolean(handoff?.sectionCount || packetSections.length) ? (
-          <p role="status" className="max-w-2xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-            Each recipient gets one private link to their assigned sections. One person opening a link does not use another person’s link.
-          </p>
-        ) : (
+        {recipients.length === 0 && !Boolean(handoff?.sectionCount || packetSections.length) ? (
           <div className="border-l-2 border-seal pl-4 text-sm leading-6 text-muted" role="status" aria-live="polite">
             <p className="font-semibold text-ink">Opening limit</p>
             <p>One link can reveal the instructions by default. Add at least two recipients to choose a higher limit.</p>
           </div>
+        ) : (
+          <OpeningLimitField
+            recipientCount={recipients.length}
+            value={maxOpenCount}
+            onChange={setMaxOpenCount}
+            structuredPacket={Boolean(handoff?.sectionCount || packetSections.length)}
+            disabled={Boolean(savedPacketDraft)}
+          />
         )}
       </div>
       <Field
