@@ -163,6 +163,7 @@ export const SafetyCheckInManager = ({
   const [busy, setBusy] = useState('');
   const [reauthBusy, setReauthBusy] = useState(false);
   const [initialInviteFailures, setInitialInviteFailures] = useState<string[]>([]);
+  const [invitationCopyStatus, setInvitationCopyStatus] = useState('');
   const [pendingInitialInvites, setPendingInitialInvites] = useState<string[]>([]);
   const contactInviteNeedsAttention = initialInviteFailures.length > 0;
   const [pendingAttachments, setPendingAttachments] = useState<PendingSafetyAttachment[]>([]);
@@ -196,6 +197,7 @@ export const SafetyCheckInManager = ({
     setBusy(path);
     setActionError(null);
     setInitialInviteFailures([]);
+    setInvitationCopyStatus('');
     setNotice('');
     try {
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>(path, { auth: true, method, body });
@@ -298,6 +300,7 @@ export const SafetyCheckInManager = ({
     setBusy('/safety-check-ins');
     setActionError(null);
     setInitialInviteFailures([]);
+    setInvitationCopyStatus('');
     setNotice('');
     try {
       const isCreatingSchedule = !checkIn;
@@ -369,6 +372,16 @@ export const SafetyCheckInManager = ({
     setReauthBusy(true);
     await session.signOut();
     navigate('/login', true);
+  };
+
+  const copyInvitationAddresses = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
+      await navigator.clipboard.writeText(initialInviteFailures.join('\n'));
+      setInvitationCopyStatus('Addresses copied. Add them after signing in.');
+    } catch {
+      setInvitationCopyStatus('Could not copy. Select and copy the addresses above before signing out.');
+    }
   };
 
   const addContact = async (event: FormEvent<HTMLFormElement>) => {
@@ -445,29 +458,42 @@ export const SafetyCheckInManager = ({
         <Notice
           tone={contactInviteNeedsAttention || recentAuthRequired ? 'warning' : 'error'}
           title={contactInviteNeedsAttention
-            ? 'Schedule saved; invitations need review'
+            ? recentAuthRequired ? 'Sign in again to add these contacts' : 'Invitation status needs review'
             : recentAuthRequired ? 'Sign in again to continue' : 'That change could not be saved'}
           requestId={actionError instanceof ApiError && !recentAuthRequired ? actionError.requestId : undefined}
         >
           {contactInviteNeedsAttention ? (
             <div className="space-y-3">
               <div>
-                <p>We couldn’t confirm whether invitations were queued for these addresses:</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5">
+                <p>{recentAuthRequired
+                  ? 'Your schedule is saved, but these addresses were not added because your sign-in expired. Copy them before continuing:'
+                  : 'Your schedule is saved, but we couldn’t confirm whether invitations were sent to these addresses:'}</p>
+                <ul aria-label="Contact addresses needing attention" className="mt-1 list-disc space-y-1 pl-5">
                   {initialInviteFailures.map((email) => <li key={email} className="break-all">{email}</li>)}
                 </ul>
               </div>
               <p>{recentAuthRequired
-                ? 'Sign in again to review these contacts before retrying. Check-ins stay inactive until at least one contact confirms.'
-                : 'Review these contacts below before retrying. Check-ins stay inactive until at least one contact confirms.'}</p>
-              {recentAuthRequired && <p>Signing out won’t change the saved schedule or current links; it clears unsaved entries.</p>}
+                ? 'After signing in, add these contacts. Check-ins stay inactive until at least one contact confirms.'
+                : 'Review the contact list below before retrying to avoid duplicate invitations. Check-ins stay inactive until at least one contact confirms.'}</p>
             </div>
           ) : recentAuthRequired ? (
             <p>A recent sign-in is required to change the schedule or manage trusted contacts. Signing out won’t change the saved schedule or current links; it clears unsaved entries.</p>
           ) : (
             <p>{messageForError(actionError, 'Try again shortly.')}</p>
           )}
-          {recentAuthRequired ? (
+          {recentAuthRequired && contactInviteNeedsAttention ? (
+            <div className="mt-3 flex flex-wrap items-start gap-2">
+              <div>
+                <Button type="button" tone="secondary" size="small" onClick={() => void copyInvitationAddresses()}>
+                  {invitationCopyStatus.startsWith('Addresses copied') ? 'Copy again' : 'Copy addresses'}
+                </Button>
+                {invitationCopyStatus && <p role="status" className="mt-2 max-w-sm text-sm leading-5">{invitationCopyStatus}</p>}
+              </div>
+              <Button type="button" size="small" disabled={reauthBusy} onClick={() => void signInAgain()}>
+                {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+              </Button>
+            </div>
+          ) : recentAuthRequired ? (
             <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
               {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
             </Button>
