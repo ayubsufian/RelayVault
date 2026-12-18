@@ -10,6 +10,7 @@ type RecipientEmailFieldProps = {
   onEmailsChange: (emails: string[]) => void;
   onInputValueChange: (value: string) => void;
   error?: string;
+  form?: string;
   id?: string;
   label?: string;
   hint?: string;
@@ -23,6 +24,7 @@ export const RecipientEmailField = ({
   onEmailsChange,
   onInputValueChange,
   error,
+  form,
   id: providedId,
   label = 'Recipient email addresses',
   hint = 'Required. Type an address and press Enter to add it. Paste a list separated by commas, semicolons, or line breaks. Duplicates count once.',
@@ -169,6 +171,7 @@ export const RecipientEmailField = ({
         )}
         <input
           ref={inputRef}
+          form={form}
           id={id}
           type="text"
           inputMode="email"

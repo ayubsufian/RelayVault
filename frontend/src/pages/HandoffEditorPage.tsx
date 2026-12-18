@@ -32,6 +32,7 @@ const localDateTimeValue = (value: string) => {
 
 const initialExpiry = () => localDateTimeValue(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());
 const latestExpiry = () => localDateTimeValue(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
+const scheduledInstructionFormId = 'scheduled-instruction-form';
 
 export const HandoffEditorPage = ({
   mode,
@@ -299,7 +300,7 @@ export const HandoffEditorPage = ({
       : selectedKind === 'share'
         ? 'Create emergency packet'
         : selectedKind === 'check-in'
-          ? 'Create instructions'
+          ? 'Create scheduled instructions'
           : 'Prepare emergency information';
   const pageDescription = mode === 'edit'
     ? undefined
@@ -351,7 +352,7 @@ export const HandoffEditorPage = ({
         {selectedKind && <section aria-labelledby="shared-details-heading" className="mt-9 max-w-4xl border-t border-line pt-7">
           <div className="max-w-3xl">
             <h2 id="shared-details-heading" className="font-display text-2xl text-ink">
-              {selectedKind === 'share' ? 'Packet details' : 'Shared details'}
+              {selectedKind === 'share' ? 'Packet details' : 'Instruction details'}
             </h2>
             <p className="mt-1 text-sm leading-5 text-muted">{sharedDetailsRequirement}</p>
           </div>
@@ -366,6 +367,7 @@ export const HandoffEditorPage = ({
               }}
               maxLength={120}
               required
+              form={selectedKind === 'check-in' ? scheduledInstructionFormId : undefined}
               disabled={Boolean(savedPacketDraft)}
               autoFocus
               error={sharedErrors.title}
@@ -380,6 +382,7 @@ export const HandoffEditorPage = ({
               }}
               maxLength={20_000}
               required
+              form={scheduledInstructionFormId}
               hint="Your instructions are encrypted while stored."
               error={sharedErrors.instructions}
             />}
@@ -397,6 +400,7 @@ export const HandoffEditorPage = ({
               emails={trustedContacts}
               inputValue={trustedContactInput}
               label="Contact email addresses"
+              form={scheduledInstructionFormId}
               itemName="trusted contact"
               hint="Press Enter after each address, or paste a list separated by commas, semicolons, or line breaks."
               maxRecipients={10}
@@ -520,6 +524,7 @@ export const HandoffEditorPage = ({
             prepareScheduledDraft={prepareScheduledDraft}
             onScheduleResolved={onScheduleResolved}
             onLookupLoadingChange={onLookupLoadingChange}
+            scheduleFormId={scheduledInstructionFormId}
           />
         </div>}
       </>}

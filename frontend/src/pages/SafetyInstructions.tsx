@@ -141,10 +141,12 @@ export const SafetyCheckInManager = ({
   prepareScheduledDraft,
   onScheduleResolved,
   onLookupLoadingChange,
+  scheduleFormId,
 }: {
   prepareScheduledDraft: (requireTrustedContacts: boolean) => InstructionDraft | null;
   onScheduleResolved: (checkIn: SafetyCheckIn | null) => void;
   onLookupLoadingChange: (loading: boolean) => void;
+  scheduleFormId: string;
 }) => {
   const session = useSession();
   const [checkIn, setCheckIn] = useState<SafetyCheckIn | null>(null);
@@ -381,8 +383,12 @@ export const SafetyCheckInManager = ({
         </Notice>
       </div>}
 
+      {!checkIn && <p className="mt-5 max-w-3xl border-l-2 border-relay pl-4 text-sm leading-6 text-muted">
+        Check-ins remain inactive until at least one trusted contact confirms their email.
+      </p>}
+
       <div className="mt-7 grid items-start gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(19rem,.95fr)] lg:gap-12">
-        <section aria-labelledby="status-heading">
+        <section aria-labelledby="status-heading" className={checkIn ? '' : 'hidden'}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <h3 id="status-heading" className="font-display text-2xl text-ink">Check-in status</h3>
             {checkInStatus && <StatusBadge {...checkInStatus} role="status" />}
@@ -449,12 +455,17 @@ export const SafetyCheckInManager = ({
           )}
         </section>
 
-        <section aria-labelledby="routine-heading" className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+        <section
+          aria-labelledby="routine-heading"
+          className={checkIn
+            ? 'border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0'
+            : 'col-span-full border-t border-line pt-5'}
+        >
           <div className="mb-5">
             <h3 id="routine-heading" tabIndex={-1} className="scroll-mt-6 rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">Timing and reminders</h3>
             {routineDescription && <p className="mt-1 text-sm leading-5 text-muted">{routineDescription}</p>}
           </div>
-          <form onSubmit={saveSchedule} className="grid gap-4">
+          <form id={scheduleFormId} onSubmit={saveSchedule} className="grid max-w-3xl gap-4">
             <div className="grid gap-1.5">
               <label htmlFor="checkin-cadence" className="text-sm font-semibold text-ink">How often</label>
               <select id="checkin-cadence" className={selectClass} value={form.cadence} onChange={(event) => setForm({ ...form, cadence: event.target.value as ScheduleForm['cadence'] })}>
