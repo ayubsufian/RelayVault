@@ -10,6 +10,9 @@ import {
   pauseSafetyCheckInService,
   resumeSafetyCheckInService,
   redeemSafetyReleaseService,
+  uploadSafetyCheckInAttachmentService,
+  removeSafetyCheckInAttachmentService,
+  downloadSafetyCheckInAttachmentService,
 } from '../services/safety-check-in.service.js';
 import { schemas, parseBody } from '../validation/schemas.js';
 
@@ -73,6 +76,37 @@ const redeemSafetyRelease = async (req, res) => {
   return res.status(200).set('Cache-Control', 'no-store').json({ handoff });
 };
 
+const uploadSafetyCheckInAttachment = async (req, res) => {
+  const encodedName = req.get('X-Attachment-Name') || '';
+  let name;
+  try { name = decodeURIComponent(encodedName); }
+  catch { name = ''; }
+  const attachment = await uploadSafetyCheckInAttachmentService({
+    ownerId: req.userId,
+    name,
+    uploadId: req.get('X-Upload-Id'),
+    bytes: req.body,
+  });
+  return res.status(201).set('Cache-Control', 'no-store').json({ attachment });
+};
+
+const removeSafetyCheckInAttachment = async (req, res) => {
+  await removeSafetyCheckInAttachmentService(req.userId, req.params.attachmentId);
+  return res.status(200).set('Cache-Control', 'no-store').json({ removed: true });
+};
+
+const downloadSafetyCheckInAttachment = async (req, res) => {
+  const attachment = await downloadSafetyCheckInAttachmentService(req.params.token, req.params.attachmentId);
+  const encodedName = encodeURIComponent(attachment.name).replace(/[!'()*]/g, (character) =>
+    '%' + character.charCodeAt(0).toString(16).toUpperCase());
+  return res.status(200).set({
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Content-Disposition': 'attachment; filename*=UTF-8' + String.fromCharCode(39, 39) + encodedName,
+  }).type(attachment.contentType).send(attachment.bytes);
+};
+
 export {
   getSafetyCheckIn,
   updateSafetyCheckIn,
@@ -85,4 +119,7 @@ export {
   pauseSafetyCheckIn,
   resumeSafetyCheckIn,
   redeemSafetyRelease,
+  uploadSafetyCheckInAttachment,
+  removeSafetyCheckInAttachment,
+  downloadSafetyCheckInAttachment,
 };

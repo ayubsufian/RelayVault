@@ -21,6 +21,11 @@ import ServiceError from '../utils/service-error.js';
 import { recordAuditEvent } from './audit.service.js';
 import { HandoffAttachment } from '../models/handoff-attachment.model.js';
 import { HandoffAttachmentToken } from '../models/handoff-attachment-token.model.js';
+import {
+  inspectAttachment,
+  MAX_ATTACHMENTS,
+  MAX_TOTAL_ATTACHMENT_BYTES,
+} from '../utils/attachment.js';
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_INSTRUCTIONS_LENGTH = 20_000;
@@ -29,9 +34,6 @@ const MAX_RECIPIENTS = 50;
 const MAX_SECTIONS = 12;
 const MAX_SECTION_TEXT_LENGTH = 5_000;
 const MAX_PACKET_TEXT_LENGTH = 20_000;
-const MAX_ATTACHMENTS = 5;
-const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-const MAX_TOTAL_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const SECTION_CATEGORIES = new Set([
   'medications',
   'allergies',
@@ -120,35 +122,6 @@ const prepareSections = (input, recipientEmails, handoffId) => {
     );
   }
   return encryptedSections;
-};
-
-const inspectAttachment = (bytes, name) => {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 1 || bytes.length > MAX_ATTACHMENT_BYTES) {
-    throw new ServiceError('Choose a file up to 5 MB', 'HANDOFF_ATTACHMENT_INVALID');
-  }
-  const safeName = String(name || '').split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, '').trim();
-  if (!safeName || Buffer.byteLength(safeName, 'utf8') > 255) {
-    throw new ServiceError('File names must be 1 to 255 bytes', 'HANDOFF_ATTACHMENT_INVALID');
-  }
-  const extension = safeName.toLowerCase().split('.').pop();
-  let contentType;
-  let allowedExtensions;
-  if (bytes.length >= 5 && bytes.subarray(0, 5).toString('ascii') === '%PDF-') {
-    contentType = 'application/pdf';
-    allowedExtensions = ['pdf'];
-  } else if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
-    contentType = 'image/png';
-    allowedExtensions = ['png'];
-  } else if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    contentType = 'image/jpeg';
-    allowedExtensions = ['jpg', 'jpeg'];
-  } else {
-    throw new ServiceError('Use a PDF, PNG, or JPEG file', 'HANDOFF_ATTACHMENT_INVALID');
-  }
-  if (!allowedExtensions.includes(extension)) {
-    throw new ServiceError('The file extension does not match its contents', 'HANDOFF_ATTACHMENT_INVALID');
-  }
-  return { name: safeName, contentType };
 };
 
 const assertOwnerId = (ownerId) => {

@@ -72,6 +72,10 @@ const serviceErrorResponses = Object.freeze({
   SAFETY_CONTACT_NOT_FOUND: [404, 'SAFETY_CONTACT_NOT_FOUND', 'Contact not found'],
   SAFETY_CONTACT_CONFIRMATION_UNAVAILABLE: [410, 'SAFETY_CONTACT_CONFIRMATION_UNAVAILABLE', 'This confirmation link is invalid or has expired'],
   SAFETY_RELEASE_UNAVAILABLE: [410, 'SAFETY_RELEASE_UNAVAILABLE', 'This instructions link is invalid or expired'],
+  SAFETY_ATTACHMENT_INVALID: [400, 'SAFETY_ATTACHMENT_INVALID', 'The file could not be accepted'],
+  SAFETY_ATTACHMENT_LIMIT: [409, 'SAFETY_ATTACHMENT_LIMIT', 'The scheduled attachment limit has been reached'],
+  SAFETY_ATTACHMENT_NOT_FOUND: [404, 'SAFETY_ATTACHMENT_NOT_FOUND', 'Attachment not found'],
+  SAFETY_ATTACHMENT_UNAVAILABLE: [410, 'SAFETY_ATTACHMENT_UNAVAILABLE', 'This attachment is no longer available'],
 });
 const requestIdPattern = /^[A-Za-z0-9._-]{1,128}$/;
 const getRequestId = (req) => {

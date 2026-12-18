@@ -17,6 +17,8 @@ const safetyCheckInSchema = new Schema({
   reminderIntervalHours: { type: Number, min: 1, max: 24, default: 6 },
   instructionsTitle: { type: String, required: true, trim: true, maxlength: 120 },
   instructionsEncrypted: { type: String, required: true, select: false },
+  attachmentCount: { type: Number, min: 0, max: 5, default: 0 },
+  attachmentBytes: { type: Number, min: 0, max: 20 * 1024 * 1024, default: 0 },
   contacts: { type: [contactSchema], default: [] },
   status: { type: String, enum: ['setup', 'active', 'grace', 'released', 'paused'], default: 'setup', index: true },
   nextCheckInAt: { type: Date, default: null },

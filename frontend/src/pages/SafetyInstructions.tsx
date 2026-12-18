@@ -11,8 +11,9 @@ import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
 import { useSession } from '../app/providers/SessionProvider';
 import { navigate } from '../lib/navigation';
-import type { SafetyCheckIn, SafetyRelease } from '../types';
+import type { SafetyAttachment, SafetyCheckIn, SafetyRelease } from '../types';
 import type { InstructionDraft } from '../features/instructions/types';
+import { AttachmentActionIcon } from '../features/handoffs/AttachmentActionIcon';
 
 type ScheduleForm = {
   cadence: 'daily' | 'weekly';
@@ -24,6 +25,10 @@ type ScheduleForm = {
 };
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MAX_SAFETY_ATTACHMENTS = 5;
+const MAX_SAFETY_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+const MAX_SAFETY_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+type PendingSafetyAttachment = { id: string; file: File };
 const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const emptyForm = (): ScheduleForm => ({
   cadence: 'daily',
@@ -158,7 +163,11 @@ export const SafetyCheckInManager = ({
   const [busy, setBusy] = useState('');
   const [reauthBusy, setReauthBusy] = useState(false);
   const [initialInviteFailures, setInitialInviteFailures] = useState<string[]>([]);
+  const [pendingInitialInvites, setPendingInitialInvites] = useState<string[]>([]);
   const contactInviteNeedsAttention = initialInviteFailures.length > 0;
+  const [pendingAttachments, setPendingAttachments] = useState<PendingSafetyAttachment[]>([]);
+  const [attachmentErrors, setAttachmentErrors] = useState<Record<string, unknown>>({});
+  const [attachmentSelectionError, setAttachmentSelectionError] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [snoozeHours, setSnoozeHours] = useState('24');
   const [resumeDate, setResumeDate] = useState('');
@@ -203,6 +212,79 @@ export const SafetyCheckInManager = ({
     }
   };
 
+  const addAttachments = (fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    const next = [...pendingAttachments];
+    let errorMessage = '';
+    for (const file of Array.from(fileList)) {
+      if (!/\.(pdf|png|jpe?g)$/i.test(file.name)) {
+        errorMessage = 'Choose PDF, PNG, or JPEG files.';
+        continue;
+      }
+      if (file.size < 1 || file.size > MAX_SAFETY_ATTACHMENT_SIZE) {
+        errorMessage = 'Each attachment must be 5 MB or smaller.';
+        continue;
+      }
+      const savedCount = checkIn?.attachmentCount || 0;
+      const savedBytes = checkIn?.attachmentBytes || 0;
+      const pendingBytes = next.reduce((total, item) => total + item.file.size, 0);
+      if (savedCount + next.length >= MAX_SAFETY_ATTACHMENTS) {
+        errorMessage = 'Scheduled instructions can include up to 5 attachments.';
+        continue;
+      }
+      if (savedBytes + pendingBytes + file.size > MAX_SAFETY_ATTACHMENT_BYTES) {
+        errorMessage = 'Keep all scheduled attachments under 20 MB total.';
+        continue;
+      }
+      next.push({ id: globalThis.crypto.randomUUID(), file });
+    }
+    setPendingAttachments(next);
+    setAttachmentSelectionError(errorMessage);
+  };
+
+  const uploadAttachments = async (files: PendingSafetyAttachment[]) => {
+    if (!files.length) return { ok: true, checkIn: null as SafetyCheckIn | null };
+    const failed: PendingSafetyAttachment[] = [];
+    const errors: Record<string, unknown> = {};
+    for (const attachment of files) {
+      try {
+        await apiRequest('/safety-check-ins/attachments', {
+          method: 'POST',
+          auth: true,
+          headers: {
+            'X-Attachment-Name': encodeURIComponent(attachment.file.name),
+            'X-Upload-Id': attachment.id,
+          },
+          body: new Blob([attachment.file], { type: 'application/octet-stream' }),
+        });
+      } catch (error) {
+        failed.push(attachment);
+        errors[attachment.id] = error;
+      }
+    }
+    setPendingAttachments(failed);
+    setAttachmentErrors(errors);
+    const refreshed = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins', { auth: true });
+    setCheckIn(refreshed.checkIn);
+    return { ok: failed.length === 0, checkIn: refreshed.checkIn };
+  };
+
+  const removeAttachment = async (attachment: SafetyAttachment) => {
+    setBusy('attachment:' + attachment.id);
+    setActionError(null);
+    setNotice('');
+    try {
+      await apiRequest('/safety-check-ins/attachments/' + encodeURIComponent(attachment.id), { auth: true, method: 'DELETE' });
+      const refreshed = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins', { auth: true });
+      setCheckIn(refreshed.checkIn);
+      setNotice('Attachment removed.');
+    } catch (error) {
+      setActionError(error);
+    } finally {
+      setBusy('');
+    }
+  };
+
   const saveSchedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const prepared = prepareScheduledDraft(!checkIn);
@@ -218,6 +300,8 @@ export const SafetyCheckInManager = ({
     setInitialInviteFailures([]);
     setNotice('');
     try {
+      const isCreatingSchedule = !checkIn;
+      const invitationEmails = isCreatingSchedule ? prepared.recipientEmails : pendingInitialInvites;
       const response = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins', {
         auth: true,
         method: 'PUT',
@@ -234,12 +318,21 @@ export const SafetyCheckInManager = ({
       });
       setCheckIn(response.checkIn);
       setForm(formFromCheckIn(response.checkIn));
-      if (!checkIn) {
+      if (isCreatingSchedule) {
         onScheduleResolved(response.checkIn);
-        let latestCheckIn = response.checkIn;
+      }
+      if (invitationEmails.length) setPendingInitialInvites(invitationEmails);
+      const attachmentResult = await uploadAttachments(pendingAttachments);
+      if (!attachmentResult.ok) {
+        setActionError(new Error('The schedule was saved, but some attachments could not be uploaded. Retry to finish saving.'));
+        return;
+      }
+
+      if (invitationEmails.length) {
+        let latestCheckIn = attachmentResult.checkIn || response.checkIn;
         let invitationError: unknown = null;
         const failedEmails: string[] = [];
-        for (const email of prepared.recipientEmails) {
+        for (const email of invitationEmails) {
           setBusy('contact');
           try {
             const contactResponse = await apiRequest<{ checkIn: SafetyCheckIn }>('/safety-check-ins/contacts', {
@@ -254,14 +347,13 @@ export const SafetyCheckInManager = ({
             invitationError = error;
           }
         }
+        setCheckIn(latestCheckIn);
+        setPendingInitialInvites(failedEmails);
         if (failedEmails.length) {
-          setCheckIn(latestCheckIn);
           setInitialInviteFailures(failedEmails);
           setActionError(invitationError);
-          setNotice('');
         } else {
-          setCheckIn(latestCheckIn);
-          setNotice(`Schedule saved. Confirmation emails queued for ${prepared.recipientEmails.length} ${prepared.recipientEmails.length === 1 ? 'contact' : 'contacts'}.`);
+          setNotice(`Schedule saved. Confirmation emails queued for ${invitationEmails.length} ${invitationEmails.length === 1 ? 'contact' : 'contacts'}.`);
         }
       } else {
         setNotice(successMessage);
@@ -386,6 +478,42 @@ export const SafetyCheckInManager = ({
       {!checkIn && <p className="mt-5 max-w-3xl border-l-2 border-relay pl-4 text-sm leading-6 text-muted">
         Check-ins remain inactive until at least one trusted contact confirms their email.
       </p>}
+
+      <section aria-labelledby="scheduled-attachments-heading" className="mt-7 max-w-3xl border-t border-line pt-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="scheduled-attachments-heading" className="font-display text-2xl text-ink">Attachments</h3>
+          <p className="text-sm tabular-nums text-muted">{checkIn?.attachmentCount || 0} of {MAX_SAFETY_ATTACHMENTS} files · {((checkIn?.attachmentBytes || 0) / 1024 / 1024).toFixed(2)} of 20 MB</p>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Optional. Add PDF, PNG, or JPEG files to the shared instructions. Every confirmed contact can view and download them while their release link is active. Files are encrypted before storage; up to 5 MB each and 20 MB total.</p>
+        {(checkIn?.attachments.length || pendingAttachments.length) > 0 && <ul className="mt-4 grid max-w-2xl gap-2" aria-label="Scheduled instruction attachments">
+          {checkIn?.attachments.map((attachment) => <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-seal pl-3 text-sm">
+            <span className="min-w-0 break-all text-ink">{attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span></span>
+            <Button type="button" size="small" tone="quiet" aria-label={'Remove ' + attachment.name} disabled={Boolean(busy)} onClick={() => void removeAttachment(attachment)}>Remove</Button>
+          </li>)}
+          {pendingAttachments.map(({ id, file }) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-relay pl-3 text-sm">
+            <span className="min-w-0 break-all text-ink">{file.name} <span className="text-muted">({(file.size / 1024 / 1024).toFixed(2)} MB · not saved)</span></span>
+            <Button type="button" size="small" tone="quiet" aria-label={'Remove ' + file.name} disabled={Boolean(busy)} onClick={() => {
+              setPendingAttachments((current) => current.filter((item) => item.id !== id));
+              setAttachmentErrors((current) => { const next = { ...current }; delete next[id]; return next; });
+            }}>Remove</Button>
+            {attachmentErrors[id] ? <p role="alert" className="w-full text-sm text-berry">{messageForError(attachmentErrors[id], 'This file could not be uploaded.')}</p> : null}
+          </li>)}
+        </ul>}
+        <div className="mt-4 grid max-w-xl gap-2">
+          <label htmlFor="scheduled-instruction-attachments" className="text-sm font-semibold text-ink">Add files</label>
+          <input
+            id="scheduled-instruction-attachments"
+            type="file"
+            multiple
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            disabled={Boolean(busy) || (checkIn?.attachmentCount || 0) + pendingAttachments.length >= MAX_SAFETY_ATTACHMENTS}
+            onChange={(event) => { addAttachments(event.currentTarget.files); event.currentTarget.value = ''; }}
+            className="min-h-11 rounded-control border border-line bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
+          />
+          {attachmentSelectionError && <p role="alert" className="text-sm leading-5 text-berry">{attachmentSelectionError}</p>}
+          {(checkIn?.attachmentCount || 0) + pendingAttachments.length >= MAX_SAFETY_ATTACHMENTS && <p className="text-sm text-muted">Remove a file before adding another.</p>}
+        </div>
+      </section>
 
       <div className="mt-7 grid items-start gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(19rem,.95fr)] lg:gap-12">
         <section aria-labelledby="status-heading" className={checkIn ? '' : 'hidden'}>
@@ -597,24 +725,156 @@ export const SafetyContactConfirmationPage = ({ token }: { token: string }) => {
   </PublicLayout>;
 };
 
+const SafetyReleaseAttachments = ({ attachments, token }: { attachments: SafetyAttachment[]; token: string }) => {
+  const [preview, setPreview] = useState<{ id: string; name: string; contentType: SafetyAttachment['contentType']; url: string } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<{ id: string; error: unknown } | null>(null);
+  const [downloadError, setDownloadError] = useState<{ id: string; error: unknown } | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const previewUrl = useRef<string | null>(null);
+  const operation = useRef(0);
+
+  const clearPreview = () => {
+    operation.current += 1;
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setPreview(null);
+    setPreviewLoading(null);
+    setPreviewError(null);
+  };
+
+  useEffect(() => () => {
+    operation.current += 1;
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+  }, [token]);
+
+  const getFile = (attachmentId: string) => apiRequest<Blob>(
+    '/safety-check-ins/attachments/' + encodeURIComponent(token) + '/' + encodeURIComponent(attachmentId),
+    { method: 'GET', auth: false, noStore: true, responseType: 'blob' },
+  );
+
+  const togglePreview = async (attachment: SafetyAttachment) => {
+    if (preview?.id === attachment.id) { clearPreview(); return; }
+    const currentOperation = ++operation.current;
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setPreview(null);
+    setPreviewError(null);
+    setPreviewLoading(attachment.id);
+    try {
+      const file = await getFile(attachment.id);
+      if (currentOperation !== operation.current) return;
+      const url = URL.createObjectURL(file);
+      previewUrl.current = url;
+      setPreview({ ...attachment, url });
+    } catch (error) {
+      if (currentOperation === operation.current) setPreviewError({ id: attachment.id, error });
+    } finally {
+      if (currentOperation === operation.current) setPreviewLoading(null);
+    }
+  };
+
+  const download = async (attachment: SafetyAttachment) => {
+    setDownloadError(null);
+    setDownloading(attachment.id);
+    try {
+      const file = await getFile(attachment.id);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.name;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    } catch (error) {
+      setDownloadError({ id: attachment.id, error });
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  if (!attachments.length) return null;
+  return <section aria-labelledby="release-attachments-heading" className="mt-6 border-t border-line pt-5">
+    <h3 id="release-attachments-heading" className="font-semibold text-ink">Attachments</h3>
+    <ul className="mt-3 grid gap-3">
+      {attachments.map((attachment) => <li key={attachment.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-l-2 border-seal pl-3">
+        <span className="min-w-0 break-all text-sm text-ink">{attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span></span>
+        <div role="group" aria-label={'Actions for ' + attachment.name} className="flex items-center gap-2">
+          <Button size="icon" tone="secondary" disabled={previewLoading === attachment.id} aria-expanded={preview?.id === attachment.id} aria-label={previewLoading === attachment.id ? 'Loading preview of ' + attachment.name : preview?.id === attachment.id ? 'Hide preview of ' + attachment.name : 'Preview ' + attachment.name} title={previewLoading === attachment.id ? 'Loading preview' : preview?.id === attachment.id ? 'Hide preview' : 'Preview'} onClick={() => void togglePreview(attachment)}>
+            <AttachmentActionIcon name={previewLoading === attachment.id ? 'loading' : preview?.id === attachment.id ? 'hide-preview' : 'preview'} />
+          </Button>
+          <Button size="icon" tone="secondary" disabled={downloading === attachment.id} aria-label={downloading === attachment.id ? 'Preparing download of ' + attachment.name : 'Download ' + attachment.name} title={downloading === attachment.id ? 'Preparing download' : 'Download'} onClick={() => void download(attachment)}>
+            <AttachmentActionIcon name={downloading === attachment.id ? 'loading' : 'download'} />
+          </Button>
+        </div>
+        {previewError?.id === attachment.id && <p role="alert" className="col-span-full text-sm text-berry">{messageForError(previewError.error, 'This file could not be previewed. Try downloading it instead.')}</p>}
+        {downloadError?.id === attachment.id && <p role="alert" className="col-span-full text-sm text-berry">{messageForError(downloadError.error, 'This file could not be downloaded. Ask the sender for a new link.')}</p>}
+        {preview?.id === attachment.id && <div className="col-span-full overflow-hidden rounded-panel border border-line bg-paper p-3">
+          {preview.contentType === 'application/pdf' ? <iframe src={preview.url + '#toolbar=0&navpanes=0'} title={'Preview of ' + preview.name} className="h-[65vh] max-h-[42rem] min-h-80 w-full bg-white" /> : <img src={preview.url} alt={'Preview of ' + preview.name} className="mx-auto max-h-[70vh] max-w-full bg-white object-contain" />}
+        </div>}
+      </li>)}
+    </ul>
+  </section>;
+};
+
 export const SafetyReleasePage = ({ token }: { token: string }) => {
   const [release, setRelease] = useState<SafetyRelease | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const releasedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const sensitiveReleaseRef = useRef<SafetyRelease | null>(null);
+  const requestGeneration = useRef(0);
   useEffect(() => {
     if (release) releasedHeadingRef.current?.focus();
   }, [release]);
+  useEffect(() => {
+    requestGeneration.current += 1;
+    if (sensitiveReleaseRef.current) {
+      sensitiveReleaseRef.current.title = '';
+      sensitiveReleaseRef.current.instructions = '';
+      sensitiveReleaseRef.current.ownerName = null;
+      sensitiveReleaseRef.current.attachments?.forEach((attachment) => { attachment.name = ''; });
+      sensitiveReleaseRef.current = null;
+    }
+    setRelease(null);
+    setError(null);
+    setBusy(false);
+  }, [token]);
+  useEffect(() => {
+    const redactRelease = () => {
+      requestGeneration.current += 1;
+      const sensitiveRelease = sensitiveReleaseRef.current;
+      if (sensitiveRelease) {
+        sensitiveRelease.title = '';
+        sensitiveRelease.instructions = '';
+        sensitiveRelease.ownerName = null;
+        sensitiveRelease.attachments?.forEach((attachment) => { attachment.name = ''; });
+      }
+      sensitiveReleaseRef.current = null;
+      setRelease(null);
+    };
+    window.addEventListener('pagehide', redactRelease);
+    return () => window.removeEventListener('pagehide', redactRelease);
+  }, []);
   const openInstructions = async () => {
+    const operation = ++requestGeneration.current;
     setBusy(true);
     setError(null);
     try {
       const response = await apiRequest<{ handoff: SafetyRelease }>('/safety-check-ins/redeem/' + encodeURIComponent(token), { method: 'POST' });
+      if (operation !== requestGeneration.current) {
+        response.handoff.title = '';
+        response.handoff.instructions = '';
+        response.handoff.ownerName = null;
+        response.handoff.attachments?.forEach((attachment) => { attachment.name = ''; });
+        return;
+      }
+      sensitiveReleaseRef.current = response.handoff;
       setRelease(response.handoff);
     } catch (requestError) {
-      setError(requestError);
+      if (operation === requestGeneration.current) setError(requestError);
     } finally {
-      setBusy(false);
+      if (operation === requestGeneration.current) setBusy(false);
     }
   };
   return <PublicLayout>
@@ -628,6 +888,7 @@ export const SafetyReleasePage = ({ token }: { token: string }) => {
         <p className="text-sm text-muted">Shared by {release.ownerName || 'a RelayVault member'}</p>
         <h2 id="released-title" ref={releasedHeadingRef} tabIndex={-1} className="mt-1 break-words rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">{release.title}</h2>
         <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-ink">{release.instructions}</p>
+        <SafetyReleaseAttachments attachments={release.attachments || []} token={token} />
         <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-muted"><strong className="font-semibold text-ink">Link expires</strong> <time dateTime={release.expiresAt}>{formattedDate(release.expiresAt)}</time> (your local time). Anyone who has it can view these instructions, so keep it private.</p>
       </section>
     ) : token ? (

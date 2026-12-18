@@ -4,17 +4,29 @@ import { SafetyCheckIn } from '../models/safety-check-in.model.js';
 import { SafetyReleaseToken } from '../models/safety-release-token.model.js';
 import { EmailOutbox } from '../models/email-outbox.model.js';
 import { User } from '../models/user.model.js';
-import { encryptHandoff, decryptHandoff } from '../utils/secret-crypto.js';
+import {
+  encryptHandoff,
+  decryptHandoff,
+  decryptScopedBytes,
+  decryptScopedSecret,
+  encryptScopedBytes,
+  encryptScopedSecret,
+  safetyAttachmentUploadFingerprint,
+} from '../utils/secret-crypto.js';
 import { hashToken } from '../utils/token.js';
 import { env } from '../config/env.js';
 import ServiceError from '../utils/service-error.js';
 import { logger } from '../utils/logger.js';
 import { recordAuditEvent } from './audit.service.js';
 import { enqueueSafetyCheckInEmail } from './email-outbox.service.js';
+import { SafetyCheckInAttachment } from '../models/safety-check-in-attachment.model.js';
+import { inspectAttachment, MAX_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES } from '../utils/attachment.js';
 
 const RELEASE_LINK_LIFETIME_MS = 72 * 60 * 60 * 1000;
 const CONTACT_CONFIRMATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const MAX_CONTACTS = 10;
+const attachmentContext = (checkInId, attachmentId, field) =>
+  'safety-check-in:' + checkInId + ':attachment:' + attachmentId + ':' + field;
 
 const validOwner = (ownerId) => {
   if (!mongoose.isObjectIdOrHexString(ownerId)) throw new ServiceError('Invalid account', 'SAFETY_CHECK_IN_INVALID');
@@ -30,6 +42,8 @@ const publicCheckIn = (checkIn) => checkIn ? ({
   reminderIntervalHours: checkIn.reminderIntervalHours,
   instructionsTitle: checkIn.instructionsTitle,
   instructions: checkIn.instructions ?? (checkIn.instructionsEncrypted ? decryptHandoff(checkIn.instructionsEncrypted) : ''),
+  attachmentCount: checkIn.attachmentCount || 0,
+  attachmentBytes: checkIn.attachmentBytes || 0,
   contacts: (checkIn.contacts || []).map((contact) => ({
     id: contact._id.toString(),
     email: contact.email,
@@ -51,6 +65,21 @@ const publicCheckIn = (checkIn) => checkIn ? ({
   createdAt: checkIn.createdAt,
   updatedAt: checkIn.updatedAt,
 }) : null;
+
+const getSafetyAttachmentSummaries = async (checkInId) => {
+  const attachments = await SafetyCheckInAttachment.find({ checkInId }).sort({ createdAt: 1 }).lean();
+  return attachments.map((attachment) => {
+    const metadata = JSON.parse(decryptScopedSecret(
+      attachment.metadataEncrypted,
+      attachmentContext(checkInId.toString(), attachment._id.toString(), 'metadata'),
+    ));
+    return { id: attachment._id.toString(), name: metadata.name, contentType: metadata.contentType, size: attachment.size };
+  });
+};
+
+const publicCheckInWithAttachments = async (checkIn) => checkIn
+  ? { ...publicCheckIn(checkIn), attachments: await getSafetyAttachmentSummaries(checkIn._id) }
+  : null;
 
 const getLocalParts = (date, timeZone) => {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -133,7 +162,7 @@ const cancelPendingContactEmails = async (checkInId, dbSession, { email, types }
 const listSafetyCheckInService = async (ownerId) => {
   validOwner(ownerId);
   const checkIn = await SafetyCheckIn.findOne({ ownerId }).select('+instructionsEncrypted').lean();
-  return publicCheckIn(checkIn);
+  return publicCheckInWithAttachments(checkIn);
 };
 
 const updateSafetyCheckInService = async (ownerId, config) => {
@@ -198,7 +227,7 @@ const updateSafetyCheckInService = async (ownerId, config) => {
       }
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const addSafetyContactService = async (ownerId, email) => {
@@ -239,7 +268,7 @@ const addSafetyContactService = async (ownerId, email) => {
       result = { checkIn, contact };
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(result.checkIn);
+  return publicCheckInWithAttachments(result.checkIn);
 };
 
 const confirmSafetyContactService = async (rawToken) => {
@@ -298,7 +327,7 @@ const resendSafetyContactConfirmationService = async (ownerId, contactId) => {
       await auditSafety('safety-contact.confirmation-resent', ownerId, session);
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(checkIn);
+  return publicCheckInWithAttachments(checkIn);
 };
 
 const removeSafetyContactService = async (ownerId, contactId) => {
@@ -333,7 +362,7 @@ const removeSafetyContactService = async (ownerId, contactId) => {
       updated = checkIn;
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const enqueueResolvedEmails = async (checkIn, session, reason, cycleId = 'current') => {
@@ -349,6 +378,23 @@ const enqueueResolvedEmails = async (checkIn, session, reason, cycleId = 'curren
       dbSession: session,
     });
   }
+};
+
+const revokeReleaseAfterContentChange = async (checkIn, session, now, reason) => {
+  if (checkIn.status !== 'released') return false;
+  const priorCycleId = checkIn.releaseCycleId || 'current';
+  await SafetyReleaseToken.updateMany({ checkInId: checkIn._id, revokedAt: null }, { $set: { revokedAt: now } }, { session });
+  await cancelPendingContactEmails(checkIn._id, session, { types: ['safety-contact-alert'] });
+  checkIn.status = 'active';
+  checkIn.nextCheckInAt = nextScheduledAt(now, checkIn);
+  checkIn.graceEndsAt = null;
+  checkIn.nextReminderAt = null;
+  checkIn.reminderCount = 0;
+  checkIn.releasedAt = null;
+  checkIn.releaseCycleId = null;
+  await checkIn.save({ session });
+  await enqueueResolvedEmails(checkIn, session, reason, priorCycleId);
+  return true;
 };
 
 const transitionToNextCheckIn = async (checkIn, session, now, { checkedIn, snoozeHours } = {}) => {
@@ -384,7 +430,7 @@ const markSafetyCheckInOkService = async (ownerId) => {
       updated = await transitionToNextCheckIn(checkIn, session, now, { checkedIn: true });
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const snoozeSafetyCheckInService = async (ownerId, hours) => {
@@ -399,7 +445,7 @@ const snoozeSafetyCheckInService = async (ownerId, hours) => {
       updated = await transitionToNextCheckIn(checkIn, session, now, { snoozeHours: hours });
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const pauseSafetyCheckInService = async (ownerId, resumeAt = null) => {
@@ -434,7 +480,7 @@ const pauseSafetyCheckInService = async (ownerId, resumeAt = null) => {
       updated = checkIn;
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const resumeSafetyCheckInService = async (ownerId) => {
@@ -460,7 +506,7 @@ const resumeSafetyCheckInService = async (ownerId) => {
       updated = checkIn;
     });
   } finally { await session.endSession(); }
-  return publicCheckIn(updated);
+  return publicCheckInWithAttachments(updated);
 };
 
 const enterGracePeriod = async (id, now) => {
@@ -627,24 +673,129 @@ const startSafetyCheckInWorker = ({ intervalMs = 30_000 } = {}) => {
 
 const stopSafetyCheckInWorker = async (worker) => { if (worker) await worker.stop(); };
 
-const redeemSafetyReleaseService = async (rawToken) => {
+const uploadSafetyCheckInAttachmentService = async ({ ownerId, name, uploadId, bytes }) => {
+  validOwner(ownerId);
+  const { name: safeName, contentType } = inspectAttachment(bytes, name, 'SAFETY_ATTACHMENT_INVALID');
+  if (typeof uploadId !== 'string' || !/^[a-f0-9-]{36}$/i.test(uploadId)) {
+    throw new ServiceError('The upload could not be identified', 'SAFETY_ATTACHMENT_INVALID');
+  }
+  const current = await SafetyCheckIn.findOne({ ownerId }).select('_id').lean();
+  if (!current) throw new ServiceError('Save your check-in schedule first', 'SAFETY_CHECK_IN_NOT_FOUND');
+  const checkInId = current._id.toString();
+  const uploadFingerprint = safetyAttachmentUploadFingerprint(checkInId, uploadId, safeName, contentType, bytes);
+  const previous = await SafetyCheckInAttachment.findOne({ checkInId, uploadId }).lean();
+  if (previous) {
+    if (previous.uploadFingerprint !== uploadFingerprint) {
+      throw new ServiceError('A different file already uses this upload identifier', 'SAFETY_ATTACHMENT_INVALID');
+    }
+    return { id: previous._id.toString(), size: previous.size };
+  }
+
+  const session = await createSession();
+  const attachmentId = new mongoose.Types.ObjectId();
+  try {
+    await session.withTransaction(async () => {
+      const updated = await SafetyCheckIn.findOneAndUpdate(
+        {
+          _id: checkInId,
+          ownerId,
+          $expr: {
+            $and: [
+              { $lt: [{ $ifNull: ['$attachmentCount', 0] }, MAX_ATTACHMENTS] },
+              { $lte: [{ $add: [{ $ifNull: ['$attachmentBytes', 0] }, bytes.length] }, MAX_TOTAL_ATTACHMENT_BYTES] },
+            ],
+          },
+        },
+        { $inc: { attachmentCount: 1, attachmentBytes: bytes.length } },
+        { returnDocument: 'after', session },
+      );
+      if (!updated) throw new ServiceError('The attachment limit has been reached', 'SAFETY_ATTACHMENT_LIMIT');
+      await revokeReleaseAfterContentChange(updated, session, new Date(), 'attachment-added');
+      const context = (field) => attachmentContext(checkInId, attachmentId.toString(), field);
+      await SafetyCheckInAttachment.create([{
+        _id: attachmentId,
+        checkInId,
+        uploadId,
+        uploadFingerprint,
+        metadataEncrypted: encryptScopedSecret(JSON.stringify({ name: safeName, contentType }), context('metadata')),
+        payloadEncrypted: encryptScopedBytes(bytes, context('content')),
+        size: bytes.length,
+      }], { session });
+      await auditSafety('safety-check-in.attachment-added', ownerId, session);
+    });
+  } finally { await session.endSession(); }
+  return { id: attachmentId.toString(), size: bytes.length };
+};
+
+const removeSafetyCheckInAttachmentService = async (ownerId, attachmentId) => {
+  validOwner(ownerId);
+  if (!mongoose.isObjectIdOrHexString(attachmentId)) throw new ServiceError('Attachment not found', 'SAFETY_ATTACHMENT_NOT_FOUND');
+  const session = await createSession();
+  try {
+    await session.withTransaction(async () => {
+      const checkIn = await SafetyCheckIn.findOne({ ownerId }).session(session);
+      if (!checkIn) throw new ServiceError('Check-in not found', 'SAFETY_CHECK_IN_NOT_FOUND');
+      const attachment = await SafetyCheckInAttachment.findOne({ _id: attachmentId, checkInId: checkIn._id }).session(session);
+      if (!attachment) throw new ServiceError('Attachment not found', 'SAFETY_ATTACHMENT_NOT_FOUND');
+      checkIn.attachmentCount = Math.max(0, (checkIn.attachmentCount || 0) - 1);
+      checkIn.attachmentBytes = Math.max(0, (checkIn.attachmentBytes || 0) - attachment.size);
+      const released = await revokeReleaseAfterContentChange(checkIn, session, new Date(), 'attachment-removed');
+      if (!released) await checkIn.save({ session });
+      await attachment.deleteOne({ session });
+      await auditSafety('safety-check-in.attachment-removed', ownerId, session);
+    });
+  } finally { await session.endSession(); }
+};
+
+const getSafetyReleaseContext = async (rawToken) => {
   const now = new Date();
-  if (typeof rawToken !== 'string' || rawToken.length < 40) throw new ServiceError('This instructions link is invalid or expired', 'SAFETY_RELEASE_UNAVAILABLE');
-  const token = await SafetyReleaseToken.findOne({ tokenHash: hashToken(rawToken), expiresAt: { $gt: now }, revokedAt: null }).lean();
+  if (typeof rawToken !== 'string' || rawToken.length < 40) {
+    throw new ServiceError('This instructions link is invalid or expired', 'SAFETY_RELEASE_UNAVAILABLE');
+  }
+  const token = await SafetyReleaseToken.findOne({
+    tokenHash: hashToken(rawToken),
+    expiresAt: { $gt: now },
+    revokedAt: null,
+  }).lean();
   if (!token) throw new ServiceError('This instructions link is invalid or expired', 'SAFETY_RELEASE_UNAVAILABLE');
-  const checkIn = await SafetyCheckIn.findOne({ _id: token.checkInId, status: 'released', releaseCycleId: token.cycleId }).select('+instructionsEncrypted').lean();
+  const checkIn = await SafetyCheckIn.findOne({ _id: token.checkInId, status: 'released', releaseCycleId: token.cycleId })
+    .select('+instructionsEncrypted').lean();
   if (!checkIn || !checkIn.contacts.some((contact) => contact._id.toString() === token.contactId.toString() && contact.confirmedAt)) {
     throw new ServiceError('This instructions link is invalid or expired', 'SAFETY_RELEASE_UNAVAILABLE');
   }
+  return { token, checkIn };
+};
+
+const downloadSafetyCheckInAttachmentService = async (rawToken, attachmentId) => {
+  if (!mongoose.isObjectIdOrHexString(attachmentId)) {
+    throw new ServiceError('This attachment is no longer available', 'SAFETY_ATTACHMENT_UNAVAILABLE');
+  }
+  const { token } = await getSafetyReleaseContext(rawToken);
+  const attachment = await SafetyCheckInAttachment.findOne({ _id: attachmentId, checkInId: token.checkInId }).lean();
+  if (!attachment) throw new ServiceError('This attachment is no longer available', 'SAFETY_ATTACHMENT_UNAVAILABLE');
+  try {
+    const context = (field) => attachmentContext(token.checkInId.toString(), attachment._id.toString(), field);
+    const metadata = JSON.parse(decryptScopedSecret(attachment.metadataEncrypted, context('metadata')));
+    if (!['application/pdf', 'image/png', 'image/jpeg'].includes(metadata.contentType)) throw new Error('Unsupported file type');
+    return { name: metadata.name, contentType: metadata.contentType, bytes: decryptScopedBytes(attachment.payloadEncrypted, context('content')) };
+  } catch {
+    throw new ServiceError('This attachment could not be opened', 'SAFETY_ATTACHMENT_UNAVAILABLE');
+  }
+};
+
+const redeemSafetyReleaseService = async (rawToken) => {
+  const { token, checkIn } = await getSafetyReleaseContext(rawToken);
   const owner = await User.findById(checkIn.ownerId).select('name').lean();
   let instructions;
   try { instructions = decryptHandoff(checkIn.instructionsEncrypted); }
   catch { throw new ServiceError('The instructions could not be opened', 'SAFETY_RELEASE_UNAVAILABLE'); }
+  const attachments = await getSafetyAttachmentSummaries(checkIn._id);
   await auditSafety('safety-check-in.instructions-opened');
   return {
     ownerName: owner?.name || null,
     title: checkIn.instructionsTitle,
     instructions,
+    attachments,
     expiresAt: token.expiresAt,
   };
 };
@@ -661,6 +812,9 @@ export {
   pauseSafetyCheckInService,
   resumeSafetyCheckInService,
   redeemSafetyReleaseService,
+  uploadSafetyCheckInAttachmentService,
+  removeSafetyCheckInAttachmentService,
+  downloadSafetyCheckInAttachmentService,
   processDueSafetyCheckIns,
   startSafetyCheckInWorker,
   stopSafetyCheckInWorker,

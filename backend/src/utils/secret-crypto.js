@@ -110,6 +110,13 @@ const uploadFingerprintKey = () => Buffer.from(crypto.hkdfSync(
   Buffer.from('attachment retry fingerprint', 'utf8'),
   32,
 ));
+const safetyUploadFingerprintKey = () => Buffer.from(crypto.hkdfSync(
+  'sha256',
+  getKey(),
+  Buffer.from('RelayVault handoff key separation v1', 'utf8'),
+  Buffer.from('safety attachment retry fingerprint', 'utf8'),
+  32,
+));
 
 export const recipientAudienceHash = (email) =>
   crypto.createHmac('sha256', audienceKey())
@@ -119,5 +126,11 @@ export const recipientAudienceHash = (email) =>
 export const attachmentUploadFingerprint = (handoffId, uploadId, sectionId, name, contentType, bytes) =>
   crypto.createHmac('sha256', uploadFingerprintKey())
     .update('handoff:' + handoffId + ':upload:' + uploadId + ':section:' + sectionId + ':name:' + name + ':type:' + contentType + '\0', 'utf8')
+    .update(bytes)
+    .digest('base64url');
+
+export const safetyAttachmentUploadFingerprint = (checkInId, uploadId, name, contentType, bytes) =>
+  crypto.createHmac('sha256', safetyUploadFingerprintKey())
+    .update('safety-check-in:' + checkInId + ':upload:' + uploadId + ':name:' + name + ':type:' + contentType + '\0', 'utf8')
     .update(bytes)
     .digest('base64url');

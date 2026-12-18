@@ -343,7 +343,7 @@ export const HandoffEditorPage = ({
               <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
                 <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Confirmed contacts receive one shared set after reminders and a grace period.</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">Confirmed contacts receive the same instructions and files after reminders and a grace period.</span>
               </span>
             </label>
           </div>

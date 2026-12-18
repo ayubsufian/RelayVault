@@ -88,6 +88,13 @@ export interface SafetyContact {
   createdAt: string;
 }
 
+export interface SafetyAttachment {
+  id: string;
+  name: string;
+  contentType: 'application/pdf' | 'image/png' | 'image/jpeg';
+  size: number;
+}
+
 export interface SafetyCheckIn {
   id: string;
   cadence: 'daily' | 'weekly';
@@ -98,6 +105,9 @@ export interface SafetyCheckIn {
   reminderIntervalHours: number;
   instructionsTitle: string;
   instructions: string;
+  attachmentCount: number;
+  attachmentBytes: number;
+  attachments: SafetyAttachment[];
   contacts: SafetyContact[];
   status: SafetyCheckInStatus;
   nextCheckInAt: string | null;
@@ -117,5 +127,6 @@ export interface SafetyRelease {
   ownerName: string | null;
   title: string;
   instructions: string;
+  attachments: SafetyAttachment[];
   expiresAt: string;
 }
