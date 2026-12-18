@@ -482,7 +482,7 @@ export const SafetyCheckInManager = ({
       <section aria-labelledby="scheduled-attachments-heading" className="mt-7 max-w-3xl border-t border-line pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="scheduled-attachments-heading" className="font-display text-2xl text-ink">Attachments</h3>
-          <p aria-live="polite" className="text-sm tabular-nums text-muted">{attachmentFileCount} of {MAX_SAFETY_ATTACHMENTS} files · {attachmentTotalMegabytes} of 20 MB</p>
+          <p aria-live="polite" className="text-sm tabular-nums text-muted">{attachmentFileCount} of {MAX_SAFETY_ATTACHMENTS} files · {attachmentTotalMegabytes} MB of 20 MB</p>
         </div>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Optional. Every confirmed contact can view or download these files when instructions are released. Files are encrypted before storage.</p>
         {checkIn?.status === 'released' && <p className="mt-2 max-w-2xl border-l-2 border-seal pl-3 text-sm leading-5 text-muted">Adding or removing a file revokes active release links.</p>}
@@ -513,7 +513,7 @@ export const SafetyCheckInManager = ({
             onChange={(event) => { addAttachments(event.currentTarget.files); event.currentTarget.value = ''; }}
             className="min-h-11 rounded-control border border-line bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
           />
-          <p id="scheduled-attachments-help" className="text-sm leading-5 text-muted">PDF, PNG, or JPEG; up to 5 MB each and 20 MB total. New files upload when you save the schedule.</p>
+          <p id="scheduled-attachments-help" className="text-sm leading-5 text-muted">PDF, PNG, or JPEG; up to 5 MB per file. New files upload when you save the schedule.</p>
           {attachmentSelectionError && <p id="scheduled-attachments-error" role="alert" className="text-sm leading-5 text-berry">{attachmentSelectionError}</p>}
           {(checkIn?.attachmentCount || 0) + pendingAttachments.length >= MAX_SAFETY_ATTACHMENTS && <p className="text-sm text-muted">Remove a file before adding another.</p>}
         </div>
