@@ -416,6 +416,9 @@ export const SafetyCheckInManager = ({
       : '';
   const recentAuthRequired = actionError instanceof ApiError && actionError.code === 'RECENT_AUTH_REQUIRED';
   const checkInStatus = checkIn ? getCheckInStatusBadgeDetails(checkIn) : null;
+  const attachmentFileCount = (checkIn?.attachmentCount || 0) + pendingAttachments.length;
+  const attachmentTotalBytes = (checkIn?.attachmentBytes || 0) + pendingAttachments.reduce((total, item) => total + item.file.size, 0);
+  const attachmentTotalMegabytes = attachmentTotalBytes === 0 ? '0' : (attachmentTotalBytes / 1024 / 1024).toFixed(1);
 
   if (loading) return <section id="scheduled-instructions" aria-labelledby="scheduled-instructions-heading" className="border-t border-line pt-8"><h2 id="scheduled-instructions-heading" className="font-display text-2xl text-ink">Check-in schedule</h2><LoadingState label="Loading check-in schedule" /></section>;
   if (loadError) return (
@@ -433,7 +436,8 @@ export const SafetyCheckInManager = ({
         <p className="mt-1 text-sm leading-6 text-muted">Choose when to check in and how long contacts should wait.</p>
       </div>
       <div className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
-        <p><strong className="font-semibold text-ink">A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency.</strong> RelayVault is not an emergency-response service.</p>
+        <p><strong className="font-semibold text-ink">A missed check-in prompts contacts to check on you; it does not confirm an emergency.</strong> RelayVault is not an emergency service.</p>
+        {!checkIn && <p className="mt-2">The schedule starts after at least one trusted contact confirms their email.</p>}
       </div>
 
       {notice && <div className="mt-4"><Notice tone="success">{notice}</Notice></div>}
@@ -475,23 +479,20 @@ export const SafetyCheckInManager = ({
         </Notice>
       </div>}
 
-      {!checkIn && <p className="mt-5 max-w-3xl border-l-2 border-relay pl-4 text-sm leading-6 text-muted">
-        Check-ins remain inactive until at least one trusted contact confirms their email.
-      </p>}
-
       <section aria-labelledby="scheduled-attachments-heading" className="mt-7 max-w-3xl border-t border-line pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="scheduled-attachments-heading" className="font-display text-2xl text-ink">Attachments</h3>
-          <p className="text-sm tabular-nums text-muted">{checkIn?.attachmentCount || 0} of {MAX_SAFETY_ATTACHMENTS} files · {((checkIn?.attachmentBytes || 0) / 1024 / 1024).toFixed(2)} of 20 MB</p>
+          <p aria-live="polite" className="text-sm tabular-nums text-muted">{attachmentFileCount} of {MAX_SAFETY_ATTACHMENTS} files · {attachmentTotalMegabytes} of 20 MB</p>
         </div>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Optional. Add PDF, PNG, or JPEG files to the shared instructions. Every confirmed contact can view and download them while their release link is active. Files are encrypted before storage; up to 5 MB each and 20 MB total.</p>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Optional. Every confirmed contact can view or download these files when instructions are released. Files are encrypted before storage.</p>
+        {checkIn?.status === 'released' && <p className="mt-2 max-w-2xl border-l-2 border-seal pl-3 text-sm leading-5 text-muted">Adding or removing a file revokes active release links.</p>}
         {(checkIn?.attachments.length || pendingAttachments.length) > 0 && <ul className="mt-4 grid max-w-2xl gap-2" aria-label="Scheduled instruction attachments">
           {checkIn?.attachments.map((attachment) => <li key={attachment.id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-seal pl-3 text-sm">
             <span className="min-w-0 break-all text-ink">{attachment.name} <span className="text-muted">({(attachment.size / 1024 / 1024).toFixed(2)} MB)</span></span>
             <Button type="button" size="small" tone="quiet" aria-label={'Remove ' + attachment.name} disabled={Boolean(busy)} onClick={() => void removeAttachment(attachment)}>Remove</Button>
           </li>)}
           {pendingAttachments.map(({ id, file }) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-relay pl-3 text-sm">
-            <span className="min-w-0 break-all text-ink">{file.name} <span className="text-muted">({(file.size / 1024 / 1024).toFixed(2)} MB · not saved)</span></span>
+            <span className="min-w-0 break-all text-ink">{file.name} <span className="text-muted">({(file.size / 1024 / 1024).toFixed(2)} MB · pending upload)</span></span>
             <Button type="button" size="small" tone="quiet" aria-label={'Remove ' + file.name} disabled={Boolean(busy)} onClick={() => {
               setPendingAttachments((current) => current.filter((item) => item.id !== id));
               setAttachmentErrors((current) => { const next = { ...current }; delete next[id]; return next; });
@@ -507,10 +508,13 @@ export const SafetyCheckInManager = ({
             multiple
             accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
             disabled={Boolean(busy) || (checkIn?.attachmentCount || 0) + pendingAttachments.length >= MAX_SAFETY_ATTACHMENTS}
+            aria-describedby={attachmentSelectionError ? 'scheduled-attachments-help scheduled-attachments-error' : 'scheduled-attachments-help'}
+            aria-invalid={Boolean(attachmentSelectionError)}
             onChange={(event) => { addAttachments(event.currentTarget.files); event.currentTarget.value = ''; }}
             className="min-h-11 rounded-control border border-line bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
           />
-          {attachmentSelectionError && <p role="alert" className="text-sm leading-5 text-berry">{attachmentSelectionError}</p>}
+          <p id="scheduled-attachments-help" className="text-sm leading-5 text-muted">PDF, PNG, or JPEG; up to 5 MB each and 20 MB total. New files upload when you save the schedule.</p>
+          {attachmentSelectionError && <p id="scheduled-attachments-error" role="alert" className="text-sm leading-5 text-berry">{attachmentSelectionError}</p>}
           {(checkIn?.attachmentCount || 0) + pendingAttachments.length >= MAX_SAFETY_ATTACHMENTS && <p className="text-sm text-muted">Remove a file before adding another.</p>}
         </div>
       </section>
@@ -618,7 +622,7 @@ export const SafetyCheckInManager = ({
               <div className="grid w-full justify-items-start gap-2 sm:w-fit sm:justify-items-end">
                 {!checkIn && <p className="max-w-xs text-sm leading-5 text-muted sm:text-right">We’ll email each contact a confirmation link.</p>}
                 <Button type="submit" className="w-full sm:w-fit" disabled={Boolean(busy)}>
-                  {busy === '/safety-check-ins' ? 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule'}
+                  {busy === '/safety-check-ins' ? pendingAttachments.length ? 'Saving schedule and files…' : 'Saving schedule…' : busy === 'contact' ? 'Sending confirmations…' : checkIn ? 'Save schedule' : 'Create schedule'}
                 </Button>
               </div>
             </div>

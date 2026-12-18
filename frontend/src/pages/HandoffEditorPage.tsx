@@ -367,6 +367,7 @@ export const HandoffEditorPage = ({
               }}
               maxLength={120}
               required
+              hint="Up to 120 characters."
               form={selectedKind === 'check-in' ? scheduledInstructionFormId : undefined}
               disabled={Boolean(savedPacketDraft)}
               autoFocus
@@ -383,7 +384,7 @@ export const HandoffEditorPage = ({
               maxLength={20_000}
               required
               form={scheduledInstructionFormId}
-              hint="Your instructions are encrypted while stored."
+              hint="Up to 20,000 characters. Encrypted while stored."
               error={sharedErrors.instructions}
             />}
           </div>
@@ -392,7 +393,7 @@ export const HandoffEditorPage = ({
         {selectedKind === 'check-in' && !scheduleLookupPending && hasExistingCheckIn === false && <section aria-labelledby="initial-contacts-heading" className="mt-6 max-w-4xl">
           <div className="max-w-2xl">
             <h2 id="initial-contacts-heading" className="font-display text-2xl text-ink">Trusted contacts</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">Confirmed contacts receive an alert and a time-limited link to your instructions.</p>
+            <p className="mt-1 text-sm leading-6 text-muted">Contacts must confirm their email before they can receive alerts and instructions.</p>
           </div>
           <div className="mt-4 max-w-2xl">
             <RecipientEmailField
