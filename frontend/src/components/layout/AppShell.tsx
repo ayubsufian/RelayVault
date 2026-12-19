@@ -75,21 +75,29 @@ export const AppShell = ({
             {navigation}
           </nav>
           <div className="mt-auto border-t border-line pt-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <ProfilePicture className="h-10 w-10 text-sm" name={user?.name} version={user?.profilePictureVersion} />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
-                <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <ProfilePicture className="h-10 w-10 shrink-0 text-sm" name={user?.name} version={user?.profilePictureVersion} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
+                  <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
+                </div>
               </div>
+              <Button
+                tone="quiet"
+                size="icon"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={() => void logout()}
+                className="shrink-0 text-muted hover:bg-paper hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                  <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+                  <path d="m10 17 5-5-5-5" />
+                  <path d="M15 12H3" />
+                </svg>
+              </Button>
             </div>
-            <Button
-              tone="quiet"
-              size="small"
-              onClick={() => void logout()}
-              className="mt-4 w-full justify-start text-left text-muted hover:bg-paper hover:text-ink"
-            >
-              Sign out
-            </Button>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
