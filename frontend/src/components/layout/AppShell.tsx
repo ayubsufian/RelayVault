@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Brand } from './Brand';
 import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
 import { Button } from '../form/Button';
 import { ProfilePicture } from './ProfilePicture';
 
-const navItem = (active: boolean) =>
+const navItem = (active: boolean, collapsed: boolean) =>
   [
-    'flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay',
+    'flex min-h-11 items-center rounded-control text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay',
+    collapsed ? 'justify-center px-0' : 'gap-3 px-3',
     active ? 'bg-relay-pale text-relay-deep' : 'text-muted hover:bg-paper hover:text-ink',
   ].join(' ');
 
@@ -20,11 +21,27 @@ export const AppShell = ({
 }) => {
   const session = useSession();
   const user = session.user;
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem('relayvault.sidebar.collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('relayvault.sidebar.collapsed', String(sidebarCollapsed));
+    } catch {
+      // Keep the sidebar usable when browser storage is unavailable.
+    }
+  }, [sidebarCollapsed]);
+
   const logout = async () => {
     await session.signOut();
     navigate('/login', true);
   };
-  const navigation = (
+  const navigation = (collapsed = false) => (
     <>
       <a
         href="/app"
@@ -33,11 +50,15 @@ export const AppShell = ({
           event.preventDefault();
           navigate('/app');
         }}
-        className={navItem(section === 'instructions')}
+        className={navItem(section === 'instructions', collapsed)}
         aria-current={section === 'instructions' ? 'page' : undefined}
+        title={collapsed ? 'Instructions' : undefined}
       >
-        <span aria-hidden="true">◫</span>
-        Instructions
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0">
+          <path d="M5 4.75h14a1.25 1.25 0 0 1 1.25 1.25v12A1.25 1.25 0 0 1 19 19.25H5A1.25 1.25 0 0 1 3.75 18V6A1.25 1.25 0 0 1 5 4.75Z" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg>
+        <span className={collapsed ? 'sr-only' : undefined}>Instructions</span>
       </a>
       <a
         href="/app/account"
@@ -46,11 +67,15 @@ export const AppShell = ({
           event.preventDefault();
           navigate('/app/account');
         }}
-        className={navItem(section === 'account')}
+        className={navItem(section === 'account', collapsed)}
         aria-current={section === 'account' ? 'page' : undefined}
+        title={collapsed ? 'Account' : undefined}
       >
-        <span aria-hidden="true">⌂</span>
-        Account
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0">
+          <circle cx="12" cy="8" r="3.25" />
+          <path d="M5.5 19a6.5 6.5 0 0 1 13 0" />
+        </svg>
+        <span className={collapsed ? 'sr-only' : undefined}>Account</span>
       </a>
     </>
   );
@@ -69,16 +94,53 @@ export const AppShell = ({
         </Button>
       </header>
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 md:flex">
-          <Brand />
-          <nav aria-label="Main navigation" className="mt-12 grid gap-1.5">
-            {navigation}
+        <aside
+          className={[
+            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-white py-6 transition-[width,padding] duration-200 motion-reduce:transition-none md:flex',
+            sidebarCollapsed ? 'w-20 px-2' : 'w-60 px-4',
+          ].join(' ')}
+        >
+          <div className={[
+            'flex gap-2',
+            sidebarCollapsed ? 'flex-col items-center' : 'items-center justify-between',
+          ].join(' ')}>
+            <Brand compact={sidebarCollapsed} />
+            <Button
+              tone="quiet"
+              size="icon"
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="app-sidebar-navigation"
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              className="shrink-0 text-muted hover:bg-paper hover:text-ink"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                {sidebarCollapsed ? <path d="m9 5 7 7-7 7" /> : <path d="m15 5-7 7 7 7" />}
+              </svg>
+            </Button>
+          </div>
+          <nav
+            id="app-sidebar-navigation"
+            aria-label="Main navigation"
+            className={['grid gap-1.5', sidebarCollapsed ? 'mt-8' : 'mt-12'].join(' ')}
+          >
+            {navigation(sidebarCollapsed)}
           </nav>
-          <div className="mt-auto border-t border-line pt-5">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className={[
+            'mt-auto border-t border-line pt-5',
+            sidebarCollapsed ? 'flex flex-col items-center gap-2' : '',
+          ].join(' ')}>
+            <div className={[
+              'flex min-w-0',
+              sidebarCollapsed ? 'flex-col items-center gap-2' : 'items-center gap-2',
+            ].join(' ')}>
+              <div className={[
+                'flex min-w-0',
+                sidebarCollapsed ? 'flex-col items-center' : 'flex-1 items-center gap-3',
+              ].join(' ')}>
                 <ProfilePicture className="h-10 w-10 shrink-0 text-sm" name={user?.name} version={user?.profilePictureVersion} />
-                <div className="min-w-0">
+                <div className={sidebarCollapsed ? 'sr-only' : 'min-w-0'}>
                   <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
                   <p className="mt-1 truncate text-xs text-muted">{user?.email}</p>
                 </div>
@@ -110,7 +172,7 @@ export const AppShell = ({
         aria-label="Main navigation"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-1 border-t border-line bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
-        {navigation}
+        {navigation()}
       </nav>
     </div>
   );
