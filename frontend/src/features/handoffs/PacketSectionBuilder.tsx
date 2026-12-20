@@ -145,7 +145,7 @@ export const PacketSectionBuilder = ({
                   value={section.category}
                   disabled={uploadsLocked}
                   onChange={(event) => update(section.key, { category: event.target.value as PacketSectionCategory })}
-                  className="min-h-11 rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
+                  className="min-h-11 rounded-control border border-line bg-surface px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
                 >
                   {packetCategories.map((category) => (
                     <option key={category.value} value={category.value}>{category.label}</option>
@@ -213,7 +213,7 @@ export const PacketSectionBuilder = ({
                   addFiles(section, event.currentTarget.files);
                   event.currentTarget.value = '';
                 }}
-                className="min-h-11 max-w-xl rounded-control border border-line bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
+                className="min-h-11 max-w-xl rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
               />
               {section.files.length > 0 && (
                 <ul className="grid gap-2">

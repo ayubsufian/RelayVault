@@ -8,10 +8,10 @@ const toneClasses: Record<StatusBadgeTone, string> = {
   warning: 'border-seal/50 bg-seal-pale text-ink',
   error: 'border-berry/30 bg-berry-pale text-berry-deep',
   viewed: blueStatusClasses,
-  setup: 'border-orange-300 bg-orange-50 text-orange-950',
+  setup: 'border-seal/50 bg-seal-pale text-ink',
   pending: blueStatusClasses,
-  released: 'border-violet-300 bg-violet-50 text-violet-950',
-  paused: 'border-slate-300 bg-slate-100 text-slate-800',
+  released: 'border-status-viewed/35 bg-status-viewed-pale text-status-viewed-deep',
+  paused: 'border-line bg-paper text-muted',
 };
 
 export const StatusBadge = ({ label, tone, role }: { label: string; tone: StatusBadgeTone; role?: 'status' }) => (

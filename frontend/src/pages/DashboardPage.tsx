@@ -139,7 +139,7 @@ const routineRecipients = (checkIn: SafetyCheckIn | null) => checkIn
   : '—';
 
 export const EmptyDashboardState = () => (
-  <section className="grid min-h-[320px] place-items-center border border-dashed border-line bg-white px-5 py-12 text-center">
+  <section className="grid min-h-[320px] place-items-center border border-dashed border-line bg-surface px-5 py-12 text-center">
     <div className="max-w-md">
       <h2 className="font-display text-2xl text-ink">No instructions yet</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Prepare instructions to share directly or release after a missed check-in.</p>
@@ -319,7 +319,7 @@ export const DashboardPage = () => {
               <col className="w-[17%]" />
               <col className="w-[18%]" />
             </colgroup>
-            <thead className="bg-white text-sm leading-5 text-ink">
+            <thead className="bg-surface text-sm leading-5 text-ink">
               <tr className="border-b border-line">
                 <SortableColumnHeader label="Title" column="title" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
                 <th scope="col" className="px-4 py-3 align-middle text-left font-semibold">

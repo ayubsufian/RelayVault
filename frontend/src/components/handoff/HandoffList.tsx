@@ -105,7 +105,7 @@ export const HandoffList = ({
   <div role="region" aria-label="Handoff list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
     <table className="w-full min-w-[62rem] border-collapse text-left">
       <caption className="sr-only">Your handoffs</caption>
-      <thead className="bg-white text-sm leading-5 text-ink">
+      <thead className="bg-surface text-sm leading-5 text-ink">
         <tr className="border-b border-line">
           <SortableHeader label="Title" sortKey="title" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
           <SortableHeader label="Recipients" sortKey="recipients" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} alignCenter />
@@ -138,12 +138,12 @@ export const HandoffList = ({
                     type="button"
                     aria-pressed={allStatusesSelected}
                     onClick={onClearStatuses}
-                    className={'inline-flex min-h-9 items-center rounded-control border px-3 text-sm font-medium leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (allStatusesSelected ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-ink hover:bg-paper')}
+                    className={'inline-flex min-h-9 items-center rounded-control border px-3 text-sm font-medium leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay ' + (allStatusesSelected ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-surface text-ink hover:bg-paper')}
                   >
                     All
                   </button>
                   {statusOptions.map((option) => (
-                    <label key={option.value} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-white px-3 text-sm font-medium leading-5 text-ink hover:bg-paper">
+                    <label key={option.value} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium leading-5 text-ink hover:bg-paper">
                       <input
                         type="checkbox"
                         checked={statusFilters.includes(option.value)}

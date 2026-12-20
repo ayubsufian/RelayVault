@@ -32,7 +32,7 @@ const openedStatus = {
 
 const neutralStatus = (label: string) => ({
   label,
-  className: 'border-line bg-white text-muted',
+  className: 'border-line bg-surface text-muted',
 });
 
 export const DeliveryStatus = ({

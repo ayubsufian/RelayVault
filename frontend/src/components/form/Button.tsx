@@ -6,10 +6,10 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const tones = {
-  primary: 'bg-relay text-white hover:bg-relay-deep',
-  secondary: 'border border-line bg-white text-ink hover:bg-paper',
+  primary: 'bg-relay-action text-white hover:bg-relay-hover',
+  secondary: 'border border-line bg-surface text-ink hover:bg-paper',
   quiet: 'bg-transparent text-ink hover:bg-paper',
-  danger: 'bg-berry text-white hover:bg-berry-deep',
+  danger: 'bg-berry-action text-white hover:bg-berry-hover',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({

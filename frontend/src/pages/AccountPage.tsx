@@ -568,7 +568,7 @@ export const AccountPage = () => {
             Store them somewhere private. RelayVault won’t show them again.
           </Notice>
           <ul className="mt-5 grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-3">
-            {recoveryCodes.map((code) => <li key={code} className="break-all border border-line bg-white px-3 py-2">{code}</li>)}
+            {recoveryCodes.map((code) => <li key={code} className="break-all border border-line bg-surface px-3 py-2">{code}</li>)}
           </ul>
           <Button className="mt-5" onClick={() => void continueToSignInAfterRecoveryCodes()}>
             Continue to sign in
@@ -595,7 +595,7 @@ export const AccountPage = () => {
             <p className="text-sm font-semibold text-ink">Profile picture</p>
             <p className="text-sm text-muted">JPEG, PNG, or WebP, up to 5 MB. Images are cropped square.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-control border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-control border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay">
                 Choose photo
                 <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile picture" onChange={selectProfilePicture} disabled={profilePictureBusy} />
               </label>
@@ -659,7 +659,7 @@ export const AccountPage = () => {
             </div>
           )}
           {pendingEmail ? (
-            <div className="mt-4 border border-line bg-white p-4" role="status" aria-live="polite">
+            <div className="mt-4 border border-line bg-surface p-4" role="status" aria-live="polite">
               <h4 className="text-sm font-semibold text-ink">Confirmation pending</h4>
               <p className="mt-1 text-sm leading-6 text-muted">Check <strong className="break-all text-ink">{pendingEmail}</strong> for the confirmation link. It expires in 30 minutes.</p>
               <Button tone="secondary" size="small" className="mt-3" onClick={() => void cancelEmailChange()} disabled={emailChangeBusy}>{emailChangeBusy ? 'Canceling…' : 'Cancel request'}</Button>

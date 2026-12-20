@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ErrorBoundary } from './providers/ErrorBoundary';
 import { SessionProvider, useSession } from './providers/SessionProvider';
+import { ThemeProvider } from './providers/ThemeProvider';
 import { useRoute, navigate } from './routes';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { Button } from '../components/form/Button';
@@ -87,7 +88,7 @@ const AppContent = () => {
     default:
       return (
         <main className="grid min-h-screen place-items-center bg-paper px-5">
-          <section className="max-w-md border border-line bg-white p-8">
+          <section className="max-w-md border border-line bg-surface p-8">
             <h1 className="font-display text-3xl text-ink">We could not find that page</h1>
             <p className="mt-3 text-sm leading-6 text-muted">Return to your instructions to continue.</p>
             <Button
@@ -105,8 +106,10 @@ const AppContent = () => {
 
 export const App = () => (
   <ErrorBoundary>
-    <SessionProvider>
-      <AppContent />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <AppContent />
+      </SessionProvider>
+    </ThemeProvider>
   </ErrorBoundary>
 );

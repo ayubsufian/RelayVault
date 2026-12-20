@@ -12,7 +12,7 @@ export const Notice = ({
   requestId?: string;
 }) => {
   const styles = {
-    info: 'border-line bg-white text-ink',
+    info: 'border-line bg-surface text-ink',
     success: 'border-relay/35 bg-relay-pale text-ink',
     warning: 'border-seal/50 bg-seal-pale text-ink',
     error: 'border-berry/45 bg-berry-pale text-ink',

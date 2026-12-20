@@ -236,7 +236,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
             event.preventDefault();
             navigate('/app');
           }}
-          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-white hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
+          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
         >
           <span aria-hidden="true">←</span>
           <span>Your instructions</span>

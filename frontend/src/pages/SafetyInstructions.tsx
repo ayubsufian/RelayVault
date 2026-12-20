@@ -14,6 +14,7 @@ import { navigate } from '../lib/navigation';
 import type { SafetyAttachment, SafetyCheckIn, SafetyRelease } from '../types';
 import type { InstructionDraft } from '../features/instructions/types';
 import { AttachmentActionIcon } from '../features/handoffs/AttachmentActionIcon';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
 
 type ScheduleForm = {
   cadence: 'daily' | 'weekly';
@@ -125,7 +126,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
           return (
             <li key={step.title} aria-current={current ? 'step' : undefined} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
               {index < steps.length - 1 && <span aria-hidden="true" className={'absolute left-[0.57rem] top-5 h-full w-px ' + (complete ? 'bg-relay/55' : 'bg-line')} />}
-              <span aria-hidden="true" className={'relative mt-0.5 grid h-5 w-5 place-items-center rounded-full border text-[0.65rem] ' + (current ? 'border-relay bg-relay text-white' : complete ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-white text-muted')}>
+              <span aria-hidden="true" className={'relative mt-0.5 grid h-5 w-5 place-items-center rounded-full border text-[0.65rem] ' + (current ? 'border-relay bg-relay-action text-white' : complete ? 'border-relay bg-relay-pale text-relay-deep' : 'border-line bg-surface text-muted')}>
                 {complete ? '✓' : index + 1}
               </span>
               <div>
@@ -140,7 +141,7 @@ const Timeline = ({ checkIn }: { checkIn: SafetyCheckIn }) => {
   );
 };
 
-const selectClass = 'min-h-11 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
+const selectClass = 'min-h-11 w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay';
 
 export const SafetyCheckInManager = ({
   prepareScheduledDraft,
@@ -537,7 +538,7 @@ export const SafetyCheckInManager = ({
             aria-describedby={attachmentSelectionError ? 'scheduled-attachments-help scheduled-attachments-error' : 'scheduled-attachments-help'}
             aria-invalid={Boolean(attachmentSelectionError)}
             onChange={(event) => { addAttachments(event.currentTarget.files); event.currentTarget.value = ''; }}
-            className="min-h-11 rounded-control border border-line bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
+            className="min-h-11 rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink file:mr-3 file:rounded-control file:border-0 file:bg-relay-pale file:px-3 file:py-1.5 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay disabled:bg-paper"
           />
           <p id="scheduled-attachments-help" className="text-sm leading-5 text-muted">PDF, PNG, or JPEG; up to 5 MB per file. New files upload when you save the schedule.</p>
           {attachmentSelectionError && <p id="scheduled-attachments-error" role="alert" className="text-sm leading-5 text-berry">{attachmentSelectionError}</p>}
@@ -714,7 +715,10 @@ export const SafetyCheckInManager = ({
 const PublicLayout = ({ children }: { children: ReactNode }) => (
   <main className="min-h-screen bg-paper px-4 py-8 sm:px-6 sm:py-12">
     <div className="mx-auto w-full max-w-2xl">
-      <Brand />
+      <header className="flex items-center justify-between">
+        <Brand />
+        <ThemeToggle />
+      </header>
       <div className="mt-8 border-t border-line pt-7">{children}</div>
     </div>
   </main>
@@ -914,7 +918,7 @@ export const SafetyReleasePage = ({ token }: { token: string }) => {
       <Notice tone="warning" title="Check on the person directly">A missed check-in isn’t proof of an emergency. RelayVault isn’t an emergency-response service.</Notice>
     </div>}
     {release ? (
-      <section className="mt-4 border border-line bg-white p-5 sm:p-7" aria-labelledby="released-title">
+      <section className="mt-4 border border-line bg-surface p-5 sm:p-7" aria-labelledby="released-title">
         <p className="text-sm text-muted">Shared by {release.ownerName || 'a RelayVault member'}</p>
         <h2 id="released-title" ref={releasedHeadingRef} tabIndex={-1} className="mt-1 break-words rounded-sm font-display text-2xl text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">{release.title}</h2>
         <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-ink">{release.instructions}</p>

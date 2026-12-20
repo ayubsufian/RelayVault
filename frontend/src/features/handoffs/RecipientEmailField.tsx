@@ -146,7 +146,7 @@ export const RecipientEmailField = ({
       </div>
       <div
         className={[
-          'flex min-h-12 flex-wrap items-center gap-2 rounded-control border bg-white px-3 py-2 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-relay',
+          'flex min-h-12 flex-wrap items-center gap-2 rounded-control border bg-surface px-3 py-2 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-relay',
           visibleError ? 'border-berry' : 'border-line',
         ].join(' ')}
       >
@@ -160,7 +160,7 @@ export const RecipientEmailField = ({
                     type="button"
                     aria-label={`Remove ${email}`}
                     onClick={() => removeAddress(email)}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-relay"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-relay"
                   >
                     <span aria-hidden="true">×</span>
                   </button>

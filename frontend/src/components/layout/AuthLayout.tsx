@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
+import { ThemeToggle } from './ThemeToggle';
 
 export const AuthLayout = ({
   children,
@@ -11,12 +12,16 @@ export const AuthLayout = ({
   introduction: string;
 }) => (
   <main className="min-h-screen bg-paper">
-    <header className="px-5 py-5 sm:px-9 lg:hidden">
+    <header className="flex items-center justify-between px-5 py-5 sm:px-9 lg:hidden">
       <Brand />
+      <ThemeToggle />
     </header>
     <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[minmax(300px,0.8fr)_minmax(500px,1.2fr)]">
-      <aside className="relative hidden flex-col overflow-hidden border-r border-line bg-white px-10 py-10 lg:flex xl:px-14">
-        <Brand />
+      <aside className="relative hidden flex-col overflow-hidden border-r border-line bg-surface px-10 py-10 lg:flex xl:px-14">
+        <div className="flex items-center justify-between gap-3">
+          <Brand />
+          <ThemeToggle />
+        </div>
         <div className="my-auto max-w-md py-16">
           <h1 className="font-display text-5xl leading-[1.1] tracking-tight text-ink xl:text-6xl">
             A note, held for the right moment.

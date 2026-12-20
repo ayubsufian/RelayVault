@@ -1,32 +1,77 @@
 :root {
+  color-scheme: light;
   --rv-ink: #18333a;
   --rv-paper: #f7f9f7;
+  --rv-surface: #ffffff;
   --rv-relay: #2e6b5d;
+  --rv-relay-action: #2e6b5d;
+  --rv-relay-hover: #26574a;
+  --rv-relay-content: #24594d;
   --rv-seal: #c8873a;
   --rv-status-viewed: #496f8a;
+  --rv-status-viewed-content: #3d5d74;
   --rv-line: #d9e2de;
   --rv-berry: #9a3f43;
+  --rv-berry-action: #9a3f43;
+  --rv-berry-hover: #81353a;
+  --rv-berry-content: #81353a;
+  --rv-muted: #5b7270;
+  --rv-relay-pale: color-mix(in srgb, var(--rv-relay-action) 10%, var(--rv-surface));
+  --rv-seal-pale: color-mix(in srgb, var(--rv-seal) 13%, var(--rv-surface));
+  --rv-status-viewed-pale: color-mix(in srgb, var(--rv-status-viewed) 10%, var(--rv-surface));
+  --rv-berry-pale: color-mix(in srgb, var(--rv-berry-action) 9%, var(--rv-surface));
+  --rv-dialog-shadow: 0 18px 48px rgb(24 51 58 / 18%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --rv-ink: #e4ece8;
+  --rv-paper: #111a1e;
+  --rv-surface: #1a2529;
+  --rv-relay: #8fcab7;
+  --rv-relay-action: #2e755d;
+  --rv-relay-hover: #245b49;
+  --rv-relay-content: #a4d9c7;
+  --rv-seal: #d7a35e;
+  --rv-status-viewed: #82a9c3;
+  --rv-status-viewed-content: #a8cce2;
+  --rv-line: #34444a;
+  --rv-berry: #f09a9d;
+  --rv-berry-action: #91434a;
+  --rv-berry-hover: #73333a;
+  --rv-berry-content: #f3aaad;
+  --rv-muted: #a9b8b5;
+  --rv-relay-pale: #1d342d;
+  --rv-seal-pale: #332a1d;
+  --rv-status-viewed-pale: #202f39;
+  --rv-berry-pale: #382428;
+  --rv-dialog-shadow: 0 18px 48px rgb(0 0 0 / 40%);
 }
 
 @theme {
   --color-ink: var(--rv-ink);
   --color-paper: var(--rv-paper);
+  --color-surface: var(--rv-surface);
   --color-relay: var(--rv-relay);
-  --color-relay-deep: color-mix(in srgb, var(--rv-relay) 84%, black);
-  --color-relay-pale: color-mix(in srgb, var(--rv-relay) 10%, white);
+  --color-relay-action: var(--rv-relay-action);
+  --color-relay-hover: var(--rv-relay-hover);
+  --color-relay-deep: var(--rv-relay-content);
+  --color-relay-pale: var(--rv-relay-pale);
   --color-seal: var(--rv-seal);
-  --color-seal-pale: color-mix(in srgb, var(--rv-seal) 13%, white);
+  --color-seal-pale: var(--rv-seal-pale);
   --color-status-viewed: var(--rv-status-viewed);
-  --color-status-viewed-deep: color-mix(in srgb, var(--rv-status-viewed) 84%, black);
-  --color-status-viewed-pale: color-mix(in srgb, var(--rv-status-viewed) 10%, white);
+  --color-status-viewed-deep: var(--rv-status-viewed-content);
+  --color-status-viewed-pale: var(--rv-status-viewed-pale);
   --color-line: var(--rv-line);
-  --color-muted: color-mix(in srgb, var(--rv-ink) 70%, white);
+  --color-muted: var(--rv-muted);
   --color-berry: var(--rv-berry);
-  --color-berry-deep: color-mix(in srgb, var(--rv-berry) 82%, black);
-  --color-berry-pale: color-mix(in srgb, var(--rv-berry) 9%, white);
+  --color-berry-action: var(--rv-berry-action);
+  --color-berry-hover: var(--rv-berry-hover);
+  --color-berry-deep: var(--rv-berry-content);
+  --color-berry-pale: var(--rv-berry-pale);
   --font-sans: Aptos, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-display: Charter, "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --radius-control: 0.375rem;
   --radius-panel: 0.625rem;
-  --shadow-dialog: 0 18px 48px rgb(24 51 58 / 18%);
+  --shadow-dialog: var(--rv-dialog-shadow);
 }

@@ -48,7 +48,7 @@ export const OpeningLimitField = ({
               onChange(structuredPacket && nextLimit === recipientCount ? null : nextLimit);
             }}
             aria-describedby={descriptionId + ' ' + totalId}
-            className="min-h-11 w-full appearance-none rounded-control border border-line bg-white py-2.5 pl-3 pr-9 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
+            className="min-h-11 w-full appearance-none rounded-control border border-line bg-surface py-2.5 pl-3 pr-9 text-center text-base tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-relay"
           >
             {Array.from({ length: recipientCount }, (_, index) => index + 1).map((count) => (
               <option key={count} value={count}>{count}</option>

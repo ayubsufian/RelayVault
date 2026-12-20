@@ -7,6 +7,7 @@ import { apiRequest } from '../lib/api/client';
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { packetCategories } from '../features/handoffs/PacketSectionBuilder';
 import { AttachmentActionIcon } from '../features/handoffs/AttachmentActionIcon';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
 import type { RedeemedHandoff } from '../types';
 
 type RedemptionState = 'ready' | 'loading' | 'success' | 'invalid' | 'unavailable' | 'open-error' | 'network-error';
@@ -191,11 +192,14 @@ export const RedemptionPage = ({ token }: { token: string }) => {
   if (state === 'success' && handoff) {
     return (
       <main className="min-h-screen bg-paper px-4 py-8 sm:px-8 sm:py-12">
-        <article className="mx-auto max-w-3xl border border-line bg-white p-5 sm:p-9">
-          <div className="flex items-center gap-3 border-b border-line pb-5">
-            <p className="text-sm font-semibold text-relay">RelayVault</p>
-            <span className="h-4 w-px bg-line" aria-hidden="true" />
-            <p className="text-sm text-muted">One-time link used</p>
+        <article className="mx-auto max-w-3xl border border-line bg-surface p-5 sm:p-9">
+          <div className="flex items-center justify-between gap-3 border-b border-line pb-5">
+            <div className="flex items-center gap-3">
+              <p className="text-sm font-semibold text-relay">RelayVault</p>
+              <span className="h-4 w-px bg-line" aria-hidden="true" />
+              <p className="text-sm text-muted">One-time link used</p>
+            </div>
+            <ThemeToggle />
           </div>
           <h1 className="mt-7 break-words font-display text-3xl leading-tight tracking-tight text-ink sm:text-4xl">{handoff.title}</h1>
           {handoff.sections?.length ? (

@@ -4,6 +4,7 @@ import { navigate } from '../../lib/navigation';
 import { useSession } from '../../app/providers/SessionProvider';
 import { Button } from '../form/Button';
 import { ProfilePicture } from './ProfilePicture';
+import { ThemeToggle } from './ThemeToggle';
 
 const navItem = (active: boolean, collapsed: boolean) =>
   [
@@ -84,41 +85,47 @@ export const AppShell = ({
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur-sm md:hidden">
         <Brand />
-        <Button
-          tone="quiet"
-          size="small"
-          onClick={() => void logout()}
-          className="text-muted hover:bg-white hover:text-ink"
-        >
-          Sign out
-        </Button>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Button
+            tone="quiet"
+            size="small"
+            onClick={() => void logout()}
+            className="text-muted hover:bg-surface hover:text-ink"
+          >
+            Sign out
+          </Button>
+        </div>
       </header>
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         <aside
           className={[
-            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-white py-6 transition-[width,padding] duration-200 motion-reduce:transition-none md:flex',
+            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width,padding] duration-200 motion-reduce:transition-none md:flex',
             sidebarCollapsed ? 'w-20 px-2' : 'w-60 px-4',
           ].join(' ')}
         >
           <div className={[
-            'flex gap-2',
-            sidebarCollapsed ? 'flex-col items-center' : 'items-center justify-between',
+            'flex',
+            sidebarCollapsed ? 'flex-col items-center gap-2' : 'items-center justify-between gap-0',
           ].join(' ')}>
             <Brand compact={sidebarCollapsed} />
-            <Button
-              tone="quiet"
-              size="icon"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-expanded={!sidebarCollapsed}
-              aria-controls="app-sidebar-navigation"
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-              className="shrink-0 text-muted hover:bg-paper hover:text-ink"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                {sidebarCollapsed ? <path d="m9 5 7 7-7 7" /> : <path d="m15 5-7 7 7 7" />}
-              </svg>
-            </Button>
+            <div className={sidebarCollapsed ? 'flex flex-col items-center gap-1' : 'flex items-center'}>
+              <ThemeToggle />
+              <Button
+                tone="quiet"
+                size="icon"
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-expanded={!sidebarCollapsed}
+                aria-controls="app-sidebar-navigation"
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+                className="shrink-0 text-muted hover:bg-paper hover:text-ink"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                  {sidebarCollapsed ? <path d="m9 5 7 7-7 7" /> : <path d="m15 5-7 7 7 7" />}
+                </svg>
+              </Button>
+            </div>
           </div>
           <nav
             id="app-sidebar-navigation"
@@ -170,7 +177,7 @@ export const AppShell = ({
       </div>
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-1 border-t border-line bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-1 border-t border-line bg-surface/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
         {navigation()}
       </nav>

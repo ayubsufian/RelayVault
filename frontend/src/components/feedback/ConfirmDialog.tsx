@@ -80,7 +80,7 @@ export const ConfirmDialog = ({
         aria-describedby={descriptionId}
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-panel border border-line bg-white p-6 shadow-dialog"
+        className="w-full max-w-md rounded-panel border border-line bg-surface p-6 shadow-dialog"
       >
         <h2 id="confirm-title" className="font-display text-2xl text-ink">{title}</h2>
         <div id={descriptionId} className="mt-3 text-sm leading-6 text-muted">{children}</div>
