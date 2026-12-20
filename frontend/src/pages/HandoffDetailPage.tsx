@@ -431,7 +431,7 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
               </dl>
 
               <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-3">
+                <div role="group" aria-label="Sharing and editing actions" className="flex flex-wrap gap-3">
                   {status !== 'revoked' && availableToShare && status === 'draft' && (
                     <Button onClick={() => beginAction('share')}>Share instructions</Button>
                   )}
@@ -442,17 +442,23 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
                   )}
                 </div>
-                <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-3 sm:ml-auto sm:border-t-0 sm:pt-0">
+                <div role="group" aria-label="Revoke or delete actions" className="flex flex-wrap justify-end gap-3 border-t border-line pt-3 sm:ml-auto sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
                   {status !== 'revoked' && (
                     <Button
-                      tone="secondary"
-                      className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
+                      tone="quiet"
+                      className="text-berry-deep hover:bg-berry-pale"
                       onClick={() => beginAction('revoke')}
                     >
                       {status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
                     </Button>
                   )}
-                  <Button tone="danger" onClick={() => beginAction('delete')}>Delete instruction</Button>
+                  <Button
+                    tone="secondary"
+                    className="border-berry/40 text-berry-deep hover:bg-berry-pale"
+                    onClick={() => beginAction('delete')}
+                  >
+                    Delete instruction
+                  </Button>
                 </div>
               </div>
             </section>
