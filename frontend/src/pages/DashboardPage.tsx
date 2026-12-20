@@ -212,15 +212,27 @@ export const DashboardPage = () => {
   const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [reauthBusy, setReauthBusy] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [focusSummary, setFocusSummary] = useState(false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
+  const reauthButtonRef = useRef<HTMLButtonElement>(null);
+
+  const deleteNeedsSignIn = deleteError instanceof ApiError &&
+    (deleteError.code === 'RECENT_AUTH_REQUIRED' || deleteError.status === 401);
+  const deleteErrorTitle = deleteNeedsSignIn
+    ? deleteError instanceof ApiError && deleteError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'Sign-in required'
+    : 'Instructions could not be deleted';
 
   useEffect(() => {
     if (!focusSummary) return;
     summaryRef.current?.focus();
     setFocusSummary(false);
   }, [focusSummary]);
+
+  useEffect(() => {
+    if (deleteNeedsSignIn) reauthButtonRef.current?.focus();
+  }, [deleteNeedsSignIn]);
 
   const query = search.trim().toLocaleLowerCase();
   const items = useMemo(() => {
@@ -357,6 +369,7 @@ export const DashboardPage = () => {
   };
 
   const signInAgain = async () => {
+    setReauthBusy(true);
     await session.signOut();
     navigate('/login', true);
   };
@@ -533,6 +546,7 @@ export const DashboardPage = () => {
         open={deleteRequest !== null}
         title={deleteRequest?.kind === 'all' ? 'Delete all instructions?' : 'Delete this instruction?'}
         confirmLabel={deleteRequest?.kind === 'all' ? 'Delete all' : 'Delete instruction'}
+        confirmDisabled={deleteNeedsSignIn}
         danger
         busy={deleteBusy}
         onCancel={() => {
@@ -544,19 +558,26 @@ export const DashboardPage = () => {
       >
         <p>
           {deleteRequest?.kind === 'all'
-            ? 'This permanently deletes all ' + knownInstructionCount + (knownInstructionCount === 1 ? ' instruction, including items hidden by search, filters, or pagination.' : ' instructions, including items hidden by search, filters, or pagination.')
-            : 'This permanently deletes “' + (deleteRequest?.kind === 'item' ? deleteRequest.item.title : '') + '”.'}
-          {' '}Saved content and attachments will be removed, and active RelayVault links will stop working. Emails already sent or being sent can’t be recalled; their RelayVault links will stop working.
+            ? 'This permanently deletes all ' + knownInstructionCount + (knownInstructionCount === 1
+              ? ' instruction, including items hidden by search, filters, or pagination. Its saved content and attachments will be removed, and active links will stop working.'
+              : ' instructions, including items hidden by search, filters, or pagination. Their saved content and attachments will be removed, and active links will stop working.')
+            : 'This permanently deletes “' + (deleteRequest?.kind === 'item' ? deleteRequest.item.title : '') + '”, including its saved content and attachments. Any active links will stop working.'}
+          {' '}Emails already sent or being sent can’t be recalled.
         </p>
         {deleteError !== null && <div className="mt-4">
           <Notice
-            tone="error"
-            title={deleteError instanceof ApiError && deleteError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'Instructions could not be deleted'}
-            requestId={deleteError instanceof ApiError ? deleteError.requestId : undefined}
+            tone={deleteNeedsSignIn ? 'warning' : 'error'}
+            title={deleteErrorTitle}
+            requestId={deleteError instanceof ApiError && !deleteNeedsSignIn ? deleteError.requestId : undefined}
           >
-            {messageForError(deleteError, 'Check your connection and try again. Refresh the list to confirm the current state.')}
-            {deleteError instanceof ApiError && deleteError.code === 'RECENT_AUTH_REQUIRED' && <Button tone="secondary" size="small" className="mt-3" onClick={() => void signInAgain()}>Sign out and sign in again</Button>}
-            {deleteError instanceof ApiError && deleteError.code !== 'RECENT_AUTH_REQUIRED' && <Button tone="secondary" size="small" className="mt-3" onClick={() => void deleteInstructions()}>Try again</Button>}
+            {deleteNeedsSignIn
+              ? 'No instructions were deleted. ' + messageForError(deleteError)
+              : messageForError(deleteError, 'Check your connection and try again. Refresh the list to confirm the current state.')}
+            {deleteNeedsSignIn && <div className="mt-3">
+              <Button ref={reauthButtonRef} tone="secondary" size="small" className="w-full sm:w-auto" disabled={reauthBusy} onClick={() => void signInAgain()}>
+                {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+              </Button>
+            </div>}
           </Notice>
         </div>}
       </ConfirmDialog>

@@ -6,6 +6,7 @@ export const ConfirmDialog = ({
   title,
   children,
   confirmLabel,
+  confirmDisabled = false,
   danger = false,
   busy = false,
   onCancel,
@@ -15,6 +16,7 @@ export const ConfirmDialog = ({
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   danger?: boolean;
   busy?: boolean;
   onCancel: () => void;
@@ -68,7 +70,7 @@ export const ConfirmDialog = ({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
       }}
@@ -80,13 +82,13 @@ export const ConfirmDialog = ({
         aria-describedby={descriptionId}
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-panel border border-line bg-surface p-6 shadow-dialog"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-panel border border-line bg-surface p-6 shadow-dialog"
       >
         <h2 id="confirm-title" className="font-display text-2xl text-ink">{title}</h2>
         <div id={descriptionId} className="mt-3 text-sm leading-6 text-muted">{children}</div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button ref={cancelRef} tone="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
-          <Button tone={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy} aria-live="polite">
+          <Button tone={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy || confirmDisabled} aria-live="polite">
             {busy ? 'Working…' : confirmLabel}
           </Button>
         </div>
