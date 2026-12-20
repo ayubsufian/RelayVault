@@ -3,6 +3,23 @@
   outline-offset: 3px;
 }
 
+.instruction-delete-action {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .instruction-delete-action {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .instruction-row:hover .instruction-delete-action,
+  .instruction-row:focus-within .instruction-delete-action {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

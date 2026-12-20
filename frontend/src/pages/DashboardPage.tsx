@@ -423,16 +423,15 @@ export const DashboardPage = () => {
         </div>
 
         <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-          <table className="w-full min-w-[76rem] table-fixed border-collapse text-left">
+          <table className="w-full min-w-[72rem] table-fixed border-collapse text-left">
             <caption className="sr-only">Instruction records</caption>
             <colgroup>
-              <col className="w-[17%]" />
-              <col className="w-[19%]" />
+              <col className="w-[20%]" />
+              <col className="w-[18%]" />
               <col className="w-[16%]" />
               <col className="w-[12%]" />
-              <col className="w-[17%]" />
-              <col className="w-[12%]" />
-              <col className="w-[7%]" />
+              <col className="w-[16%]" />
+              <col className="w-[18%]" />
             </colgroup>
             <thead className="bg-surface text-sm leading-5 text-ink">
               <tr className="border-b border-line">
@@ -476,13 +475,12 @@ export const DashboardPage = () => {
                 <SortableColumnHeader label="Recipients" column="recipients" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} alignRight />
                 <SortableColumnHeader label="Updated" column="updated" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
                 <SortableColumnHeader label="Expires" column="expiry" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
-                <th scope="col" className="px-3 py-3 text-center font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {pageItems.length === 0 ? (
                 <tr className="bg-paper">
-                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted">
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
                     {hasActiveFilters
                       ? 'Change or clear a filter to see instructions.'
                       : handoffError !== null
@@ -490,15 +488,27 @@ export const DashboardPage = () => {
                         : 'Create instructions to add them to this list.'}
                   </td>
                 </tr>
-              ) : pageItems.map((item) => <tr key={item.id} className="bg-paper align-middle">
-                  <th scope="row" className="px-4 py-3 text-left font-normal">
-                    <a href={item.href} onClick={(event) => {
-                      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      navigate(item.href);
-                    }} className="rounded-sm text-sm font-semibold leading-5 text-ink underline-offset-4 hover:text-relay-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-                      {item.title}
-                    </a>
+              ) : pageItems.map((item) => <tr key={item.id} className="instruction-row bg-paper align-middle">
+                  <th scope="row" className="px-4 py-2 text-left font-normal">
+                    <div className="flex min-h-11 items-center gap-2">
+                      <a href={item.href} onClick={(event) => {
+                        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        navigate(item.href);
+                      }} className="min-w-0 flex-1 rounded-sm text-sm font-semibold leading-5 text-ink underline-offset-4 hover:text-relay-deep hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+                        {item.title}
+                      </a>
+                      <Button
+                        tone="quiet"
+                        size="icon"
+                        className="instruction-delete-action shrink-0 text-muted hover:bg-berry-pale hover:text-berry-ink"
+                        aria-label={'Delete ' + item.title}
+                        title={'Delete ' + item.title}
+                        onClick={() => openDeleteDialog({ kind: 'item', item })}
+                      >
+                        <TrashIcon className="h-5 w-5" />
+                      </Button>
+                    </div>
                   </th>
                   <td className="px-4 py-3 text-sm leading-5 text-muted">{item.kindLabel}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-center">
@@ -507,18 +517,6 @@ export const DashboardPage = () => {
                   <td className="whitespace-nowrap px-4 py-3 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
                   <td className="px-4 py-3 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
                   <td className="px-4 py-3 text-sm leading-5 text-muted">{item.expiry}</td>
-                  <td className="px-3 py-2 text-center">
-                    <Button
-                      tone="quiet"
-                      size="icon"
-                      className="text-muted hover:bg-berry-pale hover:text-berry-ink"
-                      aria-label={'Delete ' + item.title}
-                      title={'Delete ' + item.title}
-                      onClick={() => openDeleteDialog({ kind: 'item', item })}
-                    >
-                      <TrashIcon className="h-5 w-5" />
-                    </Button>
-                  </td>
               </tr>)}
             </tbody>
           </table>
