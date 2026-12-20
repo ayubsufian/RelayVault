@@ -387,19 +387,7 @@ export const DashboardPage = () => {
       <PageHeading
         title="Instructions"
         description="Share instructions directly or release them to confirmed contacts after a missed check-in and grace period."
-        action={<div className="flex flex-wrap items-center gap-2">
-          {(knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
-            tone="danger"
-            size="small"
-            onClick={() => openDeleteDialog({ kind: 'all' })}
-            disabled={!allInstructionsLoaded}
-            title={!allInstructionsLoaded ? 'Load all instructions before deleting all' : undefined}
-          >
-            <TrashIcon className="h-4 w-4" />
-            Delete all
-          </Button>}
-          <Button onClick={() => navigate('/app/handoffs/new')}>Create instructions</Button>
-        </div>}
+        action={<Button onClick={() => navigate('/app/handoffs/new')}>Create instructions</Button>}
       />
       <p className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency. RelayVault is not an emergency-response service.
@@ -430,9 +418,20 @@ export const DashboardPage = () => {
           />
         </div>
 
-        <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
+        <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
           <p ref={summaryRef} tabIndex={-1} className="text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay" role="status" aria-live="polite">{announcement || pageSummary}</p>
-          {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setAnnouncement(''); setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setAnnouncement(''); setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
+            {(knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
+              tone="secondary"
+              size="small"
+              className="border-berry/40 text-berry-deep hover:bg-berry-pale"
+              aria-label="Delete all instructions"
+              onClick={() => openDeleteDialog({ kind: 'all' })}
+              disabled={!allInstructionsLoaded}
+              title={!allInstructionsLoaded ? 'Load all instructions before deleting all' : undefined}
+            >Delete all</Button>}
+          </div>
         </div>
 
         <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
