@@ -15,6 +15,7 @@ import {
   removeSafetyCheckInAttachment,
   downloadSafetyCheckInAttachment,
 } from '../controllers/safety-check-in.controller.js';
+import { deleteScheduledInstructions } from '../controllers/instruction.controller.js';
 import requireAuth from '../middleware/auth.middleware.js';
 import requireRecentAuth from '../middleware/recent-auth.middleware.js';
 import { handoffLimiter, recoveryLimiter } from '../middleware/rate-limit.middleware.js';
@@ -42,6 +43,7 @@ router.get('/attachments/:token/:attachmentId', handoffLimiter, downloadSafetyCh
 router.post('/redeem/:token', recoveryLimiter, redeemSafetyRelease);
 router.get('/', requireAuth, getSafetyCheckIn);
 router.put('/', requireAuth, requireRecentAuthForExistingSchedule, updateSafetyCheckIn);
+router.delete('/', requireAuth, requireRecentAuth, deleteScheduledInstructions);
 router.post('/attachments', requireAuth, requireRecentAuthForReleasedSchedule, handoffLimiter, express.raw({ type: 'application/octet-stream', limit: '5mb' }), uploadSafetyCheckInAttachment);
 router.delete('/attachments/:attachmentId', requireAuth, requireRecentAuthForReleasedSchedule, removeSafetyCheckInAttachment);
 router.post('/contacts', requireAuth, requireRecentAuth, recoveryLimiter, addSafetyContact);

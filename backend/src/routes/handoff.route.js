@@ -11,6 +11,7 @@ import {
   uploadHandoffAttachment,
   downloadHandoffAttachment,
 } from '../controllers/handoff.controller.js';
+import { deleteHandoff } from '../controllers/instruction.controller.js';
 import requireAuth from '../middleware/auth.middleware.js';
 import requireRecentAuth from '../middleware/recent-auth.middleware.js';
 import { handoffLimiter } from '../middleware/rate-limit.middleware.js';
@@ -28,5 +29,6 @@ router.patch('/:id', requireAuth, requireRecentAuth, updateHandoff);
 router.post('/:id/share', requireAuth, requireRecentAuth, handoffLimiter, shareHandoff);
 router.post('/:id/resend', requireAuth, requireRecentAuth, handoffLimiter, shareHandoff);
 router.post('/:id/revoke', requireAuth, requireRecentAuth, revokeHandoff);
+router.delete('/:id', requireAuth, requireRecentAuth, deleteHandoff);
 
 export default router;

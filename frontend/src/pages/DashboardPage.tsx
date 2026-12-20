@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../components/layout/AppShell';
 import { PageHeading } from '../components/layout/PageHeading';
 import { Button } from '../components/form/Button';
 import { Field } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
+import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { StatusBadge, type StatusBadgeTone } from '../components/feedback/StatusBadge';
 import { HandoffStatus } from '../components/handoff/HandoffStatus';
@@ -12,12 +13,14 @@ import { getCheckInStatusBadgeDetails, unavailableCheckInStatusBadge } from '../
 import { ApiError, messageForError } from '../lib/errors/api-error';
 import { apiRequest } from '../lib/api/client';
 import { navigate } from '../lib/navigation';
+import { useSession } from '../app/providers/SessionProvider';
 import type { Handoff, SafetyCheckIn } from '../types';
 
 type LoadState = 'loading' | 'ready';
 type InstructionKind = 'share' | 'check-in';
 type SortBy = 'title' | 'recipients' | 'updated' | 'expiry';
 type SortDirection = 'ascending' | 'descending';
+type DeleteRequest = { kind: 'item'; item: InstructionItem } | { kind: 'all' };
 
 type InstructionItem = {
   id: string;
@@ -63,6 +66,12 @@ type HeaderFilterSelectProps = {
   onChange: (value: string) => void;
   children: ReactNode;
 };
+
+const TrashIcon = ({ className }: { className: string }) => (
+  <svg aria-hidden="true" viewBox="0 0 20 20" className={className}>
+    <path d="M3.5 5.5h13m-11.5 0 .7 11h9.6l.7-11M8 5.5V3.8h4v1.7m-3.5 3v5m3-5v5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 const HeaderFilterSelect = ({ label, value, title, onChange, children }: HeaderFilterSelectProps) => (
   <span
@@ -188,6 +197,7 @@ const toRoutineItem = (checkIn: SafetyCheckIn | null, error?: unknown): Instruct
 };
 
 export const DashboardPage = () => {
+  const session = useSession();
   const [handoffs, setHandoffs] = useState<Handoff[]>([]);
   const [checkIn, setCheckIn] = useState<SafetyCheckIn | null>(null);
   const [state, setState] = useState<LoadState>('loading');
@@ -199,6 +209,18 @@ export const DashboardPage = () => {
   const [sortBy, setSortBy] = useState<SortBy>('updated');
   const [sortDirection, setSortDirection] = useState<SortDirection>('descending');
   const [page, setPage] = useState(1);
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const [focusSummary, setFocusSummary] = useState(false);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!focusSummary) return;
+    summaryRef.current?.focus();
+    setFocusSummary(false);
+  }, [focusSummary]);
 
   const query = search.trim().toLocaleLowerCase();
   const items = useMemo(() => {
@@ -228,8 +250,11 @@ export const DashboardPage = () => {
   const currentPage = Math.min(page, Math.max(pageCount, 1));
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasActiveFilters = Boolean(query) || kindFilter !== 'all' || statusFilter !== 'all';
+  const knownInstructionCount = handoffs.length + (checkIn ? 1 : 0);
+  const allInstructionsLoaded = state === 'ready' && handoffError === null && checkInError === null;
 
   const load = useCallback(async () => {
+    setAnnouncement('');
     setState('loading');
     setHandoffError(null);
     setCheckInError(null);
@@ -250,6 +275,7 @@ export const DashboardPage = () => {
   useEffect(() => { void load(); }, [load]);
 
   const sortByColumn = (column: SortBy) => {
+    setAnnouncement('');
     if (sortBy === column) {
       setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending');
     } else {
@@ -257,6 +283,82 @@ export const DashboardPage = () => {
       setSortDirection(column === 'updated' || column === 'expiry' ? 'descending' : 'ascending');
     }
     setPage(1);
+  };
+
+  const openDeleteDialog = (request: DeleteRequest) => {
+    setAnnouncement('');
+    setDeleteError(null);
+    setDeleteRequest(request);
+  };
+
+  const deleteInstructions = async () => {
+    if (!deleteRequest || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      if (deleteRequest.kind === 'all') {
+        const result = await apiRequest<{
+          deletedHandoffs: number;
+          deletedScheduledInstructions: boolean;
+        }>('/instructions', { method: 'DELETE', auth: true });
+        const deletedCount = result.deletedHandoffs + Number(result.deletedScheduledInstructions);
+        if (deletedCount === 0) {
+          setDeleteRequest(null);
+          await load();
+          setAnnouncement('These instructions were already deleted. The list has been refreshed.');
+          setFocusSummary(true);
+          return;
+        }
+        setHandoffs([]);
+        setCheckIn(null);
+        setHandoffError(null);
+        setCheckInError(null);
+        setPage(1);
+        setAnnouncement('Deleted ' + deletedCount + (deletedCount === 1 ? ' instruction.' : ' instructions.'));
+      } else if (deleteRequest.item.kind === 'share') {
+        const result = await apiRequest<{ deleted: boolean }>(
+          '/handoffs/' + encodeURIComponent(deleteRequest.item.id),
+          { method: 'DELETE', auth: true },
+        );
+        if (!result.deleted) {
+          setDeleteRequest(null);
+          await load();
+          setAnnouncement('This instruction was already deleted. The list has been refreshed.');
+          setFocusSummary(true);
+          return;
+        }
+        setHandoffs((current) => current.filter((handoff) => handoff.id !== deleteRequest.item.id));
+        setPage(1);
+        setAnnouncement('Deleted “' + deleteRequest.item.title + '”.');
+      } else {
+        const result = await apiRequest<{ deleted: boolean }>(
+          '/safety-check-ins',
+          { method: 'DELETE', auth: true },
+        );
+        if (!result.deleted) {
+          setDeleteRequest(null);
+          await load();
+          setAnnouncement('These scheduled instructions were already deleted. The list has been refreshed.');
+          setFocusSummary(true);
+          return;
+        }
+        setCheckIn(null);
+        setCheckInError(null);
+        setPage(1);
+        setAnnouncement('Deleted “' + deleteRequest.item.title + '”.');
+      }
+      setDeleteRequest(null);
+      setFocusSummary(true);
+    } catch (error) {
+      setDeleteError(error);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  const signInAgain = async () => {
+    await session.signOut();
+    navigate('/login', true);
   };
 
   const pageSummary = items.length === 0
@@ -272,7 +374,19 @@ export const DashboardPage = () => {
       <PageHeading
         title="Instructions"
         description="Share instructions directly or release them to confirmed contacts after a missed check-in and grace period."
-        action={<Button onClick={() => navigate('/app/handoffs/new')}>Create instructions</Button>}
+        action={<div className="flex flex-wrap items-center gap-2">
+          {(knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
+            tone="danger"
+            size="small"
+            onClick={() => openDeleteDialog({ kind: 'all' })}
+            disabled={!allInstructionsLoaded}
+            title={!allInstructionsLoaded ? 'Load all instructions before deleting all' : undefined}
+          >
+            <TrashIcon className="h-4 w-4" />
+            Delete all
+          </Button>}
+          <Button onClick={() => navigate('/app/handoffs/new')}>Create instructions</Button>
+        </div>}
       />
       <p className="mt-4 max-w-3xl border-l-2 border-seal pl-4 text-sm leading-6 text-muted">
         A missed check-in is a reason for trusted contacts to check on you, not proof of an emergency. RelayVault is not an emergency-response service.
@@ -299,25 +413,26 @@ export const DashboardPage = () => {
             type="search"
             placeholder="Title or email address"
             value={search}
-            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+            onChange={(event) => { setAnnouncement(''); setSearch(event.target.value); setPage(1); }}
           />
         </div>
 
         <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
-          <p className="text-sm text-muted" role="status" aria-live="polite">{pageSummary}</p>
-          {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
+          <p ref={summaryRef} tabIndex={-1} className="text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay" role="status" aria-live="polite">{announcement || pageSummary}</p>
+          {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setAnnouncement(''); setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
         </div>
 
         <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-          <table className="w-full min-w-[72rem] table-fixed border-collapse text-left">
+          <table className="w-full min-w-[76rem] table-fixed border-collapse text-left">
             <caption className="sr-only">Instruction records</caption>
             <colgroup>
               <col className="w-[17%]" />
-              <col className="w-[20%]" />
+              <col className="w-[19%]" />
               <col className="w-[16%]" />
               <col className="w-[12%]" />
               <col className="w-[17%]" />
-              <col className="w-[18%]" />
+              <col className="w-[12%]" />
+              <col className="w-[7%]" />
             </colgroup>
             <thead className="bg-surface text-sm leading-5 text-ink">
               <tr className="border-b border-line">
@@ -329,7 +444,7 @@ export const DashboardPage = () => {
                       label="release method"
                       value={kindFilter}
                       title={'Release method: ' + (kindFilter === 'all' ? 'All methods' : kindFilter === 'share' ? 'Share directly' : 'After a missed check-in')}
-                      onChange={(value) => { setKindFilter(value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
+                      onChange={(value) => { setAnnouncement(''); setKindFilter(value as typeof kindFilter); setStatusFilter('all'); setPage(1); }}
                     >
                       <option value="all">All methods</option>
                       <option value="share">Share directly</option>
@@ -345,7 +460,7 @@ export const DashboardPage = () => {
                         label="status"
                         value={statusFilter}
                         title={'Status: ' + (statusFilter === 'all' ? 'All statuses' : statusFilter)}
-                        onChange={(value) => { setStatusFilter(value); setPage(1); }}
+                        onChange={(value) => { setAnnouncement(''); setStatusFilter(value); setPage(1); }}
                       >
                         <option value="all">All statuses</option>
                         {kindFilter !== 'check-in' && <optgroup label="Share directly">
@@ -361,12 +476,13 @@ export const DashboardPage = () => {
                 <SortableColumnHeader label="Recipients" column="recipients" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} alignRight />
                 <SortableColumnHeader label="Updated" column="updated" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
                 <SortableColumnHeader label="Expires" column="expiry" sortBy={sortBy} sortDirection={sortDirection} onSort={sortByColumn} />
+                <th scope="col" className="px-3 py-3 text-center font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {pageItems.length === 0 ? (
                 <tr className="bg-paper">
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted">
                     {hasActiveFilters
                       ? 'Change or clear a filter to see instructions.'
                       : handoffError !== null
@@ -391,6 +507,18 @@ export const DashboardPage = () => {
                   <td className="whitespace-nowrap px-4 py-3 text-right text-sm leading-5 tabular-nums text-muted">{item.recipients}</td>
                   <td className="px-4 py-3 text-sm leading-5 text-muted">{item.updatedAt ? formatDateTime(item.updatedAt) : '—'}</td>
                   <td className="px-4 py-3 text-sm leading-5 text-muted">{item.expiry}</td>
+                  <td className="px-3 py-2 text-center">
+                    <Button
+                      tone="quiet"
+                      size="icon"
+                      className="text-muted hover:bg-berry-pale hover:text-berry-ink"
+                      aria-label={'Delete ' + item.title}
+                      title={'Delete ' + item.title}
+                      onClick={() => openDeleteDialog({ kind: 'item', item })}
+                    >
+                      <TrashIcon className="h-5 w-5" />
+                    </Button>
+                  </td>
               </tr>)}
             </tbody>
           </table>
@@ -398,11 +526,42 @@ export const DashboardPage = () => {
         {pageCount > 1 && <nav aria-label="Instructions pages" className="mt-5 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>Page {currentPage} of {pageCount}</p>
           <div className="flex gap-2">
-            <Button tone="secondary" size="small" disabled={currentPage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
-            <Button tone="secondary" size="small" disabled={currentPage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</Button>
+            <Button tone="secondary" size="small" disabled={currentPage === 1} onClick={() => { setAnnouncement(''); setPage((current) => Math.max(1, current - 1)); }}>Previous</Button>
+            <Button tone="secondary" size="small" disabled={currentPage === pageCount} onClick={() => { setAnnouncement(''); setPage((current) => Math.min(pageCount, current + 1)); }}>Next</Button>
           </div>
         </nav>}
       </div>}
+      <ConfirmDialog
+        open={deleteRequest !== null}
+        title={deleteRequest?.kind === 'all' ? 'Delete all instructions?' : 'Delete this instruction?'}
+        confirmLabel={deleteRequest?.kind === 'all' ? 'Delete all' : 'Delete instruction'}
+        danger
+        busy={deleteBusy}
+        onCancel={() => {
+          if (deleteBusy) return;
+          setDeleteRequest(null);
+          setDeleteError(null);
+        }}
+        onConfirm={() => void deleteInstructions()}
+      >
+        <p>
+          {deleteRequest?.kind === 'all'
+            ? 'This permanently deletes all ' + knownInstructionCount + (knownInstructionCount === 1 ? ' instruction, including items hidden by search, filters, or pagination.' : ' instructions, including items hidden by search, filters, or pagination.')
+            : 'This permanently deletes “' + (deleteRequest?.kind === 'item' ? deleteRequest.item.title : '') + '”.'}
+          {' '}Saved content and attachments will be removed, and active RelayVault links will stop working. Emails already sent or being sent can’t be recalled; their RelayVault links will stop working.
+        </p>
+        {deleteError !== null && <div className="mt-4">
+          <Notice
+            tone="error"
+            title={deleteError instanceof ApiError && deleteError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'Instructions could not be deleted'}
+            requestId={deleteError instanceof ApiError ? deleteError.requestId : undefined}
+          >
+            {messageForError(deleteError, 'Check your connection and try again. Refresh the list to confirm the current state.')}
+            {deleteError instanceof ApiError && deleteError.code === 'RECENT_AUTH_REQUIRED' && <Button tone="secondary" size="small" className="mt-3" onClick={() => void signInAgain()}>Sign out and sign in again</Button>}
+            {deleteError instanceof ApiError && deleteError.code !== 'RECENT_AUTH_REQUIRED' && <Button tone="secondary" size="small" className="mt-3" onClick={() => void deleteInstructions()}>Try again</Button>}
+          </Notice>
+        </div>}
+      </ConfirmDialog>
     </AppShell>
   );
 };
