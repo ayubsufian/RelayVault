@@ -90,6 +90,12 @@ export const schemas = {
   }).strict().refine((value) => value.cadence !== 'weekly' || Number.isInteger(value.dayOfWeek), {
     message: 'Choose a day of the week', path: ['dayOfWeek'],
   }),
+  deleteMatchingInstructions: z.object({
+    handoffIds: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).transform((ids) => [...new Set(ids.map((id) => id.toLowerCase()))]),
+    scheduledInstructionId: z.string().regex(/^[a-f0-9]{24}$/i).nullable(),
+  }).strict().refine((value) => value.handoffIds.length > 0 || value.scheduledInstructionId !== null, {
+    message: 'Select at least one matching instruction',
+  }),
   addSafetyContact: z.object({ email }).strict(),
   confirmSafetyContact: z.object({ token: z.string().min(40).max(256) }).strict(),
   snoozeSafetyCheckIn: z.object({ hours: z.number().int().min(1).max(72) }).strict(),

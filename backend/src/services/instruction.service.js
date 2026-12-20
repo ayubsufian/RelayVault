@@ -126,8 +126,42 @@ const deleteAllInstructionsService = async (ownerId, requestId) => {
   });
 };
 
+const deleteMatchingInstructionsService = async (ownerId, handoffIds, scheduledInstructionId, requestId) => {
+  assertOwnerId(ownerId);
+  handoffIds.forEach(assertHandoffId);
+  if (scheduledInstructionId !== null && !mongoose.isObjectIdOrHexString(scheduledInstructionId)) {
+    throw new ServiceError('Invalid scheduled instruction ID', 'HANDOFF_INVALID_ID');
+  }
+  const requestedHandoffIds = handoffIds.map((handoffId) => new mongoose.Types.ObjectId(handoffId));
+
+  return inTransaction(async (dbSession) => {
+    const handoffs = requestedHandoffIds.length
+      ? await Handoff.find({ _id: { $in: requestedHandoffIds }, ownerId }).select('_id').session(dbSession).lean()
+      : [];
+    const ownedHandoffIds = handoffs.map(({ _id }) => _id);
+    await deleteHandoffRecordsMany(ownedHandoffIds, dbSession);
+
+    const checkIn = scheduledInstructionId
+      ? await SafetyCheckIn.findOne({ _id: scheduledInstructionId, ownerId }).select('_id').session(dbSession).lean()
+      : null;
+    if (checkIn) await deleteCheckInRecords(checkIn._id, dbSession);
+
+    if (ownedHandoffIds.length || checkIn) {
+      await recordAuditEvent({
+        actorId: ownerId,
+        action: 'instruction.matching.deleted',
+        requestId,
+        metadata: { method: 'POST', path: '/instructions/bulk-delete' },
+        dbSession,
+      });
+    }
+    return { deletedHandoffs: ownedHandoffIds.length, deletedScheduledInstructions: Boolean(checkIn) };
+  });
+};
+
 export {
   deleteAllInstructionsService,
   deleteHandoffService,
+  deleteMatchingInstructionsService,
   deleteScheduledInstructionsService,
 };

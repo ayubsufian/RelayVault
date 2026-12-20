@@ -20,7 +20,10 @@ type LoadState = 'loading' | 'ready';
 type InstructionKind = 'share' | 'check-in';
 type SortBy = 'title' | 'recipients' | 'updated' | 'expiry';
 type SortDirection = 'ascending' | 'descending';
-type DeleteRequest = { kind: 'item'; item: InstructionItem } | { kind: 'all' };
+type DeleteRequest =
+  | { kind: 'item'; item: InstructionItem }
+  | { kind: 'all' }
+  | { kind: 'matching'; handoffIds: string[]; scheduledInstructionId: string | null; count: number };
 
 type InstructionItem = {
   id: string;
@@ -264,6 +267,9 @@ export const DashboardPage = () => {
   const hasActiveFilters = Boolean(query) || kindFilter !== 'all' || statusFilter !== 'all';
   const knownInstructionCount = handoffs.length + (checkIn ? 1 : 0);
   const allInstructionsLoaded = state === 'ready' && handoffError === null && checkInError === null;
+  const showBulkDelete = hasActiveFilters
+    ? items.length > 0
+    : knownInstructionCount > 0 || handoffError !== null || checkInError !== null;
 
   const load = useCallback(async () => {
     setAnnouncement('');
@@ -303,6 +309,19 @@ export const DashboardPage = () => {
     setDeleteRequest(request);
   };
 
+  const openBulkDeleteDialog = () => {
+    if (!hasActiveFilters) {
+      openDeleteDialog({ kind: 'all' });
+      return;
+    }
+    openDeleteDialog({
+      kind: 'matching',
+      handoffIds: items.filter((item) => item.kind === 'share').map((item) => item.id),
+      scheduledInstructionId: items.some((item) => item.kind === 'check-in') ? checkIn?.id || null : null,
+      count: items.length,
+    });
+  };
+
   const deleteInstructions = async () => {
     if (!deleteRequest || deleteBusy) return;
     setDeleteBusy(true);
@@ -327,6 +346,28 @@ export const DashboardPage = () => {
         setCheckInError(null);
         setPage(1);
         setAnnouncement('Deleted ' + deletedCount + (deletedCount === 1 ? ' instruction.' : ' instructions.'));
+      } else if (deleteRequest.kind === 'matching') {
+        const result = await apiRequest<{
+          deletedHandoffs: number;
+          deletedScheduledInstructions: boolean;
+        }>('/instructions/bulk-delete', {
+          method: 'POST',
+          body: {
+            handoffIds: deleteRequest.handoffIds,
+            scheduledInstructionId: deleteRequest.scheduledInstructionId,
+          },
+          auth: true,
+        });
+        const deletedCount = result.deletedHandoffs + Number(result.deletedScheduledInstructions);
+        setDeleteRequest(null);
+        await load();
+        setAnnouncement(deletedCount === 0
+          ? 'These matching instructions were already deleted. The list has been refreshed.'
+          : deletedCount === deleteRequest.count
+            ? deletedCount === 1 ? 'Deleted the only matching instruction.' : 'Deleted all ' + deletedCount + ' matching instructions.'
+            : 'Deleted ' + deletedCount + ' of ' + deleteRequest.count + ' matching instructions. The list has been refreshed.');
+        setFocusSummary(true);
+        return;
       } else if (deleteRequest.item.kind === 'share') {
         const result = await apiRequest<{ deleted: boolean }>(
           '/handoffs/' + encodeURIComponent(deleteRequest.item.id),
@@ -422,15 +463,17 @@ export const DashboardPage = () => {
           <p ref={summaryRef} tabIndex={-1} className="text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay" role="status" aria-live="polite">{announcement || pageSummary}</p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setAnnouncement(''); setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
-            {!hasActiveFilters && (knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
+            {showBulkDelete && <Button
               tone="secondary"
               size="small"
               className="border-berry/40 text-berry-deep hover:bg-berry-pale"
-              aria-label="Delete all instructions"
-              onClick={() => openDeleteDialog({ kind: 'all' })}
+              aria-label={hasActiveFilters ? 'Delete all matching instructions' : 'Delete all instructions'}
+              onClick={openBulkDeleteDialog}
               disabled={!allInstructionsLoaded}
-              title={!allInstructionsLoaded ? 'Load all instructions before deleting all' : undefined}
-            >Delete all</Button>}
+              title={!allInstructionsLoaded
+                ? hasActiveFilters ? 'Load all instruction data before deleting matching results' : 'Load all instructions before deleting all'
+                : undefined}
+            >{hasActiveFilters ? 'Delete all matching' : 'Delete all'}</Button>}
           </div>
         </div>
 
@@ -543,8 +586,8 @@ export const DashboardPage = () => {
       </div>}
       <ConfirmDialog
         open={deleteRequest !== null}
-        title={deleteRequest?.kind === 'all' ? 'Delete all instructions?' : 'Delete this instruction?'}
-        confirmLabel={deleteRequest?.kind === 'all' ? 'Delete all' : 'Delete instruction'}
+        title={deleteRequest?.kind === 'matching' ? 'Delete all matching instructions?' : deleteRequest?.kind === 'all' ? 'Delete all instructions?' : 'Delete this instruction?'}
+        confirmLabel={deleteRequest?.kind === 'matching' ? 'Delete all matching' : deleteRequest?.kind === 'all' ? 'Delete all' : 'Delete instruction'}
         confirmDisabled={deleteNeedsSignIn}
         danger
         busy={deleteBusy}
@@ -556,7 +599,11 @@ export const DashboardPage = () => {
         onConfirm={() => void deleteInstructions()}
       >
         <p>
-          {deleteRequest?.kind === 'all'
+          {deleteRequest?.kind === 'matching'
+            ? deleteRequest.count === 1
+              ? 'This permanently deletes the only instruction matching your current search and filters, including its saved content and attachments. Any active links will stop working.'
+              : 'This permanently deletes all ' + deleteRequest.count + ' instructions matching your current search and filters, including those on other pages. Their saved content and attachments will be removed, and active links will stop working.'
+            : deleteRequest?.kind === 'all'
             ? knownInstructionCount === 1
               ? 'This permanently deletes your only instruction and its saved content and attachments. Any active links will stop working.'
               : 'This permanently deletes all ' + knownInstructionCount + ' instructions, including those on other pages. Their saved content and attachments will be removed, and active links will stop working.'
