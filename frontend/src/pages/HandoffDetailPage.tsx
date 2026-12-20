@@ -16,7 +16,7 @@ import type { Handoff, RecipientDelivery } from '../types';
 import { displayStatus, formatDateTime } from '../components/handoff/HandoffList';
 
 type Delivery = { status?: 'not-shared'; recipients?: RecipientDelivery[] };
-type DialogAction = 'share' | 'resend' | 'revoke' | null;
+type DialogAction = 'share' | 'resend' | 'revoke' | 'delete' | null;
 const recipientCountLabel = (count: number) =>
   `${count} ${count === 1 ? 'recipient' : 'recipients'}`;
 const shareSuccessMessage = (count: number) =>
@@ -122,6 +122,22 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     setFailedAction(null);
     setActionErrorGuidance(null);
     setActionNotice('');
+    if (action === 'delete') {
+      try {
+        await apiRequest<{ deleted: boolean }>(
+          '/handoffs/' + encodeURIComponent(handoff.id),
+          { method: 'DELETE', auth: true },
+        );
+        navigate('/app');
+      } catch (requestError) {
+        setActionError(requestError);
+        setFailedAction('delete');
+        setAction(null);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const endpoint =
       action === 'share'
         ? '/share'
@@ -201,6 +217,19 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
     if (!failedAction) return;
     setReconciling(true);
     try {
+      if (failedAction === 'delete') {
+        try {
+          await apiRequest<{ handoff: Handoff }>('/handoffs/' + id, { auth: true });
+          setActionErrorGuidance('This instruction is still available. You can try deleting it again.');
+        } catch (requestError) {
+          if (requestError instanceof ApiError && requestError.status === 404) {
+            navigate('/app');
+            return;
+          }
+          setActionErrorGuidance('The current status could not be confirmed. Refresh this page to check whether the instruction is still available.');
+        }
+        return;
+      }
       const currentState = await refreshAfterActionError();
       if (!currentState.handoff || !currentState.delivery) {
         setActionErrorGuidance('The status could not be refreshed. Try again before retrying this action.');
@@ -307,7 +336,9 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                             ? 'New opening links could not be sent'
                             : failedAction === 'revoke'
                               ? 'Instructions could not be revoked'
-                              : 'The action could not be completed'
+                              : failedAction === 'delete'
+                                ? 'Instruction could not be deleted'
+                                : 'The action could not be completed'
                 }
                 requestId={actionError instanceof ApiError ? actionError.requestId : undefined}
               >
@@ -399,20 +430,20 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 )}
               </dl>
 
-              {status !== 'revoked' && (
-                <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap gap-3">
-                    {availableToShare && status === 'draft' && (
-                      <Button onClick={() => beginAction('share')}>Share instructions</Button>
-                    )}
-                    {availableToShare && status === 'active' && (
-                      <Button onClick={() => beginAction('resend')}>Resend instructions</Button>
-                    )}
-                    {status === 'draft' && (
-                      <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
-                    )}
-                  </div>
-                  <div className="border-t border-line pt-3 sm:ml-auto sm:border-t-0 sm:pt-0">
+              <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-3">
+                  {status !== 'revoked' && availableToShare && status === 'draft' && (
+                    <Button onClick={() => beginAction('share')}>Share instructions</Button>
+                  )}
+                  {status !== 'revoked' && availableToShare && status === 'active' && (
+                    <Button onClick={() => beginAction('resend')}>Resend instructions</Button>
+                  )}
+                  {status === 'draft' && (
+                    <Button tone="secondary" onClick={() => navigate('/app/handoffs/' + id + '/edit')}>Edit draft</Button>
+                  )}
+                </div>
+                <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-3 sm:ml-auto sm:border-t-0 sm:pt-0">
+                  {status !== 'revoked' && (
                     <Button
                       tone="secondary"
                       className="border-berry/35 bg-berry-pale text-berry-deep hover:border-berry/50 hover:bg-berry/15"
@@ -420,9 +451,10 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                     >
                       {status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
                     </Button>
-                  </div>
+                  )}
+                  <Button tone="danger" onClick={() => beginAction('delete')}>Delete instruction</Button>
                 </div>
-              )}
+              </div>
             </section>
 
             <aside className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
@@ -470,29 +502,37 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
       <ConfirmDialog
         open={Boolean(action)}
         title={
-          action === 'share'
-            ? 'Share these instructions?'
-            : action === 'resend'
-              ? 'Resend these instructions?'
-              : status === 'draft'
-                ? 'Revoke this draft?'
-                : 'Revoke these instructions?'
+          action === 'delete'
+            ? 'Delete this instruction?'
+            : action === 'share'
+              ? 'Share these instructions?'
+              : action === 'resend'
+                ? 'Resend these instructions?'
+                : status === 'draft'
+                  ? 'Revoke this draft?'
+                  : 'Revoke these instructions?'
         }
         confirmLabel={
-          action === 'share'
-            ? 'Share instructions'
-            : action === 'resend'
-              ? 'Resend instructions'
-              : status === 'draft'
-                ? 'Revoke draft'
-                : 'Revoke instructions'
+          action === 'delete'
+            ? 'Delete instruction'
+            : action === 'share'
+              ? 'Share instructions'
+              : action === 'resend'
+                ? 'Resend instructions'
+                : status === 'draft'
+                  ? 'Revoke draft'
+                  : 'Revoke instructions'
         }
-        danger={action === 'revoke'}
+        danger={action === 'revoke' || action === 'delete'}
         busy={busy}
         onCancel={() => setAction(null)}
         onConfirm={() => void doAction()}
       >
-        {action === 'share' ? (
+        {action === 'delete' ? (
+          <p>
+            This permanently deletes <strong className="text-ink">{handoff?.title}</strong>, including its saved content and attachments. Any active links will stop working. Emails already sent or being sent can&apos;t be recalled.
+          </p>
+        ) : action === 'share' ? (
           <p>
             We’ll email your recipients. {handoff ? openingPolicyDescription(handoff.maxOpenCount ?? 1, handoff.recipientEmails.length, Boolean(handoff.sectionCount)) : ''} Links expire {handoff ? formatDateTime(handoff.expiresAt) : ''}.
           </p>
