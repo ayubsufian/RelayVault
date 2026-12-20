@@ -422,7 +422,7 @@ export const DashboardPage = () => {
           <p ref={summaryRef} tabIndex={-1} className="text-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay" role="status" aria-live="polite">{announcement || pageSummary}</p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {(query || kindFilter !== 'all' || statusFilter !== 'all') && <Button tone="quiet" size="small" className="text-muted underline underline-offset-4" onClick={() => { setAnnouncement(''); setSearch(''); setKindFilter('all'); setStatusFilter('all'); setPage(1); }}>Clear filters</Button>}
-            {(knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
+            {!hasActiveFilters && (knownInstructionCount > 0 || handoffError !== null || checkInError !== null) && <Button
               tone="secondary"
               size="small"
               className="border-berry/40 text-berry-deep hover:bg-berry-pale"
@@ -557,9 +557,9 @@ export const DashboardPage = () => {
       >
         <p>
           {deleteRequest?.kind === 'all'
-            ? 'This permanently deletes all ' + knownInstructionCount + (knownInstructionCount === 1
-              ? ' instruction, including items hidden by search, filters, or pagination. Its saved content and attachments will be removed, and active links will stop working.'
-              : ' instructions, including items hidden by search, filters, or pagination. Their saved content and attachments will be removed, and active links will stop working.')
+            ? knownInstructionCount === 1
+              ? 'This permanently deletes your only instruction and its saved content and attachments. Any active links will stop working.'
+              : 'This permanently deletes all ' + knownInstructionCount + ' instructions, including those on other pages. Their saved content and attachments will be removed, and active links will stop working.'
             : 'This permanently deletes “' + (deleteRequest?.kind === 'item' ? deleteRequest.item.title : '') + '”, including its saved content and attachments. Any active links will stop working.'}
           {' '}Emails already sent or being sent can’t be recalled.
         </p>
