@@ -459,11 +459,11 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 )}
                 {status !== 'revoked' && (
                   <Button
-                    tone="quiet"
+                    tone="secondary"
                     size="icon"
                     aria-label={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
                     title={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
-                    className="text-berry-deep hover:bg-berry-pale"
+                    className="border-berry/35 text-berry-deep hover:bg-berry-pale"
                     onClick={() => beginAction('revoke')}
                   >
                     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
