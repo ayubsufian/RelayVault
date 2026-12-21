@@ -430,63 +430,59 @@ export const HandoffDetailPage = ({ id }: { id: string }) => {
                 )}
               </dl>
 
-              <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div role="group" aria-label="Sharing and editing actions" className="flex flex-wrap gap-3">
-                  {status !== 'revoked' && availableToShare && (status === 'draft' || status === 'active') && (
-                    <Button
-                      tone="primary"
-                      size="icon"
-                      aria-label={status === 'draft' ? 'Share instructions' : 'Resend instructions'}
-                      title={status === 'draft' ? 'Share instructions' : 'Resend instructions'}
-                      onClick={() => beginAction(status === 'draft' ? 'share' : 'resend')}
-                    >
-                      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                        <path d="M21 3 10.5 13.5M21 3l-7 18-3.5-7.5L3 10.5 21 3Z" />
-                      </svg>
-                    </Button>
-                  )}
-                  {status === 'draft' && (
-                    <Button
-                      tone="secondary"
-                      size="icon"
-                      aria-label="Edit draft"
-                      title="Edit draft"
-                      onClick={() => navigate('/app/handoffs/' + id + '/edit')}
-                    >
-                      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                        <path d="m14 5 5 5M4 20l4.5-1 10.9-10.9a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z" />
-                      </svg>
-                    </Button>
-                  )}
-                </div>
-                <div role="group" aria-label="Revoke or delete actions" className="flex flex-wrap justify-end gap-3 border-t border-line pt-3 sm:ml-auto sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-                  {status !== 'revoked' && (
-                    <Button
-                      tone="quiet"
-                      size="icon"
-                      aria-label={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
-                      title={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
-                      className="text-berry-deep hover:bg-berry-pale"
-                      onClick={() => beginAction('revoke')}
-                    >
-                      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                        <path d="M10 13a5 5 0 0 0 7.1 0l1.4-1.4a5 5 0 0 0-7.1-7.1l-.8.8M14 11a5 5 0 0 0-7.1 0l-1.4 1.4a5 5 0 0 0 7.1 7.1l.8-.8M3 3l18 18" />
-                      </svg>
-                    </Button>
-                  )}
+              <div role="group" aria-label="Instruction actions" className="mt-7 flex flex-wrap justify-end gap-3">
+                {status !== 'revoked' && availableToShare && (status === 'draft' || status === 'active') && (
+                  <Button
+                    tone="primary"
+                    size="icon"
+                    aria-label={status === 'draft' ? 'Share instructions' : 'Resend instructions'}
+                    title={status === 'draft' ? 'Share instructions' : 'Resend instructions'}
+                    onClick={() => beginAction(status === 'draft' ? 'share' : 'resend')}
+                  >
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="M21 3 10.5 13.5M21 3l-7 18-3.5-7.5L3 10.5 21 3Z" />
+                    </svg>
+                  </Button>
+                )}
+                {status === 'draft' && (
                   <Button
                     tone="secondary"
                     size="icon"
-                    aria-label="Delete instruction"
-                    title="Delete instruction"
-                    className="border-berry/40 text-berry-deep hover:bg-berry-pale"
-                    onClick={() => beginAction('delete')}
+                    aria-label="Edit draft"
+                    title="Edit draft"
+                    onClick={() => navigate('/app/handoffs/' + id + '/edit')}
                   >
-                    <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                      <path d="M3.5 5.5h13m-11.5 0 .7 11h9.6l.7-11M8 5.5V3.8h4v1.7m-3.5 3v5m3-5v5" />
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="m14 5 5 5M4 20l4.5-1 10.9-10.9a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z" />
                     </svg>
                   </Button>
-                </div>
+                )}
+                {status !== 'revoked' && (
+                  <Button
+                    tone="quiet"
+                    size="icon"
+                    aria-label={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
+                    title={status === 'draft' ? 'Revoke draft' : 'Revoke instructions'}
+                    className="text-berry-deep hover:bg-berry-pale"
+                    onClick={() => beginAction('revoke')}
+                  >
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="M10 13a5 5 0 0 0 7.1 0l1.4-1.4a5 5 0 0 0-7.1-7.1l-.8.8M14 11a5 5 0 0 0-7.1 0l-1.4 1.4a5 5 0 0 0 7.1 7.1l.8-.8M3 3l18 18" />
+                    </svg>
+                  </Button>
+                )}
+                <Button
+                  tone="secondary"
+                  size="icon"
+                  aria-label="Delete instruction"
+                  title="Delete instruction"
+                  className="border-berry/40 text-berry-deep hover:bg-berry-pale"
+                  onClick={() => beginAction('delete')}
+                >
+                  <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                    <path d="M3.5 5.5h13m-11.5 0 .7 11h9.6l.7-11M8 5.5V3.8h4v1.7m-3.5 3v5m3-5v5" />
+                  </svg>
+                </Button>
               </div>
             </section>
 
