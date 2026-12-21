@@ -7,6 +7,7 @@ A secure app for time-limited handoffs and scheduled safety check-ins. Missed ch
 - `backend/` — Express API, services, persistence models, security middleware, and API documentation.
 - `frontend/` — independently buildable React + TypeScript + Vite web application.
 - `backend/test/` — backend unit and opt-in integration tests.
+- `DEPLOYMENT.md` — single-host production deployment and database upgrade steps.
 
 The backend and frontend are npm workspaces. Run `npm install` once in the
 repository root; use the root `package-lock.json` for both applications. Do not
@@ -16,18 +17,22 @@ Local environment files live with their owning application: `backend/.env` for
 server secrets and `frontend/.env` for browser-safe `VITE_*` values. Production
 deployments should inject environment variables through the deployment platform.
 
-## Optional name rollout
+## Existing database upgrades
 
-Names are now optional at registration. Before starting this backend version
-against an existing database, stop the backend and run this migration from the
-repository root:
+Back up the database and stop the backend before applying an upgrade migration.
+Check that `backend/.env` points to the intended database before running a local
+migration from the repository root.
 
-    npm run migrate:username-to-name --workspace backend -- --confirm
+- If the existing `users` documents still use `username`, run:
 
-The script removes indexes on the old `username` field, copies existing values to
-`name` without lowercasing them, and removes the legacy field. It does not add a
-unique constraint to names. Review `backend/.env` to make sure it points to the
-intended database before running the command.
+      npm run migrate:username-to-name --workspace backend -- --confirm
+
+- To enable per-recipient handoff links on an existing database, run:
+
+      npm run migrate:handoff-recipient-tracking --workspace backend -- --confirm
+
+  Existing active handoffs need to be resent so recipients receive unique,
+  tracked links. The production commands are in [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ## Backend tests
 
@@ -41,8 +46,14 @@ the test user must be able to create and drop the runner's temporary test databa
 Never point either test URI at a production database or the same Redis database
 used by `backend/.env`.
 
-For a local Redis test endpoint matching the example port, start a separate
-instance with `docker run --name relayvault-test-redis -p 6380:6379 -d redis:7-alpine`.
+Start the separate MongoDB replica set and Redis service used by the example
+test endpoints with:
+
+    docker compose -p relayvault-test -f compose.test.yaml up -d
+
+After the integration run, stop and remove those test services with:
+
+    docker compose -p relayvault-test -f compose.test.yaml down
 
 The integration runner creates a uniquely named test database for each run,
 serializes the suites, mocks Brevo requests, clears only the selected test Redis

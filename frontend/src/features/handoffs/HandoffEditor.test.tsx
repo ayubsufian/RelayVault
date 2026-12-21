@@ -3,6 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HandoffEditor } from './HandoffEditor';
 
+vi.mock('../../app/providers/SessionProvider', () => ({
+  useSession: () => ({ signOut: vi.fn() }),
+}));
+
 describe('handoff editor', () => {
   it('submits a valid draft from the keyboard and sends the documented request shape', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -34,8 +38,8 @@ describe('handoff editor', () => {
 
     await user.type(screen.getByLabelText('Title'), 'Family access note');
     await user.type(screen.getByLabelText('Instructions'), 'The spare key is in the blue box.');
-    await user.type(screen.getByLabelText('Recipient emails'), 'lee@example.test');
-    const submit = screen.getByRole('button', { name: 'Create handoff' });
+    await user.type(screen.getByLabelText('Recipient email addresses'), 'lee@example.test');
+    const submit = screen.getByRole('button', { name: 'Save draft' });
     submit.focus();
     await user.keyboard('{Enter}');
 

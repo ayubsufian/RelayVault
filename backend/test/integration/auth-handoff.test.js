@@ -21,7 +21,7 @@ integrationTest('auth and handoff HTTP integration', async (t) => {
   const { User } = await import('../../src/models/user.model.js');
   await User.updateOne({ email: first.email }, { $set: { isEmailVerified: true } });
 
-  result = await json('/auth/login', { method: 'POST', body: JSON.stringify(first) });
+  result = await json('/auth/login', { method: 'POST', body: JSON.stringify({ email: first.email, password: first.password }) });
   assert.equal(result.response.status, 200);
   const firstToken = result.body.accessToken;
   const refreshCookie = result.response.headers.get('set-cookie')?.split(';', 1)[0];
@@ -43,7 +43,7 @@ integrationTest('auth and handoff HTTP integration', async (t) => {
   result = await json('/auth/register', { method: 'POST', body: JSON.stringify(second) });
   assert.equal(result.response.status, 201);
   await User.updateOne({ email: second.email }, { $set: { isEmailVerified: true } });
-  result = await json('/auth/login', { method: 'POST', body: JSON.stringify(second) });
+  result = await json('/auth/login', { method: 'POST', body: JSON.stringify({ email: second.email, password: second.password }) });
   assert.equal(result.response.status, 200);
   result = await json(`/handoffs/${handoffId}`, { headers: { authorization: `Bearer ${result.body.accessToken}` } });
   assert.equal(result.response.status, 404);

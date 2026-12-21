@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RedemptionPage } from './RedemptionPage';
+import { ThemeProvider } from '../app/providers/ThemeProvider';
 
 const token = 'a'.repeat(43);
 const handoff = {
@@ -19,7 +20,7 @@ describe('one-time redemption', () => {
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    render(<RedemptionPage token={token} />);
+    renderRedemptionPage(token);
 
     expect(screen.queryByText(handoff.instructions)).toBeNull();
     await userClickOpen();
@@ -41,7 +42,7 @@ describe('one-time redemption', () => {
         }),
       ),
     );
-    render(<RedemptionPage token={token} />);
+    renderRedemptionPage(token);
     await userClickOpen();
     expect(await screen.findByText(handoff.instructions)).toBeTruthy();
     fireEvent(window, new Event('pagehide'));
@@ -58,9 +59,9 @@ describe('one-time redemption', () => {
         }),
       ),
     );
-    render(<RedemptionPage token={token} />);
+    renderRedemptionPage(token);
     await userClickOpen();
-    expect(await screen.findByRole('heading', { name: 'This handoff is unavailable' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'This link is unavailable' })).toBeTruthy();
     expect(screen.getByText(/may have expired, been revoked, or already been opened/)).toBeTruthy();
     expect(screen.getByText('redeem-1')).toBeTruthy();
   });
@@ -75,9 +76,9 @@ describe('one-time redemption', () => {
         }),
       ),
     );
-    render(<RedemptionPage token={token} />);
+    renderRedemptionPage(token);
     await userClickOpen();
-    expect(await screen.findByRole('heading', { name: 'Open a handoff' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Open instructions' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'This link is invalid' })).toBeNull();
     expect(screen.getByText('route-404')).toBeTruthy();
   });
@@ -92,7 +93,7 @@ describe('one-time redemption', () => {
         }),
       ),
     );
-    render(<RedemptionPage token={token} />);
+    renderRedemptionPage(token);
     await userClickOpen();
     expect(await screen.findByRole('heading', { name: 'The instructions could not be opened' })).toBeTruthy();
     expect(screen.queryByText('ciphertext details')).toBeNull();
@@ -103,7 +104,7 @@ describe('one-time redemption', () => {
   it('rejects an incomplete token before making a redemption request', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    render(<RedemptionPage token="short" />);
+    renderRedemptionPage('short');
     await userClickOpen();
     expect(await screen.findByRole('heading', { name: 'This link is invalid' })).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -112,5 +113,13 @@ describe('one-time redemption', () => {
 
 async function userClickOpen() {
   const { default: userEvent } = await import('@testing-library/user-event');
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Open handoff' }));
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Open instructions' }));
+}
+
+function renderRedemptionPage(pageToken: string) {
+  return render(
+    <ThemeProvider>
+      <RedemptionPage token={pageToken} />
+    </ThemeProvider>,
+  );
 }

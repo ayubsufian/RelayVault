@@ -51,14 +51,17 @@ integrationTest('security integration flows', async (t) => {
       enabledAt: new Date(),
     });
 
-    result = await json('/auth/login', { method: 'POST', body: JSON.stringify(account) });
+    result = await json('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: account.email, password: account.password }),
+    });
     assert.equal(result.response.status, 200);
     assert.equal(result.body.mfaRequired, true);
     assert.ok(result.body.challenge);
 
     result = await json('/auth/mfa/verify', {
       method: 'POST',
-      body: JSON.stringify({ challenge: result.body.challenge, code: generate({ secret: factorSecret }) }),
+      body: JSON.stringify({ challenge: result.body.challenge, code: await generate({ secret: factorSecret }) }),
     });
     assert.equal(result.response.status, 200);
     assert.ok(result.body.accessToken);
@@ -70,8 +73,13 @@ integrationTest('security integration flows', async (t) => {
     assert.match(oauthStart.headers.get('set-cookie') || '', /googleState=/);
     assert.match(oauthStart.headers.get('location') || '', /code_challenge=/);
 
-    const invalidOauth = await json('/auth/google/callback?code=bad&state=bad');
-    assert.equal(invalidOauth.response.status, 400);
+    const invalidOauth = await fetch(`${baseUrl}/auth/google/callback?code=bad&state=bad`, {
+      redirect: 'manual',
+    });
+    assert.equal(invalidOauth.status, 302);
+    const callbackLocation = new URL(invalidOauth.headers.get('location'));
+    assert.equal(callbackLocation.pathname, '/oauth/google/callback');
+    assert.equal(callbackLocation.searchParams.get('error'), 'error');
   });
 
   await t.test('concurrent redemption opens a handoff only once', async () => {

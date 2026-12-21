@@ -154,7 +154,15 @@ let mongoReady = false;
 let exitCode = 1;
 
 try {
-  redisClient = createClient({ url: testRedisUrl });
+  redisClient = createClient({
+    url: testRedisUrl,
+    socket: {
+      connectTimeout: 5_000,
+      reconnectStrategy: (retries) => retries < 3
+        ? (retries + 1) * 250
+        : new Error('Redis test service could not be reached after three retries'),
+    },
+  });
   redisClient.on('error', () => {});
   await redisClient.connect();
   await redisClient.flushDb();

@@ -53,13 +53,14 @@ integrationTest('security lifecycle flows', async (t) => {
       userId: user._id.toString(),
       currentPassword: password,
     });
-    assert.equal(setup.success, true);
+    assert.match(setup.qrCode, /^data:image\/png;base64,/);
+    assert.equal(setup.error, undefined);
 
     let factor = await MfaFactor.findOne({ userId: user._id });
-    const setupSecret = decryptSecret(factor.pendingSecretEncrypted);
+    const setupSecret = decryptSecret(factor.secretEncrypted);
     const confirmed = await confirmMfaSetupService(
       user._id.toString(),
-      generate({ secret: setupSecret }),
+      await generate({ secret: setupSecret }),
     );
     assert.equal(confirmed.success, true);
     assert.equal(confirmed.recoveryCodes.length, 10);
@@ -82,7 +83,7 @@ integrationTest('security lifecycle flows', async (t) => {
     await MfaFactor.updateOne({ _id: factor._id }, { $set: { lastUsedStep: null } });
     const replacementStart = await startMfaReplacementService(
       user._id.toString(),
-      generate({ secret: decryptSecret(factor.secretEncrypted) }),
+      await generate({ secret: decryptSecret(factor.secretEncrypted) }),
     );
     assert.equal(replacementStart.success, true);
 
@@ -90,7 +91,7 @@ integrationTest('security lifecycle flows', async (t) => {
     const replacementSecret = decryptSecret(factor.pendingSecretEncrypted);
     const replacement = await confirmMfaReplacementService(
       user._id.toString(),
-      generate({ secret: replacementSecret }),
+      await generate({ secret: replacementSecret }),
     );
     assert.equal(replacement.success, true);
 
@@ -99,7 +100,7 @@ integrationTest('security lifecycle flows', async (t) => {
     const disabled = await disableMfaService({
       userId: user._id.toString(),
       currentPassword: password,
-      code: generate({ secret: decryptSecret(factor.secretEncrypted) }),
+      code: await generate({ secret: decryptSecret(factor.secretEncrypted) }),
       authMethods: ['pwd'],
     });
     assert.equal(disabled.success, true);
