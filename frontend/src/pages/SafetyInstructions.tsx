@@ -147,11 +147,13 @@ export const SafetyCheckInManager = ({
   prepareScheduledDraft,
   onScheduleResolved,
   onLookupLoadingChange,
+  onBusyChange,
   scheduleFormId,
 }: {
   prepareScheduledDraft: (requireTrustedContacts: boolean) => InstructionDraft | null;
   onScheduleResolved: (checkIn: SafetyCheckIn | null) => void;
   onLookupLoadingChange: (loading: boolean) => void;
+  onBusyChange: (busy: boolean) => void;
   scheduleFormId: string;
 }) => {
   const session = useSession();
@@ -193,6 +195,7 @@ export const SafetyCheckInManager = ({
   }, [onLookupLoadingChange, onScheduleResolved]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { onBusyChange(Boolean(busy)); }, [busy, onBusyChange]);
 
   const mutate = async (path: string, body: unknown, method: string, successMessage: string): Promise<boolean> => {
     setBusy(path);

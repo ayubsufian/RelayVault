@@ -5,6 +5,7 @@ import { Button } from '../components/form/Button';
 import { Field, TextareaField } from '../components/form/Field';
 import { Notice } from '../components/feedback/Notice';
 import { LoadingState } from '../components/feedback/LoadingState';
+import { ConfirmDialog } from '../components/feedback/ConfirmDialog';
 import { HandoffEditor } from '../features/handoffs/HandoffEditor';
 import { RecipientEmailField } from '../features/handoffs/RecipientEmailField';
 import { OpeningLimitField } from '../features/handoffs/OpeningLimitField';
@@ -72,6 +73,10 @@ export const HandoffEditorPage = ({
   const [hasExistingCheckIn, setHasExistingCheckIn] = useState<boolean | undefined>(undefined);
   const [scheduleLookupPending, setScheduleLookupPending] = useState(kind === 'check-in');
   const [hasVisitedCheckIn, setHasVisitedCheckIn] = useState(kind === 'check-in');
+  const [scheduleManagerBusy, setScheduleManagerBusy] = useState(false);
+  const [scheduleDeleteOpen, setScheduleDeleteOpen] = useState(false);
+  const [scheduleDeleteError, setScheduleDeleteError] = useState<unknown>(null);
+  const [scheduleDeleteBusy, setScheduleDeleteBusy] = useState(false);
 
   useEffect(() => {
     if (mode !== 'edit' || !id) return;
@@ -290,7 +295,26 @@ export const HandoffEditorPage = ({
     navigate('/login', true);
   };
 
+  const deleteSchedule = async () => {
+    if (!editingSchedule || busy || scheduleManagerBusy || scheduleDeleteBusy) return;
+    setScheduleDeleteBusy(true);
+    setScheduleDeleteError(null);
+    try {
+      await apiRequest<{ deleted: boolean }>('/safety-check-ins', { method: 'DELETE', auth: true });
+      navigate('/app');
+    } catch (deleteError) {
+      setScheduleDeleteError(deleteError);
+    } finally {
+      setScheduleDeleteBusy(false);
+    }
+  };
+
   const editingSchedule = mode === 'create' && selectedKind === 'check-in' && hasExistingCheckIn === true;
+  const scheduleDeleteNeedsSignIn = scheduleDeleteError instanceof ApiError &&
+    (scheduleDeleteError.code === 'RECENT_AUTH_REQUIRED' || scheduleDeleteError.status === 401);
+  const scheduleDeleteErrorTitle = scheduleDeleteNeedsSignIn
+    ? scheduleDeleteError instanceof ApiError && scheduleDeleteError.code === 'RECENT_AUTH_REQUIRED' ? 'Recent sign-in required' : 'Sign-in required'
+    : 'Scheduled instructions could not be deleted';
   const pageTitle = mode === 'edit'
     ? handoff?.sectionCount
       ? 'Edit emergency packet draft'
@@ -319,7 +343,26 @@ export const HandoffEditorPage = ({
 
   return (
     <AppShell>
-      <PageHeading title={pageTitle} description={pageDescription} />
+      <PageHeading
+        title={pageTitle}
+        description={pageDescription}
+        action={editingSchedule && <Button
+          tone="secondary"
+          size="icon"
+          aria-label="Delete scheduled instructions"
+          title="Delete scheduled instructions"
+          className="border-berry/40 text-berry-deep hover:bg-berry-pale"
+          disabled={busy || scheduleLookupPending || scheduleManagerBusy || scheduleDeleteBusy}
+          onClick={() => {
+            setScheduleDeleteError(null);
+            setScheduleDeleteOpen(true);
+          }}
+        >
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+            <path d="M3.5 5.5h13m-11.5 0 .7 11h9.6l.7-11M8 5.5V3.8h4v1.7m-3.5 3v5m3-5v5" />
+          </svg>
+        </Button>}
+      />
 
       {loading && <LoadingState label="Loading draft details" />}
       {error !== null && (
@@ -525,12 +568,45 @@ export const HandoffEditorPage = ({
             prepareScheduledDraft={prepareScheduledDraft}
             onScheduleResolved={onScheduleResolved}
             onLookupLoadingChange={onLookupLoadingChange}
+            onBusyChange={setScheduleManagerBusy}
             scheduleFormId={scheduledInstructionFormId}
           />
         </div>}
       </>}
 
       {mode === 'edit' && handoff && <HandoffEditor mode="edit" handoff={handoff} />}
+      <ConfirmDialog
+        open={scheduleDeleteOpen}
+        title="Delete scheduled instructions?"
+        confirmLabel="Delete scheduled instructions"
+        confirmDisabled={scheduleDeleteNeedsSignIn}
+        danger
+        busy={scheduleDeleteBusy}
+        onCancel={() => {
+          if (scheduleDeleteBusy) return;
+          setScheduleDeleteOpen(false);
+          setScheduleDeleteError(null);
+        }}
+        onConfirm={() => void deleteSchedule()}
+      >
+        <p>
+          This permanently deletes the schedule, saved instructions, and attachments. Any active release links will stop working. Unsaved changes on this page will be discarded. Emails already sent or being sent can&apos;t be recalled.
+        </p>
+        {scheduleDeleteError !== null && <div className="mt-4">
+          <Notice
+            tone={scheduleDeleteNeedsSignIn ? 'warning' : 'error'}
+            title={scheduleDeleteErrorTitle}
+            requestId={scheduleDeleteError instanceof ApiError && !scheduleDeleteNeedsSignIn ? scheduleDeleteError.requestId : undefined}
+          >
+            {scheduleDeleteNeedsSignIn
+              ? 'Sign in again to confirm your identity, then retry deleting the schedule.'
+              : messageForError(scheduleDeleteError, 'Check your connection and try again.')}
+            {scheduleDeleteNeedsSignIn && <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
+              {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+            </Button>}
+          </Notice>
+        </div>}
+      </ConfirmDialog>
     </AppShell>
   );
 };
