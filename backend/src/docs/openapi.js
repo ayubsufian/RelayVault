@@ -55,7 +55,7 @@ const openapi = {
         security: [],
         tags: ['Health'],
         summary: 'Read operational metrics',
-        description: 'When METRICS_TOKEN is configured, send it as a bearer token in the Authorization header. When it is unset, this endpoint does not require authentication.',
+        description: 'When METRICS_TOKEN is configured, send it as a bearer token in the Authorization header. Production configuration requires this token; an unset token leaves this endpoint unauthenticated only outside production.',
         operationId: 'getHealthMetrics',
         responses: {
           '200': response('Metrics snapshot returned', 'MetricsResponse'),

@@ -23,9 +23,6 @@ services:
       target: api
     env_file:
       - ./backend/.env.production
-    environment:
-      NODE_ENV: production
-      PORT: "8000"
     expose:
       - "8000"
     init: true

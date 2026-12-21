@@ -20,6 +20,7 @@ const requiredEnvVars = [
   'GOOGLE_MFA_REAUTH_REDIRECT_URI',
   'HANDOFF_ENCRYPTION_KEY',
   'REDIS_URL',
+  ...(process.env.NODE_ENV === 'production' ? ['METRICS_TOKEN'] : []),
 ];
 
 const missingEnvVars = requiredEnvVars.filter((name) => !process.env[name]);
@@ -43,16 +44,28 @@ if (missingEnvVars.length > 0) {
 }
 
 for (const name of ['ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET', 'MFA_REAUTH_SECRET']) requireSecret(name);
+if (process.env.NODE_ENV === 'production') requireSecret('METRICS_TOKEN');
 for (const name of ['MFA_ENCRYPTION_KEY', 'HANDOFF_ENCRYPTION_KEY']) {
   try { if (Buffer.from(process.env[name], 'base64').length !== 32) throw new Error(); }
   catch { throw new Error(`${name} must be a base64-encoded 32-byte key`); }
 }
 requireUrl('MONGODB_URI', { allowMongo: true });
+if (process.env.NODE_ENV === 'production') {
+  const mongoUri = new URL(process.env.MONGODB_URI);
+  const tlsOption = (mongoUri.searchParams.get('tls') ?? mongoUri.searchParams.get('ssl'))?.toLowerCase();
+  const tlsDisabled = mongoUri.protocol === 'mongodb+srv:' && tlsOption === 'false';
+  const tlsMissing = mongoUri.protocol === 'mongodb:' && tlsOption !== 'true';
+  if (tlsDisabled || tlsMissing) throw new Error('MONGODB_URI must use TLS in production');
+}
 for (const name of ['CLIENT_URL', 'GOOGLE_REDIRECT_URI', 'GOOGLE_LINK_REDIRECT_URI', 'GOOGLE_MFA_REAUTH_REDIRECT_URI']) requireUrl(name);
+let redisUrl;
 try {
-  const redisUrl = new URL(process.env.REDIS_URL);
-  if (!['redis:', 'rediss:'].includes(redisUrl.protocol)) throw new Error();
+  redisUrl = new URL(process.env.REDIS_URL);
 } catch { throw new Error('REDIS_URL must be a valid redis:// or rediss:// URL'); }
+if (!['redis:', 'rediss:'].includes(redisUrl.protocol)) throw new Error('REDIS_URL must be a valid redis:// or rediss:// URL');
+if (process.env.NODE_ENV === 'production' && redisUrl.protocol !== 'rediss:') {
+  throw new Error('REDIS_URL must use rediss:// in production');
+}
 const port = Number(process.env.PORT || 8000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const trustProxy = process.env.TRUST_PROXY === 'true' ? true : Number(process.env.TRUST_PROXY || 0);

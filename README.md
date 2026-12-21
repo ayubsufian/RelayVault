@@ -7,15 +7,45 @@ A secure app for time-limited handoffs and scheduled safety check-ins. Missed ch
 - `backend/` — Express API, services, persistence models, security middleware, and API documentation.
 - `frontend/` — independently buildable React + TypeScript + Vite web application.
 - `backend/test/` — backend unit and opt-in integration tests.
-- `DEPLOYMENT.md` — single-host production deployment and database upgrade steps.
 
 The backend and frontend are npm workspaces. Run `npm install` once in the
 repository root; use the root `package-lock.json` for both applications. Do not
 install dependencies from `frontend/` or create a frontend lockfile.
 
-Local environment files live with their owning application: `backend/.env` for
-server secrets and `frontend/.env` for browser-safe `VITE_*` values. Production
-deployments should inject environment variables through the deployment platform.
+## Environment files
+
+If the local files do not already exist, copy `backend/.env.example` to
+`backend/.env` for API settings and `frontend/.env.example` to `frontend/.env`
+for browser-safe `VITE_*` settings. Update an existing file in place instead of
+overwriting its local values. Never put backend credentials in a frontend
+environment file; Vite values are bundled into browser code.
+
+The production Compose setup uses two files with different roles. If there is no
+repository-root `.env`, copy `.env.compose.example` there; otherwise add
+`APP_DOMAIN` to the existing file. Set it to the public hostname without a
+scheme. Compose reads this root file for interpolation and passes `APP_DOMAIN`
+to Caddy; it does not automatically pass other root `.env` values into
+containers. Create `backend/.env.production` from
+`backend/.env.production.example` for API settings and secrets, or update an
+existing file without overwriting its values. Compose loads it into the API
+service. The API image sets `NODE_ENV=production` and `PORT=8000`.
+Set a unique `METRICS_TOKEN` of at least 32 characters. Production startup fails
+if it is missing or too short; it protects `/health/metrics`. Production also
+requires TLS for MongoDB (`mongodb+srv://` with TLS enabled, or `mongodb://` with
+`tls=true`) and Redis (`rediss://`).
+
+Replace every secret placeholder with a different random value. Generate token
+secrets with:
+
+    node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+
+Generate each encryption key separately with:
+
+    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+
+Keep the two encryption keys stable and backed up because replacing one makes
+data encrypted with the old key unreadable. Local backend and frontend `.env`
+files, the root Compose `.env`, and `backend/.env.production` are ignored by Git.
 
 ## Existing database upgrades
 
@@ -32,7 +62,7 @@ migration from the repository root.
       npm run migrate:handoff-recipient-tracking --workspace backend -- --confirm
 
   Existing active handoffs need to be resent so recipients receive unique,
-  tracked links. The production commands are in [DEPLOYMENT.md](./DEPLOYMENT.md).
+  tracked links.
 
 ## Backend tests
 

@@ -69,10 +69,11 @@ web_modules/
 # Yarn Integrity file
 .yarn-integrity
 
-# dotenv environment variables file
+# Local dotenv files may contain credentials. Keep checked-in examples.
 .env
-.env.test
-.env.production
+.env.*
+!.env.example
+!.env.*.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

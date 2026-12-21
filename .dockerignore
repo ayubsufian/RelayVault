@@ -3,8 +3,7 @@
 .agents
 node_modules
 **/node_modules
-**/.env
-**/.env.*
+**/.env*
 **/dist
 **/coverage
 **/.npm
