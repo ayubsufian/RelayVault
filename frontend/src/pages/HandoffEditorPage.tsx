@@ -589,9 +589,8 @@ export const HandoffEditorPage = ({
         }}
         onConfirm={() => void deleteSchedule()}
       >
-        <p>
-          This permanently deletes the schedule, saved instructions, and attachments. Any active release links will stop working. Unsaved changes on this page will be discarded. Emails already sent or being sent can&apos;t be recalled.
-        </p>
+        <p>This permanently deletes the schedule, saved instructions, and attachments. Any active release links will stop working.</p>
+        <p className="mt-2">Unsaved changes on this page will be discarded. Emails already sent or being sent can&apos;t be recalled.</p>
         {scheduleDeleteError !== null && <div className="mt-4">
           <Notice
             tone={scheduleDeleteNeedsSignIn ? 'warning' : 'error'}
@@ -601,9 +600,11 @@ export const HandoffEditorPage = ({
             {scheduleDeleteNeedsSignIn
               ? 'Sign in again to confirm your identity, then retry deleting the schedule.'
               : messageForError(scheduleDeleteError, 'Check your connection and try again.')}
-            {scheduleDeleteNeedsSignIn && <Button type="button" tone="secondary" size="small" className="mt-3" disabled={reauthBusy} onClick={() => void signInAgain()}>
-              {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
-            </Button>}
+            {scheduleDeleteNeedsSignIn && <div className="mt-3">
+              <Button type="button" tone="secondary" size="small" disabled={reauthBusy} onClick={() => void signInAgain()}>
+                {reauthBusy ? 'Signing out…' : 'Sign out and sign in again'}
+              </Button>
+            </div>}
           </Notice>
         </div>}
       </ConfirmDialog>
