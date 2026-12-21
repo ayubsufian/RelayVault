@@ -13,9 +13,9 @@ In one terminal, start the backend. In another, start the frontend:
     npm run dev --workspace backend
     npm run dev --workspace frontend
 
-The Vite app uses port 3000 to match the example backend client origin. Configure the API origin with VITE_API_BASE_URL in frontend/.env. The example value is http://localhost:8000/api/v1. Keep dependency installation at the repository root so npm uses the shared workspace and root package-lock.json; do not install from frontend/.
+The Vite app uses port 3000 to match the example backend client origin. For local development, copy `frontend/.env.development.local.example` to `frontend/.env.development.local`. Its example URL matches the backend template's default `PORT=8000`; if `backend/.env` uses another port, set the same port in `VITE_API_BASE_URL`. Vite loads this file only in development, so production builds use the same-origin `/api/v1` default. Keep dependency installation at the repository root so npm uses the shared workspace and root package-lock.json; do not install from frontend/.
 
-The backend needs its own backend/.env and running MongoDB, Redis, email, and optional Google OAuth services for live flows. Keep all backend credentials in backend/.env; only browser-safe values belong in frontend/.env.
+The backend needs its own `backend/.env` and running MongoDB, Redis, email, and optional Google OAuth services for live flows. Keep all backend credentials in `backend/.env`; only browser-safe values belong in `frontend/.env.development.local`.
 
 ## Build and tests
 

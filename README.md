@@ -15,10 +15,11 @@ install dependencies from `frontend/` or create a frontend lockfile.
 ## Environment files
 
 If the local files do not already exist, copy `backend/.env.example` to
-`backend/.env` for API settings and `frontend/.env.example` to `frontend/.env`
-for browser-safe `VITE_*` settings. Update an existing file in place instead of
-overwriting its local values. Never put backend credentials in a frontend
-environment file; Vite values are bundled into browser code.
+`backend/.env` for API settings and `frontend/.env.development.local.example` to
+`frontend/.env.development.local` for the development API URL. Update an
+existing file in place instead of overwriting its local values. Never put
+backend credentials in a frontend environment file; Vite values are bundled
+into browser code.
 
 The production Compose setup uses two files with different roles. If
 `.env.compose` does not exist, copy `.env.compose.example` to `.env.compose`;
