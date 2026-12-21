@@ -343,6 +343,20 @@ export const HandoffEditorPage = ({
 
   return (
     <AppShell>
+      <div className="mb-5">
+        <a
+          href="/app"
+          onClick={(event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigate('/app');
+          }}
+          className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span>Your instructions</span>
+        </a>
+      </div>
       <PageHeading
         title={pageTitle}
         description={pageDescription}
