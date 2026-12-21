@@ -4,7 +4,7 @@ services:
   edge:
     image: caddy:2.11.9-alpine
     environment:
-      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in the root Compose .env file}
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN with --env-file .env.compose or in the shell}
     ports:
       - "80:80"
       - "443:443"

@@ -20,12 +20,15 @@ for browser-safe `VITE_*` settings. Update an existing file in place instead of
 overwriting its local values. Never put backend credentials in a frontend
 environment file; Vite values are bundled into browser code.
 
-The production Compose setup uses two files with different roles. If there is no
-repository-root `.env`, copy `.env.compose.example` there; otherwise add
-`APP_DOMAIN` to the existing file. Set it to the public hostname without a
-scheme. Compose reads this root file for interpolation and passes `APP_DOMAIN`
-to Caddy; it does not automatically pass other root `.env` values into
-containers. Create `backend/.env.production` from
+The production Compose setup uses two files with different roles. If
+`.env.compose` does not exist, copy `.env.compose.example` to `.env.compose`;
+otherwise add `APP_DOMAIN` to the existing file. Set it to the public hostname
+without a scheme. Because `.env.compose` is a custom filename, pass it explicitly
+to every production Compose command with `--env-file .env.compose`. Compose uses
+it for interpolation and passes only `APP_DOMAIN` to Caddy; it does not
+automatically pass other values from the file into containers. The hostname must
+match `CLIENT_URL` and the Google callback URLs in the API configuration. Create
+`backend/.env.production` from
 `backend/.env.production.example` for API settings and secrets, or update an
 existing file without overwriting its values. Compose loads it into the API
 service. The API image sets `NODE_ENV=production` and `PORT=8000`.
