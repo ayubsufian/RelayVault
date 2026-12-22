@@ -15,11 +15,17 @@ import { GoogleLinkResultPage } from '../pages/GoogleLinkResultPage';
 import { GoogleLoginCallbackPage } from '../pages/GoogleLoginCallbackPage';
 import { ConfirmEmailChangePage } from '../pages/ConfirmEmailChangePage';
 import { SafetyContactConfirmationPage, SafetyReleasePage } from '../pages/SafetyInstructions';
+import { HomePage } from '../pages/HomePage';
+import { PrivacyPage } from '../pages/PrivacyPage';
+import { TermsPage } from '../pages/TermsPage';
 
 const AppContent = () => {
   const route = useRoute();
   const session = useSession();
   const isPublicFlow =
+    route.name === 'home' ||
+    route.name === 'privacy' ||
+    route.name === 'terms' ||
     route.name === 'login' ||
     route.name === 'register' ||
     route.name === 'forgot' ||
@@ -35,7 +41,14 @@ const AppContent = () => {
     route.name === 'login' || route.name === 'register' || route.name === 'forgot';
 
   useEffect(() => {
-    document.title = 'RelayVault';
+    const pageDetails: Record<string, [string, string]> = {
+      home: ['RelayVault — Private instructions, shared with care', 'Prepare private instructions and choose how trusted people can receive them, including through scheduled check-ins.'],
+      privacy: ['Privacy Policy | RelayVault', 'Learn what RelayVault collects, how it uses and protects information, and the choices available to you.'],
+      terms: ['Terms of Service | RelayVault', 'Terms for using RelayVault to prepare and share instructions and scheduled check-ins.'],
+    };
+    const [title, description] = pageDetails[route.name] || ['RelayVault', 'Prepare private instructions and scheduled check-ins for people you trust.'];
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
     if (window.location.pathname === '/app/check-ins' || window.location.pathname === '/app/check-ins/') {
       navigate('/app', true);
     } else if (!isPublicFlow && session.status === 'anonymous') {
@@ -43,7 +56,7 @@ const AppContent = () => {
     } else if (isAuthEntry && session.status === 'authenticated') {
       navigate('/app', true);
     }
-  }, [isPublicFlow, isAuthEntry, session.status]);
+  }, [route.name, isPublicFlow, isAuthEntry, session.status]);
 
   if (route.name === 'redeem') return <RedemptionPage key={route.token} token={route.token} />;
   if (route.name === 'google-link') return <GoogleLinkResultPage status={route.status} />;
@@ -69,6 +82,12 @@ const AppContent = () => {
   }
 
   switch (route.name) {
+    case 'home':
+      return <HomePage />;
+    case 'privacy':
+      return <PrivacyPage />;
+    case 'terms':
+      return <TermsPage />;
     case 'login':
     case 'register':
     case 'forgot':

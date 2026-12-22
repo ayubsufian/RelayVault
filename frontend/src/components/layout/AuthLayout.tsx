@@ -46,6 +46,13 @@ export const AuthLayout = ({
           <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">{heading}</h2>
           <p className="mt-3 mb-8 max-w-md text-sm leading-6 text-muted">{introduction}</p>
           {children}
+          <footer className="mt-10 border-t border-line pt-4">
+            <nav aria-label="Legal and account links" className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+              <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Privacy policy</a>
+              <a href="/terms" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Terms of service</a>
+              <a href="/" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">About RelayVault</a>
+            </nav>
+          </footer>
         </div>
       </section>
     </div>

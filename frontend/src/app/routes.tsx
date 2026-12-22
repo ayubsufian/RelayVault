@@ -2,6 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { currentLocation, navigate } from '../lib/navigation';
 
 export type Route =
+  | { name: 'home' }
+  | { name: 'privacy' }
+  | { name: 'terms' }
   | { name: 'login' }
   | { name: 'register' }
   | { name: 'forgot' }
@@ -23,7 +26,10 @@ export type Route =
 const parseRouteFromLocation = (): Route => {
   const path = window.location.pathname;
   const params = new URLSearchParams(window.location.search);
-  if (path === '/' || path === '/login') return { name: 'login' };
+  if (path === '/') return { name: 'home' };
+  if (path === '/privacy') return { name: 'privacy' };
+  if (path === '/terms') return { name: 'terms' };
+  if (path === '/login') return { name: 'login' };
   if (path === '/register') return { name: 'register' };
   if (path === '/forgot-password') return { name: 'forgot' };
   if (path === '/reset-password') return { name: 'reset', token: params.get('token') || '' };

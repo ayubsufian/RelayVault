@@ -298,6 +298,9 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
             <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
             <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
           </form>
+          <p className="mt-3 text-xs leading-5 text-muted">
+            By creating an account, you agree to the <RouteLink href="/terms">Terms of Service</RouteLink> and acknowledge the <RouteLink href="/privacy">Privacy Policy</RouteLink>.
+          </p>
           {verificationNeeded && (
             <form onSubmit={resendVerification} className="mt-6 border-t border-line pt-5">
               <p className="mb-3 text-sm leading-6 text-muted">If the verification message did not arrive, send another one.</p>
