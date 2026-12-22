@@ -8,7 +8,7 @@ export const PrivacyPage = () => (
   >
     <LegalSection title="Who operates RelayVault">
       <p>RelayVault is the name of the service and its operator. This policy applies to RelayVault’s website, account features, handoffs, and scheduled check-ins.</p>
-      <p>Privacy and account requests: <strong>[REPLACE BEFORE PUBLIC LAUNCH: add a monitored public support email address]</strong>.</p>
+      <p>Privacy and account requests: <a href="mailto:r8168000@gmail.com">r8168000@gmail.com</a>.</p>
     </LegalSection>
 
     <LegalSection title="Information we handle">
@@ -63,7 +63,7 @@ export const PrivacyPage = () => (
 
     <LegalSection title="Changes and contact">
       <p>We may update this policy as the service or its data practices change. We will update the effective date and, for material changes, provide notice through the service or by email where appropriate.</p>
-      <p>For privacy questions or requests, contact RelayVault at <strong>[REPLACE BEFORE PUBLIC LAUNCH: add a monitored public support email address]</strong>.</p>
+      <p>For privacy questions or requests, contact RelayVault at <a href="mailto:r8168000@gmail.com">r8168000@gmail.com</a>.</p>
     </LegalSection>
   </LegalLayout>
 );

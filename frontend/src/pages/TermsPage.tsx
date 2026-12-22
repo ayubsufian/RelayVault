@@ -45,7 +45,7 @@ export const TermsPage = () => (
 
     <LegalSection title="Ending use and contacting us">
       <p>You can stop using RelayVault at any time and delete your instructions and schedules in the app. To request account closure, contact us. We may retain limited records where needed for security, legal compliance, or resolving a dispute.</p>
-      <p>Questions about these terms: RelayVault · <strong>[REPLACE BEFORE PUBLIC LAUNCH: add a monitored public support email address]</strong>.</p>
+      <p>Questions about these terms: RelayVault · <a href="mailto:r8168000@gmail.com">r8168000@gmail.com</a>.</p>
     </LegalSection>
   </LegalLayout>
 );
