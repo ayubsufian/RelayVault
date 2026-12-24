@@ -40,7 +40,7 @@ export const LegalLayout = ({
       </a>
 
       <header className="border-b border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
           <Brand href="/" />
           <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <a
@@ -71,12 +71,12 @@ export const LegalLayout = ({
         <div
           className={
             hasContents
-              ? 'mx-auto max-w-[78ch] lg:grid lg:max-w-6xl lg:grid-cols-[max-content_minmax(0,78ch)] lg:gap-x-12 lg:px-8'
-              : 'mx-auto max-w-[78ch]'
+              ? 'mx-auto max-w-[88ch] lg:grid lg:max-w-7xl lg:grid-cols-[max-content_minmax(0,1fr)] lg:gap-x-16 lg:px-8'
+              : 'mx-auto max-w-[88ch]'
           }
         >
           <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-            <header className="max-w-[78ch]">
+            <header className="max-w-[88ch]">
               <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">{title}</h1>
               <p className="mt-4 border-l-2 border-seal pl-4 text-base leading-7 text-muted">{introduction}</p>
               <p className="mt-3 text-sm leading-6 text-muted">
@@ -107,7 +107,7 @@ export const LegalLayout = ({
               </details>
             )}
 
-            <article className="legal-copy mt-6 min-w-0 max-w-[78ch] space-y-8 border-t border-line pt-6 text-[0.98rem] leading-7 text-ink lg:mt-8 lg:pt-8">
+            <article className="legal-copy mt-6 min-w-0 max-w-[88ch] space-y-8 border-t border-line pt-6 text-[0.98rem] leading-7 text-ink lg:mt-8 lg:pt-8">
               {children}
             </article>
           </div>
@@ -136,7 +136,7 @@ export const LegalLayout = ({
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>RelayVault · Instructions shared with care.</p>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
             <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
