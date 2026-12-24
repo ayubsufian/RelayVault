@@ -1,4 +1,5 @@
 import { Brand } from '../components/layout/Brand';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
 
 export const HomePage = () => (
   <div className="min-h-screen bg-paper text-ink">
@@ -12,9 +13,12 @@ export const HomePage = () => (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
         <Brand href="/" />
-        <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <a href="/login" className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Sign in</a>
-        </nav>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <a href="/login" className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Sign in</a>
+          </nav>
+        </div>
       </div>
     </header>
 
