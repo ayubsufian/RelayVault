@@ -42,21 +42,7 @@ export const LegalLayout = ({
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
           <Brand href="/" />
-          <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <a
-              href="/privacy"
-              aria-current={page === 'privacy' ? 'page' : undefined}
-              className="rounded-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-            >
-              Privacy
-            </a>
-            <a
-              href="/terms"
-              aria-current={page === 'terms' ? 'page' : undefined}
-              className="rounded-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-            >
-              Terms
-            </a>
+          <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <a
               href="/login"
               className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
@@ -139,10 +125,18 @@ export const LegalLayout = ({
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>RelayVault · Instructions shared with care.</p>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
-            <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+            <a
+              href="/privacy"
+              aria-current={page === 'privacy' ? 'page' : undefined}
+              className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+            >
               Privacy policy
             </a>
-            <a href="/terms" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+            <a
+              href="/terms"
+              aria-current={page === 'terms' ? 'page' : undefined}
+              className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+            >
               Terms of service
             </a>
             <a href="/" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
