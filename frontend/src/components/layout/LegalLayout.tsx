@@ -81,7 +81,7 @@ export const LegalLayout = ({
           <div
             className={
               hasContents
-                ? 'mx-auto mt-10 max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[12rem_minmax(0,70ch)] lg:justify-center lg:gap-x-12'
+                ? 'mx-auto mt-10 max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[13rem_minmax(0,70ch)] lg:justify-center lg:gap-x-12'
                 : 'mx-auto mt-10 max-w-[70ch]'
             }
           >
@@ -114,7 +114,7 @@ export const LegalLayout = ({
                       <li key={id}>
                         <a
                           href={`#${id}`}
-                          className="-ml-px block border-l-2 border-transparent py-1.5 pl-3 text-sm leading-5 text-muted hover:border-relay hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                          className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-sm leading-5 text-muted hover:border-relay hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
                         >
                           {label}
                         </a>
