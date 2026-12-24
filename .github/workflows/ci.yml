@@ -11,13 +11,6 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -27,12 +20,6 @@ jobs:
       - run: npm ci
       - name: Build frontend
         run: npm run build:frontend
-      - name: Start MongoDB replica set
-        run: |
-          docker run -d --name mongodb-rs -p 27017:27017 mongo:8 mongod --replSet rs0 --bind_ip_all
-          until docker exec mongodb-rs mongosh --quiet --eval "db.runCommand({ ping: 1 }).ok"; do sleep 2; done
-          docker exec mongodb-rs mongosh --quiet --eval "rs.initiate({_id:'rs0', members:[{_id:0, host:'localhost:27017'}]})"
-          until docker exec mongodb-rs mongosh --quiet --eval "rs.status().myState === 1"; do sleep 2; done
       - name: Run frontend, contract, and backend unit tests
         run: npm test
         env:
@@ -53,12 +40,17 @@ jobs:
           GOOGLE_LINK_REDIRECT_URI: http://localhost:8000/api/v1/auth/google/link/callback
           GOOGLE_MFA_REAUTH_REDIRECT_URI: http://localhost:8000/api/v1/auth/google/mfa-reauth/callback
       - name: Run isolated backend integration tests
-        run: npm run test:integration
+        run: |
+          docker compose -p relayvault-ci -f compose.test.yaml up -d --wait --wait-timeout 120
+          npm run test:integration
         env:
-          # The integration runner uses this only to reject a test URI on the same deployment.
-          MONGODB_URI: mongodb://127.0.0.1:27018/relayvault-ci-unused
+          # These normal endpoints are only used to verify that test services are isolated.
+          MONGODB_URI: mongodb://127.0.0.1:27017/relayvault-ci-unused
           REDIS_URL: redis://127.0.0.1:6379/0
-          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/relayvault_test?replicaSet=rs0
-          TEST_REDIS_URL: redis://127.0.0.1:6379/1
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27018/relayvault_test?replicaSet=rs0
+          TEST_REDIS_URL: redis://127.0.0.1:6380/0
+      - name: Stop isolated backend test services
+        if: always()
+        run: docker compose -p relayvault-ci -f compose.test.yaml down --volumes --remove-orphans
       - run: npm run test:production-config
       - run: npm run audit

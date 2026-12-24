@@ -22,7 +22,7 @@ Vite values are bundled into browser code.
 
 Start the local MongoDB replica set and Redis services with:
 
-    docker compose -f compose.dev.yaml up -d
+    docker compose -f compose.dev.yaml up -d --wait --wait-timeout 120
 
 The backend reads `backend/.env` during local development. The frontend reads
 `frontend/.env.development.local` through Vite.
@@ -87,11 +87,11 @@ used by `backend/.env`.
 Start the separate MongoDB replica set and Redis service used by the example
 test endpoints with:
 
-    docker compose -p relayvault-test -f compose.test.yaml up -d
+    docker compose -p relayvault-test -f compose.test.yaml up -d --wait --wait-timeout 120
 
 After the integration run, stop and remove those test services with:
 
-    docker compose -p relayvault-test -f compose.test.yaml down
+    docker compose -p relayvault-test -f compose.test.yaml down --volumes
 
 The integration runner creates a uniquely named test database for each run,
 serializes the suites, mocks Brevo requests, clears only the selected test Redis
