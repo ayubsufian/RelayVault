@@ -71,12 +71,12 @@ export const LegalLayout = ({
         <div
           className={
             hasContents
-              ? 'mx-auto max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[max-content_minmax(0,70ch)] lg:gap-x-12 lg:px-8'
-              : 'mx-auto max-w-[70ch]'
+              ? 'mx-auto max-w-[78ch] lg:grid lg:max-w-6xl lg:grid-cols-[max-content_minmax(0,78ch)] lg:gap-x-12 lg:px-8'
+              : 'mx-auto max-w-[78ch]'
           }
         >
           <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-            <header className="max-w-[70ch]">
+            <header className="max-w-[78ch]">
               <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">{title}</h1>
               <p className="mt-4 border-l-2 border-seal pl-4 text-base leading-7 text-muted">{introduction}</p>
               <p className="mt-3 text-sm leading-6 text-muted">
@@ -107,7 +107,7 @@ export const LegalLayout = ({
               </details>
             )}
 
-            <article className="legal-copy mt-6 min-w-0 max-w-[70ch] space-y-8 border-t border-line pt-6 text-[0.98rem] leading-7 text-ink lg:mt-8 lg:pt-8">
+            <article className="legal-copy mt-6 min-w-0 max-w-[78ch] space-y-8 border-t border-line pt-6 text-[0.98rem] leading-7 text-ink lg:mt-8 lg:pt-8">
               {children}
             </article>
           </div>
