@@ -81,7 +81,7 @@ export const LegalLayout = ({
           <div
             className={
               hasContents
-                ? 'mx-auto mt-10 max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[13rem_minmax(0,70ch)] lg:justify-center lg:gap-x-12'
+                ? 'mx-auto mt-10 max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[12rem_minmax(0,70ch)] lg:justify-center lg:gap-x-6'
                 : 'mx-auto mt-10 max-w-[70ch]'
             }
           >
