@@ -140,7 +140,7 @@ export const LegalLayout = ({
               Terms of service
             </a>
             <a href="/" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-              About RelayVault
+              Home
             </a>
           </nav>
         </div>
