@@ -32,7 +32,7 @@ export const PrivacyPage = () => (
 
     <LegalSection id="information-we-collect" title="Information we collect">
       <dl className="divide-y divide-line">
-        <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+        <div className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm font-semibold leading-6 text-ink">Account and sign-in</dt>
           <dd>
             Email address, optional name, password hash, email-verification status, and account timestamps. If you add a
@@ -40,21 +40,21 @@ export const PrivacyPage = () => (
             encrypted authenticator secret and hashed recovery codes.
           </dd>
         </div>
-        <div className="grid gap-1 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+        <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm font-semibold leading-6 text-ink">Handoffs</dt>
           <dd>
             Titles, recipient email addresses, opening limits, expiry settings, status and event times, instruction
             content, and attachments.
           </dd>
         </div>
-        <div className="grid gap-1 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+        <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm font-semibold leading-6 text-ink">Scheduled check-ins</dt>
           <dd>
             Your cadence, time and time zone, grace and reminder settings, contact email addresses, status, and the
             instructions and attachments that may be released if the schedule reaches its release condition.
           </dd>
         </div>
-        <div className="grid gap-1 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+        <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm font-semibold leading-6 text-ink">Security and service records</dt>
           <dd>
             Request identifiers, account identifiers where applicable, actions and routes, response status, timestamps,
@@ -114,7 +114,7 @@ export const PrivacyPage = () => (
     </LegalSection>
 
     <LegalSection id="when-we-share-information" title="When we share information">
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         <li>
           <strong>People you choose:</strong> RelayVault sends messages and links to the recipient and check-in contact
           email addresses you provide. Anyone who obtains a link may be able to use it until its opening limit or expiry

@@ -67,54 +67,36 @@ export const LegalLayout = ({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="px-5 pb-16 pt-12 focus:outline-none sm:px-8 sm:pt-16 lg:pb-24">
-        <div className="mx-auto max-w-6xl">
-          <header className="mx-auto max-w-[70ch]">
-            <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">{title}</h1>
-            <p className="mt-5 border-l-2 border-seal pl-4 text-base leading-7 text-muted">{introduction}</p>
-            <p className="mt-5 text-sm leading-6 text-muted">
-              Effective date:{' '}
-              <time dateTime={effectiveDate.dateTime}>{effectiveDate.label}</time>
-            </p>
-          </header>
+      <main id="main-content" tabIndex={-1} className="px-5 pb-12 pt-12 focus:outline-none sm:px-8 sm:pb-16 sm:pt-16">
+        <div
+          className={
+            hasContents
+              ? 'mx-auto max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[max-content_minmax(0,70ch)] lg:justify-center lg:gap-x-4'
+              : 'mx-auto max-w-[70ch]'
+          }
+        >
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+            <header className="max-w-[70ch]">
+              <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">{title}</h1>
+              <p className="mt-4 border-l-2 border-seal pl-4 text-base leading-7 text-muted">{introduction}</p>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Effective date:{' '}
+                <time dateTime={effectiveDate.dateTime}>{effectiveDate.label}</time>
+              </p>
+            </header>
 
-          <div
-            className={
-              hasContents
-                ? 'mx-auto mt-10 max-w-[70ch] lg:grid lg:max-w-6xl lg:grid-cols-[12rem_minmax(0,70ch)] lg:justify-center lg:gap-x-6'
-                : 'mx-auto mt-10 max-w-[70ch]'
-            }
-          >
             {hasContents && (
-              <>
-                <details className="mb-6 border-y border-line lg:hidden">
-                  <summary className="cursor-pointer py-4 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-                    On this page
-                  </summary>
-                  <nav aria-label="On this page" className="pb-4">
-                    <ul className="space-y-1">
-                      {contents.map(({ id, label }) => (
-                        <li key={id}>
-                          <a
-                            href={`#${id}`}
-                            className="block rounded-sm py-2 text-sm leading-5 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
-                          >
-                            {label}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </nav>
-                </details>
-
-                <nav aria-label="On this page" className="hidden lg:sticky lg:top-8 lg:block lg:self-start">
-                  <p className="mb-3 text-sm font-semibold text-ink">On this page</p>
-                  <ul className="space-y-1 border-l border-line">
+              <details className="mt-8 border-y border-line lg:hidden">
+                <summary className="cursor-pointer py-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+                  On this page
+                </summary>
+                <nav aria-label="On this page" className="pb-3">
+                  <ul className="space-y-1">
                     {contents.map(({ id, label }) => (
                       <li key={id}>
                         <a
                           href={`#${id}`}
-                          className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-sm leading-5 text-muted hover:border-relay hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                          className="block rounded-sm py-2 text-sm leading-5 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
                         >
                           {label}
                         </a>
@@ -122,18 +104,39 @@ export const LegalLayout = ({
                     ))}
                   </ul>
                 </nav>
-              </>
+              </details>
             )}
 
-            <article className="legal-copy min-w-0 max-w-[70ch] space-y-9 border-t border-line pt-8 text-[0.98rem] leading-7 text-ink sm:pt-10">
+            <article className="legal-copy mt-6 min-w-0 max-w-[70ch] space-y-8 border-t border-line pt-6 text-[0.98rem] leading-7 text-ink lg:mt-8 lg:pt-8">
               {children}
             </article>
           </div>
+
+          {hasContents && (
+            <nav
+              aria-label="On this page"
+              className="hidden lg:sticky lg:top-8 lg:col-start-1 lg:row-start-1 lg:block lg:self-start"
+            >
+              <p className="mb-3 text-sm font-semibold text-ink">On this page</p>
+              <ul className="space-y-1 border-l border-line">
+                {contents.map(({ id, label }) => (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-sm leading-5 text-muted hover:border-relay hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>RelayVault · Instructions shared with care.</p>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
             <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
@@ -164,10 +167,7 @@ export const LegalSection = ({
   const headingId = id;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="space-y-3"
-    >
+    <section aria-labelledby={headingId} className="space-y-3">
       <h2
         id={headingId}
         tabIndex={id ? -1 : undefined}
