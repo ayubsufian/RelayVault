@@ -14,42 +14,46 @@ install dependencies from `frontend/` or create a frontend lockfile.
 
 ## Environment files
 
-If the local files do not already exist, copy `backend/.env.example` to
-`backend/.env` for API settings and `frontend/.env.development.local.example` to
-`frontend/.env.development.local` for the development API URL. Update an
-existing file in place instead of overwriting its local values. Never put
-backend credentials in a frontend environment file; Vite values are bundled
-into browser code.
+For local development, copy `backend/.env.example` to `backend/.env` and
+`frontend/.env.development.local.example` to
+`frontend/.env.development.local`. Update an existing file in place instead of
+overwriting local values. Never put backend credentials in a frontend env file;
+Vite values are bundled into browser code.
 
-The production Compose setup uses two files with different roles. If
-`.env.compose` does not exist, copy `.env.compose.example` to `.env.compose`;
-otherwise add `APP_DOMAIN` to the existing file. Set it to the public hostname
-without a scheme. Because `.env.compose` is a custom filename, pass it explicitly
-to every production Compose command with `--env-file .env.compose`. Compose uses
-it for interpolation and passes only `APP_DOMAIN` to Caddy; it does not
-automatically pass other values from the file into containers. The hostname must
-match `CLIENT_URL` and the Google callback URLs in the API configuration. Create
-`backend/.env.production` from
-`backend/.env.production.example` for API settings and secrets, or update an
-existing file without overwriting its values. Compose loads it into the API
-service. The API image sets `NODE_ENV=production` and `PORT=8000`.
-Set a unique `METRICS_TOKEN` of at least 32 characters. Production startup fails
-if it is missing or too short; it protects `/health/metrics`. Production also
-requires TLS for MongoDB (`mongodb+srv://` with TLS enabled, or `mongodb://` with
-`tls=true`) and Redis (`rediss://`).
+Start the local MongoDB replica set and Redis services with:
 
-Replace every secret placeholder with a different random value. Generate token
-secrets with:
+    docker compose -f compose.dev.yaml up -d
+
+The backend reads `backend/.env` during local development. The frontend reads
+`frontend/.env.development.local` through Vite.
+
+## Production deployment
+
+The backend runs on Railway using `Dockerfile.railway-api`. Set
+`RAILWAY_DOCKERFILE_PATH=Dockerfile.railway-api` in the Railway service settings
+and configure the backend runtime values as Railway service variables. The API
+reads those values from the process environment; production credentials do not
+belong in repository env files. The image sets `NODE_ENV=production` and
+`PORT=8000`.
+
+Set a unique `METRICS_TOKEN` of at least 32 characters in Railway. Production
+startup fails if it is missing or too short; it protects `/health/metrics`.
+Production also requires TLS for MongoDB (`mongodb+srv://` with TLS enabled, or
+`mongodb://` with `tls=true`) and Redis (`rediss://`). `CLIENT_URL` and the Google
+OAuth callback URLs must match the public frontend origin.
+
+Generate separate random token secrets with:
 
     node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 
-Generate each encryption key separately with:
+Generate each 32-byte encryption key separately with:
 
     node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 
-Keep the two encryption keys stable and backed up because replacing one makes
-data encrypted with the old key unreadable. Local backend and frontend `.env`
-files, the root Compose `.env`, and `backend/.env.production` are ignored by Git.
+Keep the two encryption keys stable and backed up securely because replacing
+one makes data encrypted with the old key unreadable. Local backend and frontend
+env files are ignored by Git. Store production values in Railway service
+variables, not in this repository.
 
 ## Existing database upgrades
 

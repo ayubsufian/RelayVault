@@ -1,8 +1,10 @@
 import dotenv from 'dotenv';
 
-dotenv.config({
-  path: new URL('../../.env', import.meta.url),
-});
+if (process.env.NODE_ENV !== 'production') {
+  dotenv.config({
+    path: new URL('../../.env', import.meta.url),
+  });
+}
 
 const requiredEnvVars = [
   'MONGODB_URI',
