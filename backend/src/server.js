@@ -26,9 +26,9 @@ const createServer = async ({
     instance.once('error', reject);
   }) : null;
   const stop = async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
     await stopEmailOutboxWorker(worker);
     await stopSafetyCheckInWorker(safetyCheckInWorker);
-    if (server) await new Promise((resolve) => server.close(resolve));
     await Promise.allSettled([
       mongoose.connection.readyState === 0 ? Promise.resolve() : mongoose.disconnect(),
       redisClient.isOpen ? redisClient.quit() : Promise.resolve(),

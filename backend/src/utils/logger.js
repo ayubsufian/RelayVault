@@ -1,4 +1,5 @@
 const redact = (value) => String(value)
+  .replace(/((?:mongodb(?:\+srv)?|rediss?):\/\/)[^@\s]+@/gi, '$1[REDACTED]@')
   .replace(/(authorization\s*:\s*bearer\s+)[^\s]+/gi, '$1[REDACTED]')
   .replace(/((?:password|token|secret|api[-_]?key|cookie)\s*[=:]\s*)[^\s,;]+/gi, '$1[REDACTED]');
 const serializeError = (error) => error instanceof Error

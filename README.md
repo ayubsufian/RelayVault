@@ -36,6 +36,21 @@ reads those values from the process environment; production credentials do not
 belong in repository env files. The image sets `NODE_ENV=production` and
 `PORT=8000`.
 
+Configure Railway's HTTP healthcheck path as `/health/ready`. It returns `2xx`
+only while MongoDB, Redis, and both background workers are available. Set
+`RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` so Railway gives the process time to
+stop accepting requests, finish active work, and close its database connections
+after sending `SIGTERM`. Set `TRUST_PROXY` to the finite proxy-hop count for the
+production request path; do not use `true` unless every possible route to the
+service passes through trusted proxies.
+
+The Vercel project should use the repository root. `vercel.json` defines a
+clean install that includes frontend build dependencies, the frontend build
+command, output directory, and production API rewrite. The API rewrite only
+applies on `relayvault-theta.vercel.app`, so preview deployments do not send
+requests to the production backend. Give preview deployments a separate staging
+API before using them for end-to-end testing.
+
 Set a unique `METRICS_TOKEN` of at least 32 characters in Railway. Production
 startup fails if it is missing or too short; it protects `/health/metrics`.
 Production also requires TLS for MongoDB (`mongodb+srv://` with TLS enabled, or

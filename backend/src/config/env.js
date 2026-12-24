@@ -22,7 +22,7 @@ const requiredEnvVars = [
   'GOOGLE_MFA_REAUTH_REDIRECT_URI',
   'HANDOFF_ENCRYPTION_KEY',
   'REDIS_URL',
-  ...(process.env.NODE_ENV === 'production' ? ['METRICS_TOKEN'] : []),
+  ...(process.env.NODE_ENV === 'production' ? ['METRICS_TOKEN', 'TRUST_PROXY'] : []),
 ];
 
 const missingEnvVars = requiredEnvVars.filter((name) => !process.env[name]);
@@ -72,6 +72,9 @@ const port = Number(process.env.PORT || 8000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');
 const trustProxy = process.env.TRUST_PROXY === 'true' ? true : Number(process.env.TRUST_PROXY || 0);
 if (trustProxy !== true && (!Number.isInteger(trustProxy) || trustProxy < 0)) throw new Error('TRUST_PROXY must be true or a non-negative integer');
+if (process.env.NODE_ENV === 'production' && (trustProxy === true || trustProxy < 1)) {
+  throw new Error('TRUST_PROXY must be a positive integer in production');
+}
 const sessionAbsoluteDays = Number(process.env.SESSION_ABSOLUTE_DAYS || 30);
 const sessionIdleDays = Number(process.env.SESSION_IDLE_DAYS || 7);
 if (!Number.isInteger(sessionAbsoluteDays) || sessionAbsoluteDays < 1) throw new Error('SESSION_ABSOLUTE_DAYS must be a positive integer');

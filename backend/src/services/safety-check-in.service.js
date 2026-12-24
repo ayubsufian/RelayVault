@@ -668,6 +668,7 @@ const startSafetyCheckInWorker = ({ intervalMs = 30_000 } = {}) => {
   return {
     timer,
     stop: async () => { stopping = true; clearInterval(timer); await currentRun; },
+    isStopping: () => stopping,
   };
 };
 

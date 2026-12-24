@@ -12,7 +12,13 @@ router.get('/metrics', async (req, res) => {
 });
 router.get('/ready', (req, res) => {
   const worker = req.app.locals.emailOutboxWorker;
-  const ready = mongoose.connection.readyState === 1 && redisClient.isReady && worker && !worker.isStopping();
+  const safetyCheckInWorker = req.app.locals.safetyCheckInWorker;
+  const ready = mongoose.connection.readyState === 1
+    && redisClient.isReady
+    && worker
+    && !worker.isStopping()
+    && safetyCheckInWorker
+    && !safetyCheckInWorker.isStopping();
   return res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready' });
 });
 export default router;
