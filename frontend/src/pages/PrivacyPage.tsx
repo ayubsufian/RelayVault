@@ -1,7 +1,7 @@
 import { LegalLayout, LegalSection, type LegalContentsItem } from '../components/layout/LegalLayout';
 
 const privacyContents: readonly LegalContentsItem[] = [
-  { id: 'who-operates-relayvault', label: 'Who operates RelayVault' },
+  { id: 'policy-scope', label: 'About this policy' },
   { id: 'information-we-collect', label: 'Information we collect' },
   { id: 'cookies-and-browser-storage', label: 'Cookies and browser storage' },
   { id: 'how-we-use-information', label: 'How we use information' },
@@ -19,14 +19,13 @@ export const PrivacyPage = () => (
   <LegalLayout
     page="privacy"
     title="Privacy policy"
-    introduction="This policy explains what RelayVault collects, why we use it, when information is shared, and the choices you have."
+    introduction="This policy explains how RelayVault uses your information and the choices you have."
     contents={privacyContents}
     effectiveDate={{ dateTime: '2026-12-24', label: '24 December 2026' }}
   >
-    <LegalSection id="who-operates-relayvault" title="Who operates RelayVault">
+    <LegalSection id="policy-scope" title="About this policy">
       <p>
-        RelayVault is the name of the service. This policy covers its website, account features, handoffs, and scheduled
-        check-ins.
+        This policy covers the RelayVault website, accounts, handoffs, and scheduled check-ins.
       </p>
     </LegalSection>
 
@@ -35,9 +34,9 @@ export const PrivacyPage = () => (
         <div className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm font-semibold leading-6 text-ink">Account and sign-in</dt>
           <dd>
-            Email address, optional name, password hash, email-verification status, and account timestamps. If you add a
-            profile picture, we store it with your account. If you enable multi-factor authentication, we store an
-            encrypted authenticator secret and hashed recovery codes.
+            Email address, optional name, password hash, email-verification status, session records, and account
+            timestamps. If you add a profile picture, we store it with your account. If you enable multi-factor
+            authentication, we store an encrypted authenticator secret and hashed recovery codes.
           </dd>
         </div>
         <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
@@ -58,8 +57,8 @@ export const PrivacyPage = () => (
           <dt className="text-sm font-semibold leading-6 text-ink">Security and service records</dt>
           <dd>
             Request identifiers, account identifiers where applicable, actions and routes, response status, timestamps,
-            and source IP addresses in the security audit log. Handoff event records can include timestamps, browser
-            details, and a keyed hash of an IP address.
+            and source IP addresses in the security audit log. Handoff event records can include browser details and a
+            keyed hash of an IP address. Service email records include recipient addresses and delivery status.
           </dd>
         </div>
       </dl>
@@ -67,20 +66,19 @@ export const PrivacyPage = () => (
 
     <LegalSection id="cookies-and-browser-storage" title="Cookies and browser storage">
       <p>
-        Essential cookies keep you signed in and support short-lived sign-in, account-linking, and reauthentication
-        flows. They are used to operate account features, not for advertising.
+        Essential cookies support sign-in, account linking, and reauthentication.
       </p>
       <p>
-        Your browser stores your theme and sidebar preference in local storage. Session storage may hold short-lived
-        sign-in continuation information or an unfinished email-change address while you complete that flow.
+        Local storage saves your theme and sidebar preferences. Session storage may hold temporary sign-in information
+        or an email address while you complete an email change.
       </p>
     </LegalSection>
 
     <LegalSection id="how-we-use-information" title="How we use information">
       <p>
-        We use information to create and secure accounts, verify email addresses, authenticate users, prepare and deliver
-        handoff links, run scheduled check-ins, send service messages, respond to support requests, prevent abuse, and
-        maintain or troubleshoot RelayVault. We do not sell personal information or use it for advertising.
+        We use your information to manage and secure accounts, operate the handoffs and check-ins you create, send
+        service messages, respond to support requests, prevent abuse, and maintain the service. We do not sell personal
+        information or use it for advertising.
       </p>
     </LegalSection>
 
@@ -101,14 +99,12 @@ export const PrivacyPage = () => (
 
     <LegalSection id="google-sign-in" title="Google sign-in">
       <p>
-        If you choose Google sign-in or link a Google account, RelayVault receives basic identity information used for
-        authentication and account linking: a Google account identifier, verified email address, and name when Google
-        provides it. RelayVault does not request access to Gmail, Google Drive, contacts, or calendar data.
+        If you choose Google sign-in or link a Google account, we receive a Google account identifier, verified
+        email address, and name if Google provides it. We do not request access to Gmail, Google Drive, contacts, or
+        calendar data.
       </p>
       <p>
-        Google identity information is used for sign-in, account linking, and account security. RelayVault does not sell
-        Google user data or use it for advertising. Our use is limited to the sign-in features described here and follows
-        the{' '}
+        We use Google identity information for sign-in, account linking, and account security, in accordance with the{' '}
         <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>.
       </p>
     </LegalSection>
@@ -131,46 +127,45 @@ export const PrivacyPage = () => (
         </li>
       </ul>
       <p>
-        We do not share information with advertisers. Service providers may process information outside your country,
-        subject to their service terms and the safeguards that apply to them.
+        Service providers may process information outside your country under their service terms and any applicable data
+        transfer safeguards.
       </p>
     </LegalSection>
 
     <LegalSection id="retention-and-deletion" title="Retention and deletion">
       <p>
-        Account information is kept while the account is active. You can delete handoffs and scheduled instructions in
-        the app. Deletion disables their links and removes related content from active service records. A link stops
-        working when it is revoked or expires, but expiry alone does not automatically delete the entire handoff record.
+        Account information remains while the account is active. Handoffs and scheduled check-ins stay in your account
+        until you delete them; their links can be revoked or expire earlier. A handoff link also stops working when its
+        opening limit is reached. Check-in release links are valid for up to 72 hours and may be revoked sooner. Link
+        expiry does not delete the handoff or scheduled check-in. Handoff attachments expire with the handoff. Scheduled
+        check-in attachments remain until you remove them or delete the schedule.
       </p>
       <p>
-        Security audit events are retained for 365 days. Session records and short-lived verification, reset, and
-        sign-in records are removed after expiry; automated cleanup may not happen at the exact expiry time. Handoff
-        attachments are scheduled for removal when the handoff expires.
+        Security audit records expire after 365 days. Completed email delivery records expire 30 days after completion.
+        Sessions and short-lived sign-in, verification, and reset records expire at their set times. Database cleanup may
+        happen after these expiry times.
       </p>
       <p>
-        Account deletion is not currently self-service. Contact us to request account closure or deletion. We will
-        explain what can be removed and what may need to remain for security, legal, or operational reasons. Copies in
-        provider backups or logs, where applicable, may remain until their normal retention cycle ends.
+        Copies in service-provider backups may remain under the providers’ retention schedules.
       </p>
     </LegalSection>
 
     <LegalSection id="your-choices" title="Your choices and requests">
       <p>
-        You can update account details, remove your profile picture, revoke links, delete instructions, and change or
-        stop a scheduled check-in in the app. You can also ask us to access, correct, or delete personal information by
-        contacting us. We may need to verify your identity before handling a request.
+        In the app, you can update account details, remove your profile picture, revoke links, delete instructions, and
+        change or pause a scheduled check-in. Account deletion is not self-service. To request account closure or access,
+        correction, or deletion of personal information, use the contact address below. We may verify your identity
+        before handling a request.
       </p>
       <p>
-        You can remove RelayVault's Google access in your Google Account settings. This does not delete your RelayVault
-        account; contact us if you also want the account closed.
+        You can remove RelayVault’s access in your Google Account settings. This does not delete your RelayVault account.
       </p>
     </LegalSection>
 
     <LegalSection id="security" title="Security">
       <p>
-        We use safeguards such as encrypted connections, application-level encryption for instruction and attachment
-        content, password hashing, limited session lifetimes, and security logging. No online service can guarantee that
-        information will always remain secure, so keep your account credentials and private links confidential.
+        We use encrypted connections, password hashing, limited session lifetimes, and security logging. No online
+        service can guarantee complete security, so keep your account credentials and private links confidential.
       </p>
     </LegalSection>
 
