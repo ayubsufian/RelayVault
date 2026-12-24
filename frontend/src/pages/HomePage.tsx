@@ -12,9 +12,7 @@ export const HomePage = () => (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
         <Brand href="/" />
-        <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <a href="/privacy" className="rounded-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">Privacy</a>
-          <a href="/terms" className="rounded-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-relay">Terms</a>
+        <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           <a href="/login" className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Sign in</a>
         </nav>
       </div>
@@ -30,7 +28,8 @@ export const HomePage = () => (
             A note, held for the right moment.
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
-            Prepare instructions for people you trust. Choose who can open them and how long each link stays available.
+            Prepare instructions for people you trust, then share them directly or set a check-in that can release them
+            if you miss it.
           </p>
           <div className="mt-8">
             <a
@@ -70,12 +69,12 @@ export const HomePage = () => (
           </h2>
           <div>
             <p className="max-w-3xl text-sm leading-7 text-muted">
-              A schedule becomes active after at least one trusted contact confirms their email. If you miss a check-in,
-              RelayVault can send reminders during the grace period. If it ends before you check in, RelayVault can alert
-              confirmed contacts with time-limited links to your instructions.
+              A schedule becomes active after at least one trusted contact confirms their email address. If you miss a
+              check-in, RelayVault can send reminders during the grace period. If you do not check in before it ends,
+              RelayVault can alert confirmed contacts with time-limited links to your instructions.
             </p>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">
-              A missed check-in is not proof of an emergency. RelayVault is not an emergency-response service.
+              A missed check-in is not proof of an emergency; RelayVault is not an emergency-response service.
             </p>
           </div>
         </div>
@@ -84,15 +83,15 @@ export const HomePage = () => (
       <section aria-labelledby="content-protection-heading" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <div className="max-w-3xl">
           <h2 id="content-protection-heading" className="font-display text-2xl leading-tight text-ink">
-            How your instructions are protected
+            Encryption and privacy
           </h2>
           <p className="mt-3 text-sm leading-7 text-muted">
-            Instructions and attachments are encrypted before storage. RelayVault can decrypt them to provide the
-            service, so this is not end-to-end encryption. Our{' '}
+            Instruction and attachment contents are encrypted before storage. RelayVault can decrypt them to provide the
+            service, so this is not end-to-end encryption. See our{' '}
             <a href="/privacy" className="rounded-sm text-relay underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
               Privacy policy
             </a>{' '}
-            explains how we handle information.
+            for details.
           </p>
         </div>
       </section>
