@@ -126,13 +126,15 @@ docker compose -p relayvault-test -f compose.test.yaml down --volumes --remove-o
 - Readiness: `/health/ready` (checks MongoDB, Redis, and both background workers)
 - Metrics: `/health/metrics`
 
+To view production metrics in a browser, open the [production Swagger UI](https://relayvault-production.up.railway.app/api/docs/), select **Authorize**, and enter the Railway `METRICS_TOKEN` under `metricsToken` without the `Bearer ` prefix. Then execute `GET /health/metrics`. Swagger UI sends the token in the `Authorization` header.
+
 The OpenAPI source is maintained in [`backend/src/docs/openapi.js`](backend/src/docs/openapi.js).
 
 ## Deployment
 
 Vercel builds the frontend and Railway runs the API. The checked-in Vercel configuration rewrites `/api/*` and `/health/*` only for `relayvault-theta.vercel.app`. For another domain, update those rewrites, `CLIENT_URL`, `VITE_API_BASE_URL`, and the Google OAuth redirect URIs. `VITE_API_BASE_URL` is public browser configuration and must not contain secrets.
 
-Set backend variables from [`backend/.env.example`](backend/.env.example). Production also requires `NODE_ENV=production`, `METRICS_TOKEN`, and a positive `TRUST_PROXY` value matching the proxy path. Use HTTPS for the client and OAuth URLs, TLS for MongoDB, and `rediss://` for Redis. The production metrics endpoint requires `Authorization: Bearer <METRICS_TOKEN>`.
+Set backend variables from [`backend/.env.example`](backend/.env.example). Production also requires `NODE_ENV=production`, `METRICS_TOKEN`, and a positive `TRUST_PROXY` value matching the proxy path. Use HTTPS for the client and OAuth URLs, TLS for MongoDB, and `rediss://` for Redis.
 
 ## Security and privacy
 
