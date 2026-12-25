@@ -151,7 +151,7 @@ const routineRecipients = (checkIn: SafetyCheckIn | null) => checkIn
   : '—';
 
 export const EmptyDashboardState = () => (
-  <section className="grid min-h-[320px] place-items-center border border-dashed border-line bg-surface px-5 py-12 text-center">
+  <section className="grid min-h-80 place-items-center border border-dashed border-line bg-surface px-5 py-12 text-center">
     <div className="max-w-md">
       <h2 className="font-display text-2xl text-ink">No instructions yet</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Prepare instructions to share directly or release after a missed check-in.</p>
@@ -478,7 +478,7 @@ export const DashboardPage = () => {
         </div>
 
         <div role="region" aria-label="Instructions list" tabIndex={0} className="overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-          <table className="w-full min-w-[72rem] table-fixed border-collapse text-left">
+          <table className="w-full min-w-6xl table-fixed border-collapse text-left">
             <caption className="sr-only">Instruction records</caption>
             <colgroup>
               <col className="w-[20%]" />

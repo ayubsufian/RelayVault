@@ -16,7 +16,7 @@ export const AuthLayout = ({
       <Brand />
       <ThemeToggle />
     </header>
-    <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[minmax(300px,0.8fr)_minmax(500px,1.2fr)]">
+    <div className="mx-auto grid min-h-screen max-w-360 lg:grid-cols-[minmax(300px,0.8fr)_minmax(500px,1.2fr)]">
       <aside className="relative hidden flex-col overflow-hidden border-r border-line bg-surface px-10 py-10 lg:flex xl:px-14">
         <div className="flex items-center justify-between gap-3">
           <Brand />

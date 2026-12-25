@@ -97,7 +97,7 @@ export const AppShell = ({
           </Button>
         </div>
       </header>
-      <div className="mx-auto flex min-h-screen max-w-[1440px]">
+      <div className="mx-auto flex min-h-screen max-w-360">
         <aside
           className={[
             'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width,padding] duration-200 motion-reduce:transition-none md:flex',
