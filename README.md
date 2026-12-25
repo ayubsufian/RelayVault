@@ -92,7 +92,7 @@ npm run dev
 npm run dev --workspace frontend
 ```
 
-Open <http://localhost:3000>. The API listens on port `8000` by default. Its interactive API reference is at <http://localhost:8000/api/docs>, and the OpenAPI document is at <http://localhost:8000/api/docs/openapi.json>.
+Open <http://localhost:3000>. The API listens on port `8000` by default.
 
 To stop the local data services, run `docker compose -f compose.dev.yaml down`. Add `--volumes` only when you also want to delete the local MongoDB data volume.
 
@@ -143,8 +143,9 @@ The test compose file uses MongoDB port `27018` and Redis port `6380`. The integ
 ## API and health endpoints
 
 - API routes use the `/api/v1` prefix.
-- Swagger UI: `/api/docs`
-- OpenAPI JSON: `/api/docs/openapi.json`
+- API documentation:
+  - Local: [Swagger UI](http://localhost:8000/api/docs/) · [OpenAPI JSON](http://localhost:8000/api/docs/openapi.json)
+  - Production (Railway): [Swagger UI](https://relayvault-production.up.railway.app/api/docs/) · [OpenAPI JSON](https://relayvault-production.up.railway.app/api/docs/openapi.json)
 - Liveness: `/health/live`
 - Readiness: `/health/ready` (checks MongoDB, Redis, and both background workers)
 - Metrics: `/health/metrics`
