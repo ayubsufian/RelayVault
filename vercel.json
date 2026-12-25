@@ -23,6 +23,13 @@
       ],
       "destination": "https://relayvault-production.up.railway.app/api/:path*"
     },
+    {
+      "source": "/health/:path*",
+      "has": [
+        { "type": "host", "value": "relayvault-theta.vercel.app" }
+      ],
+      "destination": "https://relayvault-production.up.railway.app/health/:path*"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

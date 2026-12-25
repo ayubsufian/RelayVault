@@ -130,7 +130,7 @@ The OpenAPI source is maintained in [`backend/src/docs/openapi.js`](backend/src/
 
 ## Deployment
 
-Vercel builds the frontend and Railway runs the API. The checked-in Vercel configuration rewrites `/api/*` only for `relayvault-theta.vercel.app`. For another domain, update that rewrite, `CLIENT_URL`, `VITE_API_BASE_URL`, and the Google OAuth redirect URIs. `VITE_API_BASE_URL` is public browser configuration and must not contain secrets.
+Vercel builds the frontend and Railway runs the API. The checked-in Vercel configuration rewrites `/api/*` and `/health/*` only for `relayvault-theta.vercel.app`. For another domain, update those rewrites, `CLIENT_URL`, `VITE_API_BASE_URL`, and the Google OAuth redirect URIs. `VITE_API_BASE_URL` is public browser configuration and must not contain secrets.
 
 Set backend variables from [`backend/.env.example`](backend/.env.example). Production also requires `NODE_ENV=production`, `METRICS_TOKEN`, and a positive `TRUST_PROXY` value matching the proxy path. Use HTTPS for the client and OAuth URLs, TLS for MongoDB, and `rediss://` for Redis. The production metrics endpoint requires `Authorization: Bearer <METRICS_TOKEN>`.
 
