@@ -7,9 +7,10 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
   return (
     <label
       className={[
-        'relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-ink transition-colors hover:border-relay',
-        compact ? 'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay' : '',
-        compact ? 'justify-center' : '',
+        'relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-ink transition-colors hover:border-relay',
+        compact
+          ? 'justify-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay'
+          : 'w-36 justify-center',
       ].join(' ')}
       lang={language}
     >
