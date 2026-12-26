@@ -19,11 +19,12 @@ import { SafetyContactConfirmationPage, SafetyReleasePage } from '../pages/Safet
 import { HomePage } from '../pages/HomePage';
 import { PrivacyPage } from '../pages/PrivacyPage';
 import { TermsPage } from '../pages/TermsPage';
+import { privacyCopy } from '../lib/privacyCopy';
 
 const AppContent = () => {
   const route = useRoute();
   const session = useSession();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const isPublicFlow =
     route.name === 'home' ||
     route.name === 'privacy' ||
@@ -45,7 +46,7 @@ const AppContent = () => {
   useEffect(() => {
     const pageDetails: Record<string, [string, string]> = {
       home: ['RelayVault — Private instructions, shared with care', 'Prepare private instructions and choose how trusted people can receive them, including through scheduled check-ins.'],
-      privacy: ['Privacy Policy | RelayVault', 'Learn what RelayVault collects, how it uses and protects information, and the choices available to you.'],
+      privacy: [privacyCopy[language].metaTitle, privacyCopy[language].metaDescription],
       terms: ['Terms of Service | RelayVault', 'Terms for using RelayVault to prepare and share instructions and scheduled check-ins.'],
     };
     const [title, description] = pageDetails[route.name] || ['RelayVault', 'Prepare private instructions and scheduled check-ins for people you trust.'];
@@ -58,7 +59,7 @@ const AppContent = () => {
     } else if (isAuthEntry && session.status === 'authenticated') {
       navigate('/app', true);
     }
-  }, [route.name, isPublicFlow, isAuthEntry, session.status]);
+  }, [route.name, isPublicFlow, isAuthEntry, session.status, language]);
 
   useEffect(() => {
     if (route.name !== 'home') return;

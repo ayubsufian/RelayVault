@@ -3,6 +3,7 @@ import { Brand } from './Brand';
 import { LanguagePicker } from './LanguagePicker';
 import { ThemeToggle } from './ThemeToggle';
 import { useLanguage } from '../../app/providers/LanguageProvider';
+import type { LanguageCode } from '../../lib/i18n';
 
 export type LegalPage = 'privacy' | 'terms';
 
@@ -11,12 +12,34 @@ export type LegalContentsItem = {
   label: string;
 };
 
+export type LegalLayoutLabels = {
+  effectiveDatePrefix: string;
+  onThisPage: string;
+  footerTagline: string;
+  footerNavigation: string;
+  privacyPolicy: string;
+  termsOfService: string;
+  home: string;
+};
+
+const defaultLabels: LegalLayoutLabels = {
+  effectiveDatePrefix: 'Effective date:',
+  onThisPage: 'On this page',
+  footerTagline: 'RelayVault · Instructions shared with care.',
+  footerNavigation: 'Footer navigation',
+  privacyPolicy: 'Privacy policy',
+  termsOfService: 'Terms of service',
+  home: 'Home',
+};
+
 type LegalLayoutProps = {
   page: LegalPage;
   title: string;
   introduction: string;
   children: ReactNode;
   contents?: readonly LegalContentsItem[];
+  pageLanguage?: LanguageCode;
+  layoutLabels?: LegalLayoutLabels;
   effectiveDate?: {
     dateTime: string;
     label: string;
@@ -29,6 +52,8 @@ export const LegalLayout = ({
   introduction,
   children,
   contents = [],
+  pageLanguage = 'en',
+  layoutLabels = defaultLabels,
   effectiveDate = { dateTime: '2026-12-22', label: '22 December 2026' },
 }: LegalLayoutProps) => {
   const { language, t } = useLanguage();
@@ -61,7 +86,7 @@ export const LegalLayout = ({
         </div>
       </header>
 
-      <main id="main-content" lang="en" tabIndex={-1} className="px-5 pb-12 pt-12 focus:outline-none sm:px-8 sm:pb-16 sm:pt-16">
+      <main id="main-content" lang={pageLanguage} tabIndex={-1} className="px-5 pb-12 pt-12 focus:outline-none sm:px-8 sm:pb-16 sm:pt-16">
         <div
           className={
             hasContents
@@ -74,7 +99,7 @@ export const LegalLayout = ({
               <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">{title}</h1>
               <p className="mt-4 border-l-2 border-seal pl-4 text-base leading-7 text-muted">{introduction}</p>
               <p className="mt-3 text-sm leading-6 text-muted">
-                Effective date:{' '}
+                {layoutLabels.effectiveDatePrefix}{' '}
                 <time dateTime={effectiveDate.dateTime}>{effectiveDate.label}</time>
               </p>
             </header>
@@ -82,9 +107,9 @@ export const LegalLayout = ({
             {hasContents && (
               <details className="mt-8 border-y border-line lg:hidden">
                 <summary className="cursor-pointer py-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-                  On this page
+                  {layoutLabels.onThisPage}
                 </summary>
-                <nav aria-label="On this page" className="pb-3">
+                <nav aria-label={layoutLabels.onThisPage} className="pb-3">
                   <ul className="space-y-1">
                     {contents.map(({ id, label }) => (
                       <li key={id}>
@@ -108,10 +133,10 @@ export const LegalLayout = ({
 
           {hasContents && (
             <nav
-              aria-label="On this page"
+              aria-label={layoutLabels.onThisPage}
               className="hidden lg:sticky lg:top-8 lg:col-start-1 lg:row-start-1 lg:block lg:self-start"
             >
-              <p className="mb-3 text-sm font-semibold text-ink">On this page</p>
+              <p className="mb-3 text-sm font-semibold text-ink">{layoutLabels.onThisPage}</p>
               <ul className="space-y-1 border-l border-line">
                 {contents.map(({ id, label }) => (
                   <li key={id}>
@@ -129,26 +154,26 @@ export const LegalLayout = ({
         </div>
       </main>
 
-      <footer lang="en" className="border-t border-line">
+      <footer lang={pageLanguage} className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>RelayVault · Instructions shared with care.</p>
-          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
+          <p>{layoutLabels.footerTagline}</p>
+          <nav aria-label={layoutLabels.footerNavigation} className="flex flex-wrap gap-x-5 gap-y-2">
             <a
               href="/privacy"
               aria-current={page === 'privacy' ? 'page' : undefined}
               className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
             >
-              Privacy policy
+              {layoutLabels.privacyPolicy}
             </a>
             <a
               href="/terms"
               aria-current={page === 'terms' ? 'page' : undefined}
               className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay aria-[current=page]:font-semibold aria-[current=page]:text-ink"
             >
-              Terms of service
+              {layoutLabels.termsOfService}
             </a>
             <a href="/" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-              Home
+              {layoutLabels.home}
             </a>
           </nav>
         </div>
