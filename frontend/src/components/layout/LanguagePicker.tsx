@@ -10,7 +10,7 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
         'relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-ink transition-colors hover:border-relay',
         compact
           ? 'justify-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay'
-          : 'w-36 justify-center',
+          : 'w-fit justify-start',
       ].join(' ')}
       lang={language}
     >
@@ -27,7 +27,7 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
           'min-w-0 cursor-pointer appearance-none bg-transparent text-sm font-medium text-ink',
           compact
             ? 'absolute inset-0 z-10 h-full w-full opacity-0'
-            : 'max-w-36 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay sm:max-w-44',
+            : 'w-auto max-w-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay',
         ].join(' ')}
       >
         {languages.map(({ code, name }) => (
