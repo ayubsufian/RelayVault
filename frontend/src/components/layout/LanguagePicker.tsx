@@ -7,9 +7,9 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
   return (
     <label
       className={[
-        'relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-2.5 text-ink transition-colors hover:border-relay',
+        'relative inline-flex shrink-0 items-center gap-2 rounded-control border border-line px-3 py-2 text-sm text-ink transition-colors hover:border-relay focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay',
         compact
-          ? 'justify-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay'
+          ? 'min-h-11 justify-center'
           : 'w-fit justify-start',
       ].join(' ')}
       lang={language}
@@ -24,10 +24,10 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
         value={language}
         onChange={(event) => setLanguage(event.currentTarget.value as typeof language)}
         className={[
-          'min-w-0 cursor-pointer appearance-none bg-transparent text-sm font-medium text-ink',
+          'min-w-0 cursor-pointer appearance-none bg-transparent text-sm text-ink',
           compact
             ? 'absolute inset-0 z-10 h-full w-full opacity-0'
-            : 'w-auto max-w-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay',
+            : 'w-auto max-w-none',
         ].join(' ')}
       >
         {languages.map(({ code, name }) => (
