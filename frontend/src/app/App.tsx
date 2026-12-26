@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ErrorBoundary } from './providers/ErrorBoundary';
+import { LanguageProvider, useLanguage } from './providers/LanguageProvider';
 import { SessionProvider, useSession } from './providers/SessionProvider';
 import { ThemeProvider } from './providers/ThemeProvider';
 import { useRoute, navigate } from './routes';
@@ -22,6 +23,7 @@ import { TermsPage } from '../pages/TermsPage';
 const AppContent = () => {
   const route = useRoute();
   const session = useSession();
+  const { t } = useLanguage();
   const isPublicFlow =
     route.name === 'home' ||
     route.name === 'privacy' ||
@@ -57,6 +59,12 @@ const AppContent = () => {
       navigate('/app', true);
     }
   }, [route.name, isPublicFlow, isAuthEntry, session.status]);
+
+  useEffect(() => {
+    if (route.name !== 'home') return;
+    document.title = t('homeMetaTitle');
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('homeMetaDescription'));
+  }, [route.name, t]);
 
   if (route.name === 'redeem') return <RedemptionPage key={route.token} token={route.token} />;
   if (route.name === 'google-link') return <GoogleLinkResultPage status={route.status} />;
@@ -125,10 +133,12 @@ const AppContent = () => {
 
 export const App = () => (
   <ErrorBoundary>
-    <ThemeProvider>
-      <SessionProvider>
-        <AppContent />
-      </SessionProvider>
-    </ThemeProvider>
+    <LanguageProvider>
+      <ThemeProvider>
+        <SessionProvider>
+          <AppContent />
+        </SessionProvider>
+      </ThemeProvider>
+    </LanguageProvider>
   </ErrorBoundary>
 );

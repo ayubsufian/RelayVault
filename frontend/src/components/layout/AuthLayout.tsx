@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
+import { LanguagePicker } from './LanguagePicker';
 import { ThemeToggle } from './ThemeToggle';
+import { useLanguage } from '../../app/providers/LanguageProvider';
 
 export const AuthLayout = ({
   children,
@@ -10,17 +12,26 @@ export const AuthLayout = ({
   children: ReactNode;
   heading: string;
   introduction: string;
-}) => (
-  <main className="min-h-screen bg-paper">
-    <header className="flex items-center justify-between px-5 py-5 sm:px-9 lg:hidden">
+}) => {
+  const { language } = useLanguage();
+
+  return (
+  <main lang={language} className="min-h-screen bg-paper">
+    <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-9 lg:hidden">
       <Brand />
-      <ThemeToggle />
+      <div className="flex items-center gap-2">
+        <LanguagePicker />
+        <ThemeToggle />
+      </div>
     </header>
     <div className="mx-auto grid min-h-screen max-w-360 lg:grid-cols-[minmax(300px,0.8fr)_minmax(500px,1.2fr)]">
-      <aside className="relative hidden flex-col overflow-hidden border-r border-line bg-surface px-10 py-10 lg:flex xl:px-14">
+      <aside lang="en" className="relative hidden flex-col overflow-hidden border-r border-line bg-surface px-10 py-10 lg:flex xl:px-14">
         <div className="flex items-center justify-between gap-3">
           <Brand />
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguagePicker />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="my-auto max-w-md py-16">
           <h1 className="font-display text-5xl leading-[1.1] tracking-tight text-ink xl:text-6xl">
@@ -41,7 +52,7 @@ export const AuthLayout = ({
         </div>
         <p className="text-xs leading-5 text-muted">Time-limited. Opened once. Shared with care.</p>
       </aside>
-      <section className="flex min-w-0 items-center px-5 pb-12 sm:px-9 lg:px-12 xl:px-20">
+      <section lang="en" className="flex min-w-0 items-center px-5 pb-12 sm:px-9 lg:px-12 xl:px-20">
         <div className="mx-auto w-full max-w-md py-8">
           <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">{heading}</h2>
           <p className="mt-3 mb-8 max-w-md text-sm leading-6 text-muted">{introduction}</p>
@@ -57,4 +68,5 @@ export const AuthLayout = ({
       </section>
     </div>
   </main>
-);
+  );
+};

@@ -1,12 +1,15 @@
 import { Button } from '../form/Button';
 import { useTheme } from '../../app/providers/ThemeProvider';
+import { useLanguage } from '../../app/providers/LanguageProvider';
 
 export const ThemeToggle = () => {
   const { theme, toggleTheme } = useTheme();
-  const action = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const { language, t } = useLanguage();
+  const action = theme === 'dark' ? t('switchToLight') : t('switchToDark');
 
   return (
     <Button
+      lang={language}
       tone="quiet"
       size="icon"
       aria-label={action}

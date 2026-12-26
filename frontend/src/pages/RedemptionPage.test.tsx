@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RedemptionPage } from './RedemptionPage';
 import { ThemeProvider } from '../app/providers/ThemeProvider';
+import { LanguageProvider } from '../app/providers/LanguageProvider';
 
 const token = 'a'.repeat(43);
 const handoff = {
@@ -118,8 +119,10 @@ async function userClickOpen() {
 
 function renderRedemptionPage(pageToken: string) {
   return render(
-    <ThemeProvider>
-      <RedemptionPage token={pageToken} />
-    </ThemeProvider>,
+    <LanguageProvider>
+      <ThemeProvider>
+        <RedemptionPage token={pageToken} />
+      </ThemeProvider>
+    </LanguageProvider>,
   );
 }

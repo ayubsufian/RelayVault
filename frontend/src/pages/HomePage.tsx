@@ -1,22 +1,27 @@
 import { Brand } from '../components/layout/Brand';
+import { LanguagePicker } from '../components/layout/LanguagePicker';
 import { ThemeToggle } from '../components/layout/ThemeToggle';
+import { useLanguage } from '../app/providers/LanguageProvider';
 
-export const HomePage = () => (
-  <div className="min-h-screen bg-paper text-ink">
+export const HomePage = () => {
+  const { language, t } = useLanguage();
+
+  return <div className="min-h-screen bg-paper text-ink">
     <a
       href="#main-content"
       className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:not-sr-only focus:rounded-control focus:bg-surface focus:px-4 focus:py-3 focus:text-ink focus:shadow-dialog"
     >
-      Skip to main content
+      {t('skipToMain')}
     </a>
 
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
         <Brand href="/" />
         <div className="flex items-center gap-2">
+          <LanguagePicker />
           <ThemeToggle />
-          <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <a href="/login" className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Sign in</a>
+          <nav aria-label={t('accountNavigation')} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <a href="/login" className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">{t('signIn')}</a>
           </nav>
         </div>
       </div>
@@ -29,38 +34,37 @@ export const HomePage = () => (
       >
         <div>
           <h1 id="home-heading" className="max-w-3xl font-display text-5xl leading-[1.05] tracking-tight text-ink sm:text-6xl lg:text-7xl">
-            A note, held for the right moment.
+            {t('homeTitle')}
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
-            Prepare instructions for people you trust, then share them directly or set a check-in that can release them
-            if you miss it.
+            {t('homeDescription')}
           </p>
           <div className="mt-8">
             <a
               href="/register"
               className="inline-flex min-h-11 items-center rounded-control bg-relay-action px-5 py-3 text-sm font-semibold text-white hover:bg-relay-hover focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-relay"
             >
-              Create an account
+              {t('createAccount')}
             </a>
           </div>
         </div>
 
         <section aria-labelledby="how-it-works-heading" className="border-y border-line py-7 sm:py-9 lg:border-y-0 lg:border-l lg:py-3 lg:pl-9">
           <h2 id="how-it-works-heading" className="font-display text-2xl leading-tight text-ink">
-            How it works
+            {t('howItWorks')}
           </h2>
           <ol className="mt-7 space-y-5">
             <li className="flex gap-4">
               <span aria-hidden="true" className="font-display text-lg text-seal">01</span>
-              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">Prepare instructions</strong><br />Write a note and add any attachments.</span>
+              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">{t('prepareInstructions')}</strong><br />{t('prepareInstructionsDetail')}</span>
             </li>
             <li className="flex gap-4">
               <span aria-hidden="true" className="font-display text-lg text-seal">02</span>
-              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">Set access</strong><br />Choose recipients, an opening limit, and an expiry.</span>
+              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">{t('setAccess')}</strong><br />{t('setAccessDetail')}</span>
             </li>
             <li className="flex gap-4">
               <span aria-hidden="true" className="font-display text-lg text-seal">03</span>
-              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">Share by email</strong><br />Each recipient gets a time-limited link.</span>
+              <span className="text-sm leading-6 text-muted"><strong className="font-semibold text-ink">{t('shareByEmail')}</strong><br />{t('shareByEmailDetail')}</span>
             </li>
           </ol>
         </section>
@@ -69,16 +73,14 @@ export const HomePage = () => (
       <section aria-labelledby="scheduled-check-ins-heading" className="border-y border-line bg-surface">
         <div className="mx-auto grid max-w-7xl gap-3 px-5 py-8 sm:px-8 sm:py-10 md:grid-cols-[180px_minmax(0,1fr)] md:items-start md:gap-10">
           <h2 id="scheduled-check-ins-heading" className="font-display text-xl leading-7 text-ink">
-            Scheduled check-ins
+            {t('scheduledCheckIns')}
           </h2>
           <div>
             <p className="max-w-3xl text-sm leading-7 text-muted">
-              A schedule becomes active after at least one trusted contact confirms their email address. If you miss a
-              check-in, RelayVault can send reminders during the grace period. If you do not check in before it ends,
-              RelayVault can alert confirmed contacts with time-limited links to your instructions.
+              {t('scheduledCheckInsDetail')}
             </p>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">
-              A missed check-in is not proof of an emergency; RelayVault is not an emergency-response service.
+              {t('missedCheckInDisclaimer')}
             </p>
           </div>
         </div>
@@ -87,28 +89,26 @@ export const HomePage = () => (
       <section aria-labelledby="content-protection-heading" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <div className="max-w-3xl">
           <h2 id="content-protection-heading" className="font-display text-2xl leading-tight text-ink">
-            Encryption and privacy
+            {t('encryptionAndPrivacy')}
           </h2>
           <p className="mt-3 text-sm leading-7 text-muted">
-            Instruction and attachment contents are encrypted before storage. RelayVault can decrypt them to provide the
-            service, so this is not end-to-end encryption. See our{' '}
-            <a href="/privacy" className="rounded-sm text-relay underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
-              Privacy policy
-            </a>{' '}
-            for details.
+            {t('encryptionAndPrivacyDetail')}
           </p>
+          <a href="/privacy" className="mt-3 inline-block rounded-sm text-sm text-relay underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">
+            {t('privacyPolicy')}
+          </a>
         </div>
       </section>
     </main>
 
-    <footer className="border-t border-line">
+    <footer lang="en" className="border-t border-line">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>RelayVault · Shared with care.</p>
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Privacy policy</a>
-          <a href="/terms" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">Terms of service</a>
+        <p lang={language}>RelayVault · {t('sharedWithCare')}</p>
+        <nav lang={language} aria-label={t('footerNavigation')} className="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/privacy" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">{t('privacyPolicy')}</a>
+          <a href="/terms" className="rounded-sm hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay">{t('termsOfService')}</a>
         </nav>
       </div>
     </footer>
-  </div>
-);
+  </div>;
+};

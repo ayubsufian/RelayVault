@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
+import { LanguagePicker } from './LanguagePicker';
 import { ThemeToggle } from './ThemeToggle';
+import { useLanguage } from '../../app/providers/LanguageProvider';
 
 export type LegalPage = 'privacy' | 'terms';
 
@@ -29,35 +31,37 @@ export const LegalLayout = ({
   contents = [],
   effectiveDate = { dateTime: '2026-12-22', label: '22 December 2026' },
 }: LegalLayoutProps) => {
+  const { language, t } = useLanguage();
   const hasContents = contents.length > 0;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div lang={language} className="min-h-screen bg-paper text-ink">
       <a
         href="#main-content"
         className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:not-sr-only focus:rounded-control focus:bg-surface focus:px-4 focus:py-3 focus:text-ink focus:shadow-dialog"
       >
-        Skip to main content
+        {t('skipToMain')}
       </a>
 
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-8">
           <Brand href="/" />
           <div className="flex items-center gap-2">
+            <LanguagePicker />
             <ThemeToggle />
-            <nav aria-label="Account navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <nav aria-label={t('accountNavigation')} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <a
                 href="/login"
                 className="rounded-control border border-line px-3 py-2 text-ink hover:border-relay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay"
               >
-                Sign in
+                {t('signIn')}
               </a>
             </nav>
           </div>
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="px-5 pb-12 pt-12 focus:outline-none sm:px-8 sm:pb-16 sm:pt-16">
+      <main id="main-content" lang="en" tabIndex={-1} className="px-5 pb-12 pt-12 focus:outline-none sm:px-8 sm:pb-16 sm:pt-16">
         <div
           className={
             hasContents
@@ -125,7 +129,7 @@ export const LegalLayout = ({
         </div>
       </main>
 
-      <footer className="border-t border-line">
+      <footer lang="en" className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>RelayVault · Instructions shared with care.</p>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
