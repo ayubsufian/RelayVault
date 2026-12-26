@@ -35,13 +35,7 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
           </option>
         ))}
       </select>
-      {compact ? (
-        <span aria-hidden="true" className="text-xs font-semibold">{language.toUpperCase()}</span>
-      ) : (
-        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-muted">
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      )}
+      {compact && <span aria-hidden="true" className="text-xs font-semibold">{language.toUpperCase()}</span>}
     </label>
   );
 };
