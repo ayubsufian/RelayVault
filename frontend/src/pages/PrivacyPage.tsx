@@ -1,5 +1,6 @@
 import { useLanguage } from '../app/providers/LanguageProvider';
 import { LegalLayout, LegalSection, type LegalContentsItem } from '../components/layout/LegalLayout';
+import { legalLayoutCopy } from '../lib/legalLayoutCopy';
 import { privacyCopy } from '../lib/privacyCopy';
 
 export const PrivacyPage = () => {
@@ -24,7 +25,7 @@ export const PrivacyPage = () => {
     <LegalLayout
       page="privacy"
       pageLanguage={language}
-      layoutLabels={copy.layout}
+      layoutLabels={legalLayoutCopy[language]}
       title={copy.title}
       introduction={copy.introduction}
       contents={contents}

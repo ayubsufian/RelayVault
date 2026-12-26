@@ -3,6 +3,7 @@ import { Brand } from './Brand';
 import { LanguagePicker } from './LanguagePicker';
 import { ThemeToggle } from './ThemeToggle';
 import { useLanguage } from '../../app/providers/LanguageProvider';
+import { legalLayoutCopy, type LegalLayoutLabels } from '../../lib/legalLayoutCopy';
 import type { LanguageCode } from '../../lib/i18n';
 
 export type LegalPage = 'privacy' | 'terms';
@@ -10,26 +11,6 @@ export type LegalPage = 'privacy' | 'terms';
 export type LegalContentsItem = {
   id: string;
   label: string;
-};
-
-export type LegalLayoutLabels = {
-  effectiveDatePrefix: string;
-  onThisPage: string;
-  footerTagline: string;
-  footerNavigation: string;
-  privacyPolicy: string;
-  termsOfService: string;
-  home: string;
-};
-
-const defaultLabels: LegalLayoutLabels = {
-  effectiveDatePrefix: 'Effective date:',
-  onThisPage: 'On this page',
-  footerTagline: 'RelayVault · Instructions shared with care.',
-  footerNavigation: 'Footer navigation',
-  privacyPolicy: 'Privacy policy',
-  termsOfService: 'Terms of service',
-  home: 'Home',
 };
 
 type LegalLayoutProps = {
@@ -53,7 +34,7 @@ export const LegalLayout = ({
   children,
   contents = [],
   pageLanguage = 'en',
-  layoutLabels = defaultLabels,
+  layoutLabels = legalLayoutCopy.en,
   effectiveDate = { dateTime: '2026-12-22', label: '22 December 2026' },
 }: LegalLayoutProps) => {
   const { language, t } = useLanguage();

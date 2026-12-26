@@ -9,15 +9,6 @@ export type PrivacyCopy = {
   title: string;
   introduction: string;
   effectiveDate: string;
-  layout: {
-    effectiveDatePrefix: string;
-    onThisPage: string;
-    footerTagline: string;
-    footerNavigation: string;
-    privacyPolicy: string;
-    termsOfService: string;
-    home: string;
-  };
   sections: {
     scope: { title: string; body: string };
     information: { title: string; items: readonly InformationItem[] };
@@ -47,15 +38,6 @@ export const privacyCopy: Record<LanguageCode, PrivacyCopy> = {
     title: 'Privacy policy',
     introduction: 'This policy explains how RelayVault uses your information and the choices you have.',
     effectiveDate: '24 December 2026',
-    layout: {
-      effectiveDatePrefix: 'Effective date:',
-      onThisPage: 'On this page',
-      footerTagline: 'RelayVault · Instructions shared with care.',
-      footerNavigation: 'Footer navigation',
-      privacyPolicy: 'Privacy policy',
-      termsOfService: 'Terms of service',
-      home: 'Home',
-    },
     sections: {
       scope: {
         title: 'About this policy',
@@ -175,15 +157,6 @@ export const privacyCopy: Record<LanguageCode, PrivacyCopy> = {
     title: 'የግላዊነት መመሪያ',
     introduction: 'ይህ መመሪያ RelayVault መረጃዎን እንዴት እንደሚጠቀምበትና ያሉዎትን ምርጫዎች ያብራራል።',
     effectiveDate: '24 ዲሴምበር 2026',
-    layout: {
-      effectiveDatePrefix: 'የሥራ ላይ የዋለበት ቀን፦',
-      onThisPage: 'በዚህ ገጽ ላይ',
-      footerTagline: 'RelayVault · መመሪያዎች በጥንቃቄ ይጋራሉ።',
-      footerNavigation: 'የግርጌ አሰሳ',
-      privacyPolicy: 'የግላዊነት መመሪያ',
-      termsOfService: 'የአገልግሎት ውሎች',
-      home: 'መነሻ',
-    },
     sections: {
       scope: {
         title: 'ስለዚህ መመሪያ',
@@ -303,15 +276,6 @@ export const privacyCopy: Record<LanguageCode, PrivacyCopy> = {
     title: 'Imaammata iccitii',
     introduction: 'Imaammanni kun akkaataa RelayVault odeeffannoo kee itti fayyadamu fi filannoowwan ati qabdu ibsa.',
     effectiveDate: '24 Muddee 2026',
-    layout: {
-      effectiveDatePrefix: 'Guyyaa hojii irra oole:',
-      onThisPage: 'Fuula kana irratti',
-      footerTagline: 'RelayVault · Qajeelfamni of eeggannoodhaan qoodame.',
-      footerNavigation: 'Qajeelcha jala fuulaa',
-      privacyPolicy: 'Imaammata iccitii',
-      termsOfService: 'Ulaagaalee tajaajilaa',
-      home: 'Fuula jalqabaa',
-    },
     sections: {
       scope: {
         title: 'Waa’ee imaammata kanaa',
@@ -431,15 +395,6 @@ export const privacyCopy: Record<LanguageCode, PrivacyCopy> = {
     title: 'ናይ ብሕትውና መምርሒ',
     introduction: 'እዚ መምርሒ ከመይ ጌሩ RelayVault ሓበሬታኻ ከም ዝጥቀመሉን ዘለዉኻ ምርጫታትን ይገልጽ።',
     effectiveDate: '24 ዲሰምበር 2026',
-    layout: {
-      effectiveDatePrefix: 'ዝጸንዓሉ ዕለት፦',
-      onThisPage: 'ኣብዚ ገጽ',
-      footerTagline: 'RelayVault · መምርሒታት ብጥንቃቐ ይካፈሉ።',
-      footerNavigation: 'ናይ ታሕተዋይ ገጽ ምምራሕ',
-      privacyPolicy: 'ናይ ብሕትውና መምርሒ',
-      termsOfService: 'ውዕላት ኣገልግሎት',
-      home: 'መበገሲ ገጽ',
-    },
     sections: {
       scope: {
         title: 'ብዛዕባ እዚ መምርሒ',
