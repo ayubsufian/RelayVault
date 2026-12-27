@@ -3,9 +3,11 @@ import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Button } from '../../components/form/Button';
 import { Field } from '../../components/form/Field';
 import { Notice } from '../../components/feedback/Notice';
-import { ApiError, messageForError, withSafeMessage } from '../../lib/errors/api-error';
+import { ApiError } from '../../lib/errors/api-error';
 import { apiRequest } from '../../lib/api/client';
 import { validateMfaCode, validateRecoveryCode } from '../../lib/validation/forms';
+import { authCopy } from '../../lib/authCopy';
+import { useLanguage } from '../../app/providers/LanguageProvider';
 import type { User } from '../../types';
 
 type MfaLoginResponse = {
@@ -20,9 +22,11 @@ type Props = {
 };
 
 export const MfaChallengeForm = ({ challenge, onVerified, onCancel }: Props) => {
+  const { language } = useLanguage();
+  const copy = authCopy[language];
   const [mode, setMode] = useState<'totp' | 'recovery'>('totp');
   const [value, setValue] = useState('');
-  const [fieldError, setFieldError] = useState('');
+  const [fieldError, setFieldError] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +34,7 @@ export const MfaChallengeForm = ({ challenge, onVerified, onCancel }: Props) => 
     event.preventDefault();
     setError(null);
     const validation = mode === 'totp' ? validateMfaCode(value) : validateRecoveryCode(value);
-    setFieldError(validation);
+    setFieldError(Boolean(validation));
     if (validation) return;
 
     setBusy(true);
@@ -43,61 +47,67 @@ export const MfaChallengeForm = ({ challenge, onVerified, onCancel }: Props) => 
           ? { challenge, code: value }
           : { challenge, recoveryCode: value.trim() },
       });
-      if (!result.accessToken || !result.user) throw new Error('Sign-in could not be completed. Try again.');
+      if (!result.accessToken || !result.user) throw new Error('login-incomplete');
       onVerified({ accessToken: result.accessToken, user: result.user });
     } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 429) {
-        setError(withSafeMessage(requestError, 'There have been too many verification attempts. Try again later.'));
-      } else if (requestError instanceof ApiError && requestError.status === 401) {
-        setError(withSafeMessage(requestError, 'The code was not accepted, or this verification challenge has expired. Start sign-in again for a fresh challenge.'));
-      } else {
-        setError(requestError);
-      }
+      setError(requestError);
     } finally {
       setBusy(false);
     }
   };
 
+  const errorMessage = (() => {
+    if (error instanceof ApiError) {
+      if (error.status === 429) return copy.tooManyMfaAttempts;
+      if (error.status >= 500) return copy.loginServerError;
+      return copy.invalidMfaChallenge;
+    }
+    if (error instanceof Error && error.message === 'login-incomplete') {
+      return copy.loginIncompleteError;
+    }
+    return copy.loginRequestError;
+  })();
+
   const changeMode = () => {
     setMode(mode === 'totp' ? 'recovery' : 'totp');
     setValue('');
-    setFieldError('');
+    setFieldError(false);
     setError(null);
   };
 
   return (
     <AuthLayout
-      heading="Verify it’s you"
-      introduction="Enter a code from your authenticator app or use one recovery code."
+      heading={copy.mfaTitle}
+      introduction={copy.mfaDescription}
     >
       {error !== null && (
-        <Notice tone="error" title="Sign-in could not continue" requestId={error instanceof ApiError ? error.requestId : undefined}>
-          {messageForError(error)}
+        <Notice tone="error" title={copy.loginErrorTitle} requestId={error instanceof ApiError ? error.requestId : undefined}>
+          {errorMessage}
         </Notice>
       )}
       <form onSubmit={submit} className="mt-6 grid gap-5">
         {mode === 'totp' ? (
           <Field
-            label="6-digit code"
+            label={copy.sixDigitCodeLabel}
             value={value}
             onChange={(event) => setValue(event.target.value.replace(/\D/g, '').slice(0, 6))}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
-            error={fieldError}
+            error={fieldError && validateMfaCode(value) ? copy.invalidMfaCode : undefined}
             autoFocus
           />
         ) : (
           <Field
-            label="Recovery code"
+            label={copy.recoveryCodeLabel}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             autoComplete="off"
-            error={fieldError}
+            error={fieldError && validateRecoveryCode(value) ? copy.invalidRecoveryCode : undefined}
             autoFocus
           />
         )}
-        <Button type="submit" disabled={busy}>{busy ? 'Checking code…' : 'Verify and sign in'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? copy.checkingCode : copy.verifyAndSignIn}</Button>
       </form>
       <Button
         tone="quiet"
@@ -106,11 +116,11 @@ export const MfaChallengeForm = ({ challenge, onVerified, onCancel }: Props) => 
         onClick={changeMode}
         disabled={busy}
       >
-        {mode === 'totp' ? 'Use a recovery code' : 'Use an authenticator code'}
+        {mode === 'totp' ? copy.useRecoveryCode : copy.useAuthenticatorCode}
       </Button>
       <p className="mt-7 text-sm text-muted">
         <Button tone="quiet" size="small" className="px-0 text-relay-deep underline underline-offset-4" onClick={onCancel}>
-          Return to sign-in
+          {copy.returnToSignIn}
         </Button>
       </p>
     </AuthLayout>

@@ -21,6 +21,7 @@ import { PrivacyPage } from '../pages/PrivacyPage';
 import { TermsPage } from '../pages/TermsPage';
 import { privacyCopy } from '../lib/privacyCopy';
 import { termsCopy } from '../lib/termsCopy';
+import { authCopy } from '../lib/authCopy';
 
 const AppContent = () => {
   const route = useRoute();
@@ -49,6 +50,7 @@ const AppContent = () => {
       home: ['RelayVault — Private instructions, shared with care', 'Prepare private instructions and choose how trusted people can receive them, including through scheduled check-ins.'],
       privacy: [privacyCopy[language].metaTitle, privacyCopy[language].metaDescription],
       terms: [termsCopy[language].metaTitle, termsCopy[language].metaDescription],
+      login: [authCopy[language].metaTitle, authCopy[language].metaDescription],
     };
     const [title, description] = pageDetails[route.name] || ['RelayVault', 'Prepare private instructions and scheduled check-ins for people you trust.'];
     document.title = title;
