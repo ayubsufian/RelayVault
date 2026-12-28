@@ -49,8 +49,14 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [challenge, setChallenge] = useState('');
   const [verificationNeeded, setVerificationNeeded] = useState(false);
+  const [verificationRequestFailed, setVerificationRequestFailed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
+    setError(null);
+    setNotice('');
+    setVerificationNeeded(false);
+    setVerificationRequestFailed(false);
+    setFieldErrors({});
     if (view !== 'login') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('notice') === 'mfa-disabled') {
@@ -65,6 +71,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const clearMessages = () => {
     setError(null);
     setNotice('');
+    setVerificationRequestFailed(false);
     setFieldErrors({});
   };
 
@@ -125,14 +132,10 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           },
         });
         setPassword('');
-        setNotice('Your account is ready. Check your inbox for a verification link before signing in.');
+        setNotice('account-ready');
         setVerificationNeeded(true);
       } catch (requestError) {
-        if (requestError instanceof ApiError && requestError.status === 409) {
-          setError(withSafeMessage(requestError, 'An account with this email already exists. Sign in or use a different email.'));
-        } else {
-          setError(requestError);
-        }
+        setError(requestError);
       } finally {
         setBusy(false);
       }
@@ -204,8 +207,9 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         auth: false,
         body: { email: email.trim().toLowerCase() },
       });
-      setNotice('If the account exists and is unverified, a verification message has been sent.');
+      setNotice('verification-resent');
     } catch (requestError) {
+      setVerificationRequestFailed(true);
       setError(requestError);
     } finally {
       setBusy(false);
@@ -218,20 +222,41 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   };
 
   const errorMessage = (() => {
-    if (view !== 'login') return messageForError(error);
-    if (error instanceof Error && error.message === 'login-incomplete') return copy.loginIncompleteError;
-    if (!(error instanceof ApiError)) return copy.loginRequestError;
-    if (error.status === 401) return copy.loginCredentialsError;
-    if (error.status === 429) return copy.tooManyLoginAttempts;
-    if (error.status >= 500) return copy.loginServerError;
-    return copy.loginRequestError;
+    if (verificationRequestFailed) {
+      return error instanceof ApiError && error.status >= 500
+        ? copy.verificationServerError
+        : copy.verificationRequestError;
+    }
+    if (view === 'login') {
+      if (error instanceof Error && error.message === 'login-incomplete') return copy.loginIncompleteError;
+      if (!(error instanceof ApiError)) return copy.loginRequestError;
+      if (error.status === 401) return copy.loginCredentialsError;
+      if (error.status === 429) return copy.tooManyLoginAttempts;
+      if (error.status >= 500) return copy.loginServerError;
+      return copy.loginRequestError;
+    }
+    if (view === 'register') {
+      if (error instanceof ApiError && error.status === 409) return copy.accountExistsError;
+      if (error instanceof ApiError && error.status >= 500) return copy.registrationServerError;
+      return copy.registrationRequestError;
+    }
+    return messageForError(error);
   })();
   const loginNoticeMessages: Record<string, string> = {
     'mfa-disabled': copy.mfaDisabledNotice,
     'password-changed': copy.passwordChangedNotice,
     'verify-email': copy.verifyEmailNotice,
+    'verification-resent': copy.verificationResentNotice,
   };
-  const noticeMessage = view === 'login' ? loginNoticeMessages[notice] ?? notice : notice;
+  const registrationNoticeMessages: Record<string, string> = {
+    'account-ready': copy.accountReadyNotice,
+    'verification-resent': copy.verificationResentNotice,
+  };
+  const noticeMessage = view === 'login'
+    ? loginNoticeMessages[notice] ?? notice
+    : view === 'register'
+      ? registrationNoticeMessages[notice] ?? notice
+      : notice;
 
   if (view === 'verify') {
     return <EmailVerificationPage token={token} />;
@@ -255,7 +280,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 
   const headings: Record<AuthView, [string, string]> = {
     login: [copy.loginTitle, copy.loginDescription],
-    register: ['Create your account', 'Prepare private instructions for the people you trust.'],
+    register: [copy.registerTitle, copy.registerDescription],
     forgot: ['Reset your password', 'We will send a reset link if an account matches that address.'],
     reset: ['Choose a new password', 'Use at least 6 characters and no more than 72 UTF-8 bytes.'],
     verify: ['Verify your email', 'Confirm the email address connected to your account.'],
@@ -272,7 +297,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         <div className="mb-5">
           <Notice
             tone="error"
-            title={view === 'login' ? copy.loginErrorTitle : 'Request could not be completed'}
+            title={verificationRequestFailed ? copy.verificationErrorTitle : view === 'login' ? copy.loginErrorTitle : view === 'register' ? copy.registrationErrorTitle : 'Request could not be completed'}
             requestId={error instanceof ApiError ? error.requestId : undefined}
           >
             {errorMessage}
@@ -307,23 +332,23 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
 
       {view === 'register' && (
         <>
-          <form onSubmit={submit} className="grid gap-5">
-            <Field label="Name (optional)" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} hint="Optional. Shown in your account." error={fieldErrors.name} />
-            <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
-            <Field label="Password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint="At least 6 characters; up to 72 UTF-8 bytes." error={fieldErrors.password} />
-            <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
+          <form onSubmit={submit} noValidate className="grid gap-5">
+            <Field label={copy.nameOptionalLabel} name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} hint={copy.nameOptionalHint} error={fieldErrors.name && name.length > 80 ? copy.nameTooLongError : undefined} />
+            <Field label={copy.emailLabel} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email && !isValidEmail(email) ? copy.validEmailError : undefined} autoFocus />
+            <Field label={copy.passwordLabel} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={72} required hint={copy.passwordHint} error={fieldErrors.password && passwordProblem(password) ? (password.length < 6 ? copy.minimumPasswordError : copy.maximumPasswordError) : undefined} />
+            <Button type="submit" disabled={busy}>{busy ? copy.creatingAccount : t('createAccount')}</Button>
           </form>
           <p className="mt-3 text-xs leading-5 text-muted">
-            By creating an account, you agree to the <RouteLink href="/terms">Terms of Service</RouteLink> and acknowledge the <RouteLink href="/privacy">Privacy Policy</RouteLink>.
+            {copy.registrationAgreementStart} <RouteLink href="/terms">{t('termsOfService')}</RouteLink> {copy.registrationAgreementMiddle} <RouteLink href="/privacy">{t('privacyPolicy')}</RouteLink>{copy.registrationAgreementEnd}
           </p>
           {verificationNeeded && (
-            <form onSubmit={resendVerification} className="mt-6 border-t border-line pt-5">
-              <p className="mb-3 text-sm leading-6 text-muted">If the verification message did not arrive, send another one.</p>
-              <Field label="Account email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} error={fieldErrors.email} />
-              <Button type="submit" tone="secondary" size="small" className="mt-3" disabled={busy}>Resend verification</Button>
+            <form onSubmit={resendVerification} noValidate className="mt-6 border-t border-line pt-5">
+              <p className="mb-3 text-sm leading-6 text-muted">{copy.verificationPrompt}</p>
+              <Field label={copy.accountEmailLabel} type="email" value={email} onChange={(event) => setEmail(event.target.value)} error={fieldErrors.email && !isValidEmail(email) ? copy.validEmailError : undefined} />
+              <Button type="submit" tone="secondary" size="small" className="mt-3" disabled={busy}>{copy.resendVerification}</Button>
             </form>
           )}
-          <p className="mt-7 text-sm text-muted">Already have an account? <RouteLink href="/login">Sign in</RouteLink></p>
+          <p className="mt-7 text-sm text-muted">{copy.alreadyHaveAccount} <RouteLink href="/login">{t('signIn')}</RouteLink></p>
         </>
       )}
 

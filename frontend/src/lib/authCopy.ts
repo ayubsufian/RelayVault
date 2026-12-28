@@ -3,6 +3,8 @@ import type { LanguageCode } from './i18n';
 export type AuthCopy = {
   metaTitle: string;
   metaDescription: string;
+  registerMetaTitle: string;
+  registerMetaDescription: string;
   heroDescription: string;
   heroStepOne: string;
   heroStepTwo: string;
@@ -10,6 +12,26 @@ export type AuthCopy = {
   home: string;
   loginTitle: string;
   loginDescription: string;
+  registerTitle: string;
+  registerDescription: string;
+  nameOptionalLabel: string;
+  nameOptionalHint: string;
+  passwordHint: string;
+  creatingAccount: string;
+  registrationAgreementStart: string;
+  registrationAgreementMiddle: string;
+  registrationAgreementEnd: string;
+  alreadyHaveAccount: string;
+  accountReadyNotice: string;
+  verificationResentNotice: string;
+  verificationErrorTitle: string;
+  verificationRequestError: string;
+  verificationServerError: string;
+  registrationErrorTitle: string;
+  registrationRequestError: string;
+  registrationServerError: string;
+  accountExistsError: string;
+  nameTooLongError: string;
   continueWithGoogle: string;
   orUseEmail: string;
   emailLabel: string;
@@ -51,6 +73,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
   en: {
     metaTitle: 'Sign in | RelayVault',
     metaDescription: 'Sign in to RelayVault to access your private instructions and scheduled check-ins.',
+    registerMetaTitle: 'Create an account | RelayVault',
+    registerMetaDescription: 'Create a RelayVault account to prepare private instructions and scheduled check-ins.',
     heroDescription: 'RelayVault sends unique opening links to people you trust. You choose how many links can reveal your instructions.',
     heroStepOne: 'Write your instructions',
     heroStepTwo: 'Choose who receives them',
@@ -58,6 +82,26 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     home: 'Home',
     loginTitle: 'Welcome back',
     loginDescription: 'Sign in to see the instructions you have prepared.',
+    registerTitle: 'Create your account',
+    registerDescription: 'Prepare private instructions for the people you trust.',
+    nameOptionalLabel: 'Name (optional)',
+    nameOptionalHint: 'Optional. Shown in your account.',
+    passwordHint: 'At least 6 characters; up to 72 UTF-8 bytes.',
+    creatingAccount: 'Creating account…',
+    registrationAgreementStart: 'By creating an account, you agree to the',
+    registrationAgreementMiddle: 'and acknowledge the',
+    registrationAgreementEnd: '.',
+    alreadyHaveAccount: 'Already have an account?',
+    accountReadyNotice: 'Your account is ready. Check your inbox for a verification link before signing in.',
+    verificationResentNotice: 'If the account exists and is unverified, a verification message has been sent.',
+    verificationErrorTitle: 'Verification message could not be sent',
+    verificationRequestError: 'We could not send a verification message. Check the email address and try again.',
+    verificationServerError: 'Try sending the verification message again. If the problem persists, contact support.',
+    registrationErrorTitle: 'Account creation could not continue',
+    registrationRequestError: 'We could not create the account. Check your details and try again.',
+    registrationServerError: 'Try creating your account again. If the problem persists, contact support.',
+    accountExistsError: 'An account with this email already exists. Sign in or use a different email.',
+    nameTooLongError: 'Use a name no longer than 80 characters.',
     continueWithGoogle: 'Continue with Google',
     orUseEmail: 'or use your email',
     emailLabel: 'Email',
@@ -97,6 +141,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
   am: {
     metaTitle: 'ግባ | RelayVault',
     metaDescription: 'የግል መመሪያዎችዎንና በጊዜ የታቀዱ ማረጋገጫዎችን ለማግኘት ወደ RelayVault ይግቡ።',
+    registerMetaTitle: 'መለያ ይፍጠሩ | RelayVault',
+    registerMetaDescription: 'የግል መመሪያዎችንና በጊዜ የታቀዱ ማረጋገጫዎችን ለማዘጋጀት የRelayVault መለያ ይፍጠሩ።',
     heroDescription: 'RelayVault ልዩ የመክፈቻ አገናኞችን ለምታምኗቸው ሰዎች ይልካል። መመሪያዎችዎን ስንት አገናኞች ሊያሳዩ እንደሚችሉ እርስዎ ይወስናሉ።',
     heroStepOne: 'መመሪያዎችዎን ይጻፉ',
     heroStepTwo: 'ማን እንደሚቀበላቸው ይምረጡ',
@@ -104,6 +150,26 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     home: 'መነሻ',
     loginTitle: 'እንኳን ተመለሱ',
     loginDescription: 'ያዘጋጁትን መመሪያዎች ለማየት ይግቡ።',
+    registerTitle: 'መለያዎን ይፍጠሩ',
+    registerDescription: 'ለምታምኗቸው ሰዎች የግል መመሪያዎችን ያዘጋጁ።',
+    nameOptionalLabel: 'ስም (አማራጭ)',
+    nameOptionalHint: 'አማራጭ ነው። በመለያዎ ላይ ይታያል።',
+    passwordHint: 'ቢያንስ 6 ቁምፊዎች፤ እስከ 72 የUTF-8 ባይቶች።',
+    creatingAccount: 'መለያ በመፍጠር ላይ…',
+    registrationAgreementStart: 'መለያ በመፍጠርዎ፣ በ',
+    registrationAgreementMiddle: 'ይስማማሉ፣ እንዲሁም',
+    registrationAgreementEnd: ' እንደተቀበሉ ያረጋግጣሉ።',
+    alreadyHaveAccount: 'መለያ አለዎት?',
+    accountReadyNotice: 'መለያዎ ተዘጋጅቷል። የማረጋገጫ አገናኙን ለማግኘት የኢሜይል ሳጥንዎን ይመልከቱ።',
+    verificationResentNotice: 'መለያው ካለና ኢሜይሉ ካልተረጋገጠ፣ የማረጋገጫ መልዕክት ተልኳል።',
+    verificationErrorTitle: 'የማረጋገጫ መልዕክት ሊላክ አልቻለም',
+    verificationRequestError: 'የማረጋገጫ መልዕክት መላክ አልተቻለም። የኢሜይል አድራሻውን ያረጋግጡና እንደገና ይሞክሩ።',
+    verificationServerError: 'የማረጋገጫ መልዕክቱን እንደገና ለመላክ ይሞክሩ። ችግሩ ከቀጠለ ድጋፍን ያነጋግሩ።',
+    registrationErrorTitle: 'መለያውን መፍጠር አልተቻለም',
+    registrationRequestError: 'መለያውን መፍጠር አልተቻለም። ያስገቡትን መረጃ ያረጋግጡና እንደገና ይሞክሩ።',
+    registrationServerError: 'መለያዎን እንደገና ለመፍጠር ይሞክሩ። ችግሩ ከቀጠለ ድጋፍን ያነጋግሩ።',
+    accountExistsError: 'በዚህ ኢሜይል መለያ አስቀድሞ አለ። ይግቡ ወይም ሌላ ኢሜይል ይጠቀሙ።',
+    nameTooLongError: 'ስሙ ከ80 ቁምፊዎች እንዳይበልጥ ያድርጉ።',
     continueWithGoogle: 'በGoogle ይቀጥሉ',
     orUseEmail: 'ወይም ኢሜይልዎን ይጠቀሙ',
     emailLabel: 'ኢሜይል',
@@ -143,6 +209,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
   om: {
     metaTitle: 'Seeni | RelayVault',
     metaDescription: 'Qajeelfamoota dhuunfaa fi mirkaneessuu yeroo murtaa’e argachuuf RelayVault seeni.',
+    registerMetaTitle: 'Herrega uumi | RelayVault',
+    registerMetaDescription: 'Qajeelfamoota dhuunfaa fi mirkaneessuu yeroo murtaa’e qopheessuuf herrega RelayVault uumi.',
     heroDescription: 'RelayVault hidhaawwan banuu adda ta’an namoota ati amantuuf erga. Qajeelfamoota kee hidhaawwan meeqa akka mul’isan ati filatta.',
     heroStepOne: 'Qajeelfamoota kee barreessi',
     heroStepTwo: 'Eenyu akka fudhatu filadhu',
@@ -150,6 +218,26 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     home: 'Fuula jalqabaa',
     loginTitle: 'Baga deebi’e',
     loginDescription: 'Qajeelfamoota qopheessite ilaaluuf seeni.',
+    registerTitle: 'Herrega kee uumi',
+    registerDescription: 'Namoota ati amantuuf qajeelfamoota dhuunfaa qopheessi.',
+    nameOptionalLabel: 'Maqaa (dirqama miti)',
+    nameOptionalHint: 'Dirqama miti. Herrega kee keessatti mul’ata.',
+    passwordHint: 'Arfii yoo xiqqaate 6; baayitii UTF-8 hanga 72.',
+    creatingAccount: 'Herrega uumaa jira…',
+    registrationAgreementStart: 'Herrega uumuun kee,',
+    registrationAgreementMiddle: 'waliin walii galtee; akkasumas',
+    registrationAgreementEnd: ' fudhatteetta.',
+    alreadyHaveAccount: 'Herrega duraan qabdaa?',
+    accountReadyNotice: 'Herregni kee qophaa’eera. Osoo hin seenin dura hidhaa mirkaneessaa argachuuf imeelii kee ilaali.',
+    verificationResentNotice: 'Herregni yoo jiraatee fi imeeliin isaa hin mirkanoofne, ergaan mirkaneessaa ergameera.',
+    verificationErrorTitle: 'Ergaa mirkaneessaa erguu hin dandeenye',
+    verificationRequestError: 'Ergaa mirkaneessaa erguu hin dandeenye. Teessoo imeelii mirkaneessiitii irra deebi’ii yaali.',
+    verificationServerError: 'Ergaa mirkaneessaa irra deebi’ii erguuf yaali. Rakkoon yoo itti fufe deeggarsa qunnami.',
+    registrationErrorTitle: 'Herrega uumuu hin dandeenye',
+    registrationRequestError: 'Herrega uumuu hin dandeenye. Odeeffannoo kee mirkaneessiitii irra deebi’ii yaali.',
+    registrationServerError: 'Herrega kee irra deebi’ii uumuuf yaali. Rakkoon yoo itti fufe deeggarsa qunnami.',
+    accountExistsError: 'Herregni imeelii kanaan duraan jira. Seeni ykn imeelii biraa fayyadami.',
+    nameTooLongError: 'Maqaan arfii 80 caaluu hin qabu.',
     continueWithGoogle: 'Google’n itti fufi',
     orUseEmail: 'yookaan imeelii kee fayyadami',
     emailLabel: 'Imeelii',
@@ -189,6 +277,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
   ti: {
     metaTitle: 'እቶ | RelayVault',
     metaDescription: 'ብሕታዊ መምርሒታትካን ብመደብ ዝግበሩ ምርግጋጻትን ንምርካብ ናብ RelayVault እቶ።',
+    registerMetaTitle: 'ኣካውንት ፍጠር | RelayVault',
+    registerMetaDescription: 'ብሕታዊ መምርሒታትን ብመደብ ዝግበሩ ምርግጋጻትን ንምድላው ናይ RelayVault ኣካውንት ፍጠር።',
     heroDescription: 'RelayVault ፍሉያት መኽፈቲ ሊንክታት ናብ እትኣምኖም ሰባት ይልእኽ። መን ነቶም መምርሒታትካ ክርኢ ከም ዝኽእል ንስኻ ትመርጽ።',
     heroStepOne: 'መምርሒታትካ ጽሓፍ',
     heroStepTwo: 'መን ከም ዝቕበሎም ምረጽ',
@@ -196,6 +286,26 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     home: 'መበገሲ ገጽ',
     loginTitle: 'እንቋዕ ብደሓን ተመለስኩም',
     loginDescription: 'ዘዳለውካዮም መምርሒታት ንምርኣይ እቶ።',
+    registerTitle: 'ኣካውንትካ ፍጠር',
+    registerDescription: 'ንእትኣምኖም ሰባት ብሕታዊ መምርሒታት ኣዳሉ።',
+    nameOptionalLabel: 'ስም (ኣማራጺ)',
+    nameOptionalHint: 'ኣማራጺ እዩ። ኣብ ኣካውንትካ ይርአ።',
+    passwordHint: 'እንተ ወሓደ 6 ፊደላት፤ ክሳብ 72 UTF-8 ባይት።',
+    creatingAccount: 'ኣካውንት ይፍጠር ኣሎ…',
+    registrationAgreementStart: 'ኣካውንት ብምፍጣርካ፣ ኣብ',
+    registrationAgreementMiddle: 'ትሰማማዕ፣ ከምኡውን',
+    registrationAgreementEnd: ' ትቕበል።',
+    alreadyHaveAccount: 'ኣካውንት ኣለካ ድዩ?',
+    accountReadyNotice: 'ኣካውንትካ ተዳልዩ። ናይ ምርግጋጽ ሊንክ ንምርካብ ኢመይልካ ርአ።',
+    verificationResentNotice: 'እቲ ኣካውንት እንተሃልዩን ኢመይሉ እንተዘይተረጋጊጹን፣ ናይ ምርግጋጽ መልእኽቲ ተላኢኹ።',
+    verificationErrorTitle: 'ናይ ምርግጋጽ መልእኽቲ ምልኣኽ ኣይተኻእለን',
+    verificationRequestError: 'ናይ ምርግጋጽ መልእኽቲ ምልኣኽ ኣይተኻእለን። ኢመይልካ ኣረጋግጽን ዳግማይ ፈትንን።',
+    verificationServerError: 'ናይ ምርግጋጽ መልእኽቲ ዳግማይ ንምልኣኽ ፈትን። እቲ ጸገም እንተ ቀጺሉ ንደገፍ ርኸብ።',
+    registrationErrorTitle: 'ኣካውንት ምፍጣር ኣይተኻእለን',
+    registrationRequestError: 'ኣካውንት ምፍጣር ኣይተኻእለን። ዝኣተኻዮ ሓበሬታ ኣረጋግጽን ዳግማይ ፈትንን።',
+    registrationServerError: 'ኣካውንትካ ዳግማይ ንምፍጣር ፈትን። እቲ ጸገም እንተ ቀጺሉ ንደገፍ ርኸብ።',
+    accountExistsError: 'ብእዚ ኢመይል ኣካውንት ኣሎ። እቶ ወይ ካልእ ኢመይል ተጠቐም።',
+    nameTooLongError: 'ስም ካብ 80 ፊደላት ኣይብዛሕ።',
     continueWithGoogle: 'ብGoogle ቀጽል',
     orUseEmail: 'ወይ ኢመይልካ ተጠቐም',
     emailLabel: 'ኢመይል',

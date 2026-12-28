@@ -51,6 +51,7 @@ const AppContent = () => {
       privacy: [privacyCopy[language].metaTitle, privacyCopy[language].metaDescription],
       terms: [termsCopy[language].metaTitle, termsCopy[language].metaDescription],
       login: [authCopy[language].metaTitle, authCopy[language].metaDescription],
+      register: [authCopy[language].registerMetaTitle, authCopy[language].registerMetaDescription],
     };
     const [title, description] = pageDetails[route.name] || ['RelayVault', 'Prepare private instructions and scheduled check-ins for people you trust.'];
     document.title = title;
