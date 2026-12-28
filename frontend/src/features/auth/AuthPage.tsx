@@ -154,7 +154,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
           auth: false,
           body: { email: email.trim().toLowerCase() },
         });
-        setNotice('If the account exists, a reset link has been sent.');
+        setNotice('reset-link-sent');
       } catch (requestError) {
         setError(requestError);
       } finally {
@@ -240,6 +240,11 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
       if (error instanceof ApiError && error.status >= 500) return copy.registrationServerError;
       return copy.registrationRequestError;
     }
+    if (view === 'forgot') {
+      if (error instanceof ApiError && error.status === 429) return copy.tooManyResetRequests;
+      if (error instanceof ApiError && error.status >= 500) return copy.forgotServerError;
+      return copy.forgotRequestError;
+    }
     return messageForError(error);
   })();
   const loginNoticeMessages: Record<string, string> = {
@@ -252,11 +257,22 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
     'account-ready': copy.accountReadyNotice,
     'verification-resent': copy.verificationResentNotice,
   };
-  const noticeMessage = view === 'login'
-    ? loginNoticeMessages[notice] ?? notice
-    : view === 'register'
-      ? registrationNoticeMessages[notice] ?? notice
-      : notice;
+  const forgotNoticeMessages: Record<string, string> = {
+    'reset-link-sent': copy.resetLinkSentNotice,
+  };
+  const noticeMessage = (() => {
+    if (view === 'login') return loginNoticeMessages[notice] ?? notice;
+    if (view === 'register') return registrationNoticeMessages[notice] ?? notice;
+    if (view === 'forgot') return forgotNoticeMessages[notice] ?? notice;
+    return notice;
+  })();
+  const errorTitle = (() => {
+    if (verificationRequestFailed) return copy.verificationErrorTitle;
+    if (view === 'login') return copy.loginErrorTitle;
+    if (view === 'register') return copy.registrationErrorTitle;
+    if (view === 'forgot') return copy.forgotErrorTitle;
+    return 'Request could not be completed';
+  })();
 
   if (view === 'verify') {
     return <EmailVerificationPage token={token} />;
@@ -281,7 +297,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
   const headings: Record<AuthView, [string, string]> = {
     login: [copy.loginTitle, copy.loginDescription],
     register: [copy.registerTitle, copy.registerDescription],
-    forgot: ['Reset your password', 'We will send a reset link if an account matches that address.'],
+    forgot: [copy.forgotTitle, copy.forgotDescription],
     reset: ['Choose a new password', 'Use at least 6 characters and no more than 72 UTF-8 bytes.'],
     verify: ['Verify your email', 'Confirm the email address connected to your account.'],
   };
@@ -297,7 +313,7 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
         <div className="mb-5">
           <Notice
             tone="error"
-            title={verificationRequestFailed ? copy.verificationErrorTitle : view === 'login' ? copy.loginErrorTitle : view === 'register' ? copy.registrationErrorTitle : 'Request could not be completed'}
+            title={errorTitle}
             requestId={error instanceof ApiError ? error.requestId : undefined}
           >
             {errorMessage}
@@ -353,10 +369,10 @@ export const AuthPage = ({ view, token = '' }: AuthPageProps) => {
       )}
 
       {view === 'forgot' && (
-        <form onSubmit={submit} className="grid gap-5">
-          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email} autoFocus />
-          <Button type="submit" disabled={busy}>{busy ? 'Sending request…' : 'Send reset link'}</Button>
-          <p className="text-sm text-muted"><RouteLink href="/login">Return to sign-in</RouteLink></p>
+        <form onSubmit={submit} noValidate className="grid gap-5">
+          <Field label={copy.emailLabel} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required error={fieldErrors.email && !isValidEmail(email) ? copy.validEmailError : undefined} autoFocus />
+          <Button type="submit" disabled={busy}>{busy ? copy.sendingResetRequest : copy.sendResetLink}</Button>
+          <p className="text-sm text-muted"><RouteLink href="/login">{copy.returnToSignIn}</RouteLink></p>
         </form>
       )}
 

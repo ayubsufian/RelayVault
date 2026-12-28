@@ -5,6 +5,8 @@ export type AuthCopy = {
   metaDescription: string;
   registerMetaTitle: string;
   registerMetaDescription: string;
+  forgotMetaTitle: string;
+  forgotMetaDescription: string;
   heroDescription: string;
   heroStepOne: string;
   heroStepTwo: string;
@@ -14,6 +16,15 @@ export type AuthCopy = {
   loginDescription: string;
   registerTitle: string;
   registerDescription: string;
+  forgotTitle: string;
+  forgotDescription: string;
+  sendResetLink: string;
+  sendingResetRequest: string;
+  resetLinkSentNotice: string;
+  forgotErrorTitle: string;
+  forgotRequestError: string;
+  forgotServerError: string;
+  tooManyResetRequests: string;
   nameOptionalLabel: string;
   nameOptionalHint: string;
   passwordHint: string;
@@ -75,6 +86,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     metaDescription: 'Sign in to RelayVault to access your private instructions and scheduled check-ins.',
     registerMetaTitle: 'Create an account | RelayVault',
     registerMetaDescription: 'Create a RelayVault account to prepare private instructions and scheduled check-ins.',
+    forgotMetaTitle: 'Reset your password | RelayVault',
+    forgotMetaDescription: 'Request a secure link to reset your RelayVault password.',
     heroDescription: 'RelayVault sends unique opening links to people you trust. You choose how many links can reveal your instructions.',
     heroStepOne: 'Write your instructions',
     heroStepTwo: 'Choose who receives them',
@@ -84,6 +97,15 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     loginDescription: 'Sign in to see the instructions you have prepared.',
     registerTitle: 'Create your account',
     registerDescription: 'Prepare private instructions for the people you trust.',
+    forgotTitle: 'Reset your password',
+    forgotDescription: 'We will send a reset link if an account matches that address.',
+    sendResetLink: 'Send reset link',
+    sendingResetRequest: 'Sending request…',
+    resetLinkSentNotice: 'If the account exists, a reset link has been sent.',
+    forgotErrorTitle: 'Reset link request could not be completed',
+    forgotRequestError: 'We could not send a reset link. Check the email address and try again.',
+    forgotServerError: 'Try requesting a reset link again. If the problem persists, contact support.',
+    tooManyResetRequests: 'There have been too many reset requests. Wait a little, then try again.',
     nameOptionalLabel: 'Name (optional)',
     nameOptionalHint: 'Optional. Shown in your account.',
     passwordHint: 'At least 6 characters; up to 72 UTF-8 bytes.',
@@ -143,6 +165,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     metaDescription: 'የግል መመሪያዎችዎንና በጊዜ የታቀዱ ማረጋገጫዎችን ለማግኘት ወደ RelayVault ይግቡ።',
     registerMetaTitle: 'መለያ ይፍጠሩ | RelayVault',
     registerMetaDescription: 'የግል መመሪያዎችንና በጊዜ የታቀዱ ማረጋገጫዎችን ለማዘጋጀት የRelayVault መለያ ይፍጠሩ።',
+    forgotMetaTitle: 'የይለፍ ቃል ይቀይሩ | RelayVault',
+    forgotMetaDescription: 'የRelayVault የይለፍ ቃልዎን ለመቀየር የደህንነት አገናኝ ይጠይቁ።',
     heroDescription: 'RelayVault ልዩ የመክፈቻ አገናኞችን ለምታምኗቸው ሰዎች ይልካል። መመሪያዎችዎን ስንት አገናኞች ሊያሳዩ እንደሚችሉ እርስዎ ይወስናሉ።',
     heroStepOne: 'መመሪያዎችዎን ይጻፉ',
     heroStepTwo: 'ማን እንደሚቀበላቸው ይምረጡ',
@@ -152,6 +176,15 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     loginDescription: 'ያዘጋጁትን መመሪያዎች ለማየት ይግቡ።',
     registerTitle: 'መለያዎን ይፍጠሩ',
     registerDescription: 'ለምታምኗቸው ሰዎች የግል መመሪያዎችን ያዘጋጁ።',
+    forgotTitle: 'የይለፍ ቃልዎን ይቀይሩ',
+    forgotDescription: 'አድራሻው ከመለያ ጋር ከተዛመደ የዳግም ማስጀመሪያ አገናኝ እንልካለን።',
+    sendResetLink: 'የዳግም ማስጀመሪያ አገናኝ ላክ',
+    sendingResetRequest: 'ጥያቄውን በመላክ ላይ…',
+    resetLinkSentNotice: 'መለያው ካለ፣ የዳግም ማስጀመሪያ አገናኝ ተልኳል።',
+    forgotErrorTitle: 'የዳግም ማስጀመሪያ አገናኝ ጥያቄው ሊጠናቀቅ አልቻለም',
+    forgotRequestError: 'የዳግም ማስጀመሪያ አገናኝ መላክ አልተቻለም። ኢሜይሉን ያረጋግጡና እንደገና ይሞክሩ።',
+    forgotServerError: 'የዳግም ማስጀመሪያ አገናኝ እንደገና ለመጠየቅ ይሞክሩ። ችግሩ ከቀጠለ ድጋፍን ያነጋግሩ።',
+    tooManyResetRequests: 'ብዙ የማስጀመሪያ ጥያቄዎች ተልከዋል። ትንሽ ቆይተው እንደገና ይሞክሩ።',
     nameOptionalLabel: 'ስም (አማራጭ)',
     nameOptionalHint: 'አማራጭ ነው። በመለያዎ ላይ ይታያል።',
     passwordHint: 'ቢያንስ 6 ቁምፊዎች፤ እስከ 72 የUTF-8 ባይቶች።',
@@ -211,6 +244,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     metaDescription: 'Qajeelfamoota dhuunfaa fi mirkaneessuu yeroo murtaa’e argachuuf RelayVault seeni.',
     registerMetaTitle: 'Herrega uumi | RelayVault',
     registerMetaDescription: 'Qajeelfamoota dhuunfaa fi mirkaneessuu yeroo murtaa’e qopheessuuf herrega RelayVault uumi.',
+    forgotMetaTitle: 'Jecha iccitii haaromsi | RelayVault',
+    forgotMetaDescription: 'Jecha iccitii RelayVault kee haaromsuuf hidhaa nageenya qabu gaafadhu.',
     heroDescription: 'RelayVault hidhaawwan banuu adda ta’an namoota ati amantuuf erga. Qajeelfamoota kee hidhaawwan meeqa akka mul’isan ati filatta.',
     heroStepOne: 'Qajeelfamoota kee barreessi',
     heroStepTwo: 'Eenyu akka fudhatu filadhu',
@@ -220,6 +255,15 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     loginDescription: 'Qajeelfamoota qopheessite ilaaluuf seeni.',
     registerTitle: 'Herrega kee uumi',
     registerDescription: 'Namoota ati amantuuf qajeelfamoota dhuunfaa qopheessi.',
+    forgotTitle: 'Jecha iccitii kee haaromsi',
+    forgotDescription: 'Teessoon kun herrega waliin yoo walsimu, hidhaa haaromsaa siif ergina.',
+    sendResetLink: 'Hidhaa haaromsaa ergi',
+    sendingResetRequest: 'Gaaffii ergaa jira…',
+    resetLinkSentNotice: 'Herregni yoo jiraate, hidhaan haaromsaa ergameera.',
+    forgotErrorTitle: 'Gaaffiin hidhaa haaromsaa hin xumuramne',
+    forgotRequestError: 'Hidhaa haaromsaa erguu hin dandeenye. Teessoo imeelii mirkaneessiitii irra deebi’ii yaali.',
+    forgotServerError: 'Hidhaa haaromsaa irra deebi’ii gaafadhu. Rakkoon yoo itti fufe deeggarsa qunnami.',
+    tooManyResetRequests: 'Gaaffii haaromsaa baay’een taasifame. Xiqqoo eegiitii irra deebi’ii yaali.',
     nameOptionalLabel: 'Maqaa (dirqama miti)',
     nameOptionalHint: 'Dirqama miti. Herrega kee keessatti mul’ata.',
     passwordHint: 'Arfii yoo xiqqaate 6; baayitii UTF-8 hanga 72.',
@@ -279,6 +323,8 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     metaDescription: 'ብሕታዊ መምርሒታትካን ብመደብ ዝግበሩ ምርግጋጻትን ንምርካብ ናብ RelayVault እቶ።',
     registerMetaTitle: 'ኣካውንት ፍጠር | RelayVault',
     registerMetaDescription: 'ብሕታዊ መምርሒታትን ብመደብ ዝግበሩ ምርግጋጻትን ንምድላው ናይ RelayVault ኣካውንት ፍጠር።',
+    forgotMetaTitle: 'ቃል ምስጢር ቀይር | RelayVault',
+    forgotMetaDescription: 'ቃል ምስጢር RelayVault ንምቕያር ውሑስ ሊንክ ሕተት።',
     heroDescription: 'RelayVault ፍሉያት መኽፈቲ ሊንክታት ናብ እትኣምኖም ሰባት ይልእኽ። መን ነቶም መምርሒታትካ ክርኢ ከም ዝኽእል ንስኻ ትመርጽ።',
     heroStepOne: 'መምርሒታትካ ጽሓፍ',
     heroStepTwo: 'መን ከም ዝቕበሎም ምረጽ',
@@ -288,6 +334,15 @@ export const authCopy: Record<LanguageCode, AuthCopy> = {
     loginDescription: 'ዘዳለውካዮም መምርሒታት ንምርኣይ እቶ።',
     registerTitle: 'ኣካውንትካ ፍጠር',
     registerDescription: 'ንእትኣምኖም ሰባት ብሕታዊ መምርሒታት ኣዳሉ።',
+    forgotTitle: 'ቃል ምስጢርካ ቀይር',
+    forgotDescription: 'እቲ ኣድራሻ ምስ ኣካውንት እንተተሰማሚዑ፣ ናይ ምቕያር ሊንክ ክንልእኽ ኢና።',
+    sendResetLink: 'ናይ ምቕያር ሊንክ ለኣኽ',
+    sendingResetRequest: 'ሕቶ ይለኣኽ ኣሎ…',
+    resetLinkSentNotice: 'እቲ ኣካውንት እንተሃልዩ፣ ናይ ምቕያር ሊንክ ተላኢኹ።',
+    forgotErrorTitle: 'ሕቶ ናይ ምቕያር ሊንክ ኣይተዛዘመን',
+    forgotRequestError: 'ናይ ምቕያር ሊንክ ምልኣኽ ኣይተኻእለን። ኢመይልካ ኣረጋግጽን ዳግማይ ፈትንን።',
+    forgotServerError: 'ናይ ምቕያር ሊንክ ዳግማይ ንምሕታት ፈትን። እቲ ጸገም እንተ ቀጺሉ ንደገፍ ርኸብ።',
+    tooManyResetRequests: 'ብዙሓት ሕቶታት ናይ ምቕያር ተገይሮም። ቁሩብ ጸኒሕካ ዳግማይ ፈትን።',
     nameOptionalLabel: 'ስም (ኣማራጺ)',
     nameOptionalHint: 'ኣማራጺ እዩ። ኣብ ኣካውንትካ ይርአ።',
     passwordHint: 'እንተ ወሓደ 6 ፊደላት፤ ክሳብ 72 UTF-8 ባይት።',
