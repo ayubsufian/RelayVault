@@ -180,7 +180,7 @@ export const AppShell = ({
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <main lang="en" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-7 sm:px-7 sm:pt-10 md:px-10 md:pb-12">
+          <main lang={language} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-7 sm:px-7 sm:pt-10 md:px-10 md:pb-12">
             {children}
           </main>
         </div>

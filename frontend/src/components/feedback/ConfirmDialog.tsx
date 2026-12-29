@@ -6,6 +6,8 @@ export const ConfirmDialog = ({
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Cancel',
+  busyLabel = 'Working…',
   confirmDisabled = false,
   danger = false,
   busy = false,
@@ -16,6 +18,8 @@ export const ConfirmDialog = ({
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
+  busyLabel?: string;
   confirmDisabled?: boolean;
   danger?: boolean;
   busy?: boolean;
@@ -87,9 +91,9 @@ export const ConfirmDialog = ({
         <h2 id="confirm-title" className="font-display text-2xl text-ink">{title}</h2>
         <div id={descriptionId} className="mt-3 text-sm leading-6 text-muted">{children}</div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button ref={cancelRef} tone="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
+          <Button ref={cancelRef} tone="secondary" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
           <Button tone={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy || confirmDisabled} aria-live="polite">
-            {busy ? 'Working…' : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </Button>
         </div>
       </section>

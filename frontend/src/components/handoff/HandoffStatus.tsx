@@ -9,4 +9,6 @@ const statusDetails: Record<HandoffState, { label: string; tone: StatusBadgeTone
   revoked: { label: 'Revoked', tone: 'error' },
 };
 
-export const HandoffStatus = ({ status }: { status: HandoffState }) => <StatusBadge {...statusDetails[status]} />;
+export const HandoffStatus = ({ status, label }: { status: HandoffState; label?: string }) => (
+  <StatusBadge {...statusDetails[status]} label={label ?? statusDetails[status].label} />
+);
