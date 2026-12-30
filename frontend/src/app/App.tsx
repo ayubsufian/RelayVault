@@ -21,6 +21,7 @@ import { PrivacyPage } from '../pages/PrivacyPage';
 import { TermsPage } from '../pages/TermsPage';
 import { privacyCopy } from '../lib/privacyCopy';
 import { termsCopy } from '../lib/termsCopy';
+import { accountCopy } from '../lib/accountCopy';
 import { authCopy } from '../lib/authCopy';
 import { dashboardCopy } from '../lib/dashboardCopy';
 
@@ -55,6 +56,7 @@ const AppContent = () => {
       register: [authCopy[language].registerMetaTitle, authCopy[language].registerMetaDescription],
       forgot: [authCopy[language].forgotMetaTitle, authCopy[language].forgotMetaDescription],
       dashboard: [`${t('instructions')} | RelayVault`, dashboardCopy[language].description],
+      account: [`${accountCopy[language].title} | RelayVault`, accountCopy[language].description],
     };
     const [title, description] = pageDetails[route.name] || ['RelayVault', 'Prepare private instructions and scheduled check-ins for people you trust.'];
     document.title = title;
