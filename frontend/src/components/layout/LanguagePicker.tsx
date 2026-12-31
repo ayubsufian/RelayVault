@@ -27,7 +27,7 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
           'min-w-0 cursor-pointer appearance-none bg-transparent text-sm text-ink',
           compact
             ? 'absolute inset-0 z-10 h-full w-full opacity-0'
-            : 'w-auto max-w-none',
+            : 'h-5 w-auto max-w-none leading-5',
         ].join(' ')}
       >
         {languages.map(({ code, name }) => (
@@ -36,7 +36,7 @@ export const LanguagePicker = ({ compact = false }: { compact?: boolean }) => {
           </option>
         ))}
       </select>
-      {compact && <span aria-hidden="true" className="text-xs font-semibold">{language.toUpperCase()}</span>}
+      {compact && <span aria-hidden="true" className="inline-flex h-5 items-center text-xs font-semibold leading-5">{language.toUpperCase()}</span>}
     </label>
   );
 };
