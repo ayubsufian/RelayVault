@@ -22,6 +22,9 @@ import { ApiError, messageForError } from '../lib/errors/api-error';
 import { navigate } from '../lib/navigation';
 import { normalizeRecipients, validateHandoffDetails } from '../lib/validation/forms';
 import { useSession } from '../app/providers/SessionProvider';
+import { useLanguage } from '../app/providers/LanguageProvider';
+import { dashboardCopy } from '../lib/dashboardCopy';
+import { handoffSetupCopy } from '../lib/handoffSetupCopy';
 import type { Handoff, SafetyCheckIn } from '../types';
 
 const localDateTimeValue = (value: string) => {
@@ -45,6 +48,9 @@ export const HandoffEditorPage = ({
   kind?: 'share' | 'check-in';
 }) => {
   const session = useSession();
+  const { language } = useLanguage();
+  const copy = handoffSetupCopy[language];
+  const dashboard = dashboardCopy[language];
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [selectedKind, setSelectedKind] = useState<'share' | 'check-in' | null>(kind || null);
   const [title, setTitle] = useState('');
@@ -320,20 +326,20 @@ export const HandoffEditorPage = ({
       ? 'Edit emergency packet draft'
       : 'Edit instructions draft'
     : editingSchedule
-      ? 'Update scheduled instructions'
+      ? copy.updateScheduledTitle
       : selectedKind === 'share'
-        ? 'Create emergency packet'
+        ? copy.createPacketTitle
         : selectedKind === 'check-in'
-          ? 'Create scheduled instructions'
-          : 'Prepare emergency information';
+          ? copy.createScheduledTitle
+          : copy.prepareTitle;
   const pageDescription = mode === 'edit'
     ? undefined
     : editingSchedule
-      ? 'Update the instructions and schedule settings.'
+      ? copy.updateScheduledDescription
       : selectedKind === 'share'
-        ? 'Give each contact only the information they need.'
+        ? copy.createPacketDescription
         : selectedKind === 'check-in'
-          ? 'Write one set of instructions for all confirmed contacts.'
+          ? copy.createScheduledDescription
           : undefined;
   const sharedDetailsRequirement = selectedKind === 'share'
     ? 'Required: title, recipients, and at least one section.'
@@ -354,7 +360,7 @@ export const HandoffEditorPage = ({
           className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-relay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-relay motion-reduce:transition-none"
         >
           <span aria-hidden="true">&larr;</span>
-          <span>Your instructions</span>
+          <span>{copy.yourInstructions}</span>
         </a>
       </div>
       <PageHeading
@@ -387,20 +393,20 @@ export const HandoffEditorPage = ({
 
       {mode === 'create' && <>
         <fieldset disabled={Boolean(savedPacketDraft)} className="mt-8 max-w-3xl">
-          <legend className="mb-4 font-display text-2xl text-ink">Choose a delivery method</legend>
+          <legend className="mb-4 font-display text-2xl text-ink">{copy.chooseDeliveryMethod}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'share' ? 'border-relay bg-relay-pale' : 'border-line bg-surface hover:border-relay-deep')}>
               <input type="radio" name="instruction-delivery" value="share" checked={selectedKind === 'share'} onChange={() => selectKind('share')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
-                <span className="block text-sm font-semibold text-ink">Share directly</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Choose which sections and files each person can see.</span>
+                <span className="block text-sm font-semibold text-ink">{dashboard.shareDirect}</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">{copy.directShareDescription}</span>
               </span>
             </label>
             <label className={'flex min-h-28 cursor-pointer gap-3 border p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-relay ' + (selectedKind === 'check-in' ? 'border-relay bg-relay-pale' : 'border-line bg-surface hover:border-relay-deep')}>
               <input type="radio" name="instruction-delivery" value="check-in" checked={selectedKind === 'check-in'} onChange={() => selectKind('check-in')} className="mt-0.5 h-5 w-5 shrink-0 accent-relay" />
               <span>
-                <span className="block text-sm font-semibold text-ink">After a missed check-in</span>
-                <span className="mt-1 block text-sm leading-5 text-muted">Confirmed contacts receive the same instructions and files after reminders and a grace period.</span>
+                <span className="block text-sm font-semibold text-ink">{dashboard.afterMissedCheckIn}</span>
+                <span className="mt-1 block text-sm leading-5 text-muted">{copy.missedCheckInDescription}</span>
               </span>
             </label>
           </div>
